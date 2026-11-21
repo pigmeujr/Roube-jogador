@@ -1,0 +1,327 @@
+/* =========================================================================
+   MOTOR DO JOGO — dados, formações, força dos times e simulação
+   ========================================================================= */
+
+const POS_LIST = ['GOL', 'LD', 'ZAG', 'LE', 'VOL', 'MEI', 'PD', 'ATA', 'PE'];
+const POS_NAME = { GOL: 'Goleiro', LD: 'Lateral-direito', LE: 'Lateral-esquerdo', ZAG: 'Zagueiro', VOL: 'Volante', MEI: 'Meia', PD: 'Ponta-direita', PE: 'Ponta-esquerda', ATA: 'Centroavante' };
+
+const CLUBS = {};
+const PLAYERS = {};
+const CLUB_LIST = [];
+
+function slug(s) {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+(function buildDatabase() {
+  for (const c of CLUBS_DATA) {
+    const club = { id: c.id, name: c.name, c1: c.c1, c2: c.c2, crest: c.crest || '', players: [] };
+    for (const line of c.elenco.split('\n')) {
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const [name, pos, ovr, mv] = t.split(';').map(s => s.trim());
+      if (!POS_NAME[pos]) { console.warn('Posição inválida:', c.id, t); continue; }
+      let id = c.id + ':' + slug(name);
+      while (PLAYERS[id]) id += '_';
+      const o = Math.max(1, Math.min(100, +ovr || 50));
+      const photo = (typeof PLAYER_PHOTOS !== 'undefined' && PLAYER_PHOTOS[id]) || '';
+      // mv = valor de mercado real (Transfermarkt, só informativo)
+      // value = preço no jogo: depende SOMENTE do overall (maior overall = sempre mais caro)
+      const realMv = +mv > 0 ? +mv : 0;
+      PLAYERS[id] = { id, name, shirt: (SHIRT_NAMES && SHIRT_NAMES[name]) || name, pos, ovr: o, club: c.id, photo, value: gamePrice(o), mv: realMv };
+      club.players.push(id);
+    }
+    CLUBS[c.id] = club;
+    CLUB_LIST.push(club);
+  }
+})();
+
+/* ---------- Formações (x/y em % do campo, ataque para cima) ---------- */
+const F = (role, label, x, y) => ({ role, label, x, y });
+const GK = F('GOL', 'GOL', 50, 90);
+const BACK4 = [F('LE', 'LE', 13, 70), F('ZAG', 'ZAG', 37, 76), F('ZAG', 'ZAG', 63, 76), F('LD', 'LD', 87, 70)];
+const BACK3 = [F('ZAG', 'ZAG', 24, 75), F('ZAG', 'ZAG', 50, 78), F('ZAG', 'ZAG', 76, 75)];
+
+const FORMATIONS = {
+  '4-3-3': [GK, ...BACK4, F('VOL', 'VOL', 50, 57), F('MEI', 'MEI', 27, 44), F('MEI', 'MEI', 73, 44), F('PE', 'PE', 16, 22), F('ATA', 'CA', 50, 14), F('PD', 'PD', 84, 22)],
+  '4-4-2': [GK, ...BACK4, F('MEI', 'ME', 12, 42), F('VOL', 'VOL', 37, 53), F('VOL', 'VOL', 63, 53), F('MEI', 'MD', 88, 42), F('ATA', 'ATA', 36, 17), F('ATA', 'ATA', 64, 17)],
+  '4-2-3-1': [GK, ...BACK4, F('VOL', 'VOL', 36, 57), F('VOL', 'VOL', 64, 57), F('PE', 'PE', 15, 35), F('MEI', 'MEI', 50, 38), F('PD', 'PD', 85, 35), F('ATA', 'CA', 50, 14)],
+  '4-1-2-1-2': [GK, ...BACK4, F('VOL', 'VOL', 50, 59), F('MEI', 'MEI', 26, 46), F('MEI', 'MEI', 74, 46), F('MEI', 'MEI', 50, 33), F('ATA', 'ATA', 35, 15), F('ATA', 'ATA', 65, 15)],
+  '3-5-2': [GK, ...BACK3, F('LE', 'ALE', 10, 48), F('VOL', 'VOL', 36, 57), F('VOL', 'VOL', 64, 57), F('LD', 'ALD', 90, 48), F('MEI', 'MEI', 50, 37), F('ATA', 'ATA', 35, 16), F('ATA', 'ATA', 65, 16)],
+  '3-4-3': [GK, ...BACK3, F('LE', 'ALE', 11, 50), F('VOL', 'VOL', 36, 54), F('VOL', 'VOL', 64, 54), F('LD', 'ALD', 89, 50), F('PE', 'PE', 16, 22), F('ATA', 'CA', 50, 14), F('PD', 'PD', 84, 22)],
+  '5-3-2': [GK, F('LE', 'ALE', 9, 62), F('ZAG', 'ZAG', 29, 76), F('ZAG', 'ZAG', 50, 79), F('ZAG', 'ZAG', 71, 76), F('LD', 'ALD', 91, 62), F('VOL', 'VOL', 50, 56), F('MEI', 'MEI', 27, 43), F('MEI', 'MEI', 73, 43), F('ATA', 'ATA', 35, 16), F('ATA', 'ATA', 65, 16)],
+};
+
+/* ---------- Adaptação de posição ----------
+   Base por grupo (lateral, ponta...) e um ajuste de lado: lateral do lado trocado
+   rende um pouco menos; ponta invertido (destro na esquerda) quase não perde. */
+const POS_GROUP = { GOL: 'GOL', LD: 'LAT', LE: 'LAT', ZAG: 'ZAG', VOL: 'VOL', MEI: 'MEI', PD: 'PON', PE: 'PON', ATA: 'ATA' };
+const POS_SIDE = { LD: 'D', PD: 'D', LE: 'E', PE: 'E' };
+const GROUP_COMPAT = {
+  GOL: { GOL: 1, LAT: .35, ZAG: .4, VOL: .35, MEI: .3, PON: .3, ATA: .3 },
+  LAT: { GOL: .3, LAT: 1, ZAG: .88, VOL: .85, MEI: .82, PON: .8, ATA: .72 },
+  ZAG: { GOL: .3, LAT: .85, ZAG: 1, VOL: .88, MEI: .7, PON: .62, ATA: .62 },
+  VOL: { GOL: .3, LAT: .82, ZAG: .86, VOL: 1, MEI: .92, PON: .74, ATA: .75 },
+  MEI: { GOL: .3, LAT: .8, ZAG: .68, VOL: .88, MEI: 1, PON: .9, ATA: .9 },
+  PON: { GOL: .3, LAT: .78, ZAG: .6, VOL: .72, MEI: .9, PON: 1, ATA: .9 },
+  ATA: { GOL: .3, LAT: .72, ZAG: .6, VOL: .72, MEI: .88, PON: .9, ATA: 1 },
+};
+function posCompat(pos, role) {
+  let c = GROUP_COMPAT[POS_GROUP[pos]][POS_GROUP[role]];
+  const a = POS_SIDE[pos], b = POS_SIDE[role];
+  if (a && b && a !== b) c *= POS_GROUP[pos] === 'PON' && POS_GROUP[role] === 'PON' ? 0.96 : 0.92;
+  return c;
+}
+function effOvr(p, role) { return Math.round(p.ovr * (role ? posCompat(p.pos, role) : 1)); }
+
+/* Preço no draft em € milhões INTEIROS: cresce com o overall (nunca diminui quando o overall
+   sobe). Mínimo de €1 mi. Craques são bem mais caros e jogadores medianos completam o time.
+   Ex.: até 71 → €1–2 mi · 75 → €5 mi · 80 → €14 mi · 85 → €37 mi · 87 → €54 mi */
+function gamePrice(ovr) {
+  return Math.max(1, Math.round(3 * Math.pow(2, (ovr - 72) / 3.6)));
+}
+/* Estimativa de valor de mercado pelo overall (usada só quando faltar o dado do Transfermarkt) */
+function marketValue(ovr, pos) {
+  const POS_VALUE = { GOL: .8, LD: .95, LE: .95, ZAG: .95, VOL: 1, MEI: 1.08, PD: 1.1, PE: 1.1, ATA: 1.12 };
+  const v = 2 * Math.pow(2, (ovr - 72) / 3.6) * POS_VALUE[pos];
+  return Math.max(0.1, Math.round(v * 10) / 10);
+}
+function playerCost(p) { return p.value; }
+
+/* Contribuição de cada função para ataque/meio/defesa/goleiro */
+const ROLE_W = {
+  GOL: { gk: 1 },
+  LD: { def: .8, att: .25, mid: .2 },
+  LE: { def: .8, att: .25, mid: .2 },
+  ZAG: { def: 1 },
+  VOL: { mid: 1, def: .5 },
+  MEI: { mid: 1, att: .6 },
+  PD: { att: .9, mid: .35 },
+  PE: { att: .9, mid: .35 },
+  ATA: { att: 1, mid: .15 },
+};
+
+/* Força de um time: média de overall efetivo + química (força coletiva) */
+function teamProfile(ids, formation, boost = 0) {
+  const f = FORMATIONS[formation];
+  const acc = { att: [0, 0], mid: [0, 0], def: [0, 0], gk: [0, 0] };
+  let sum = 0;
+  const clubCount = {};
+  ids.forEach(id => { const p = PLAYERS[id]; if (p) clubCount[p.club] = (clubCount[p.club] || 0) + 1; });
+  let links = 0;
+  ids.forEach((id, i) => {
+    const p = PLAYERS[id]; if (!p) return;
+    const role = f[i].role;
+    const e = effOvr(p, role);
+    sum += e;
+    for (const k in ROLE_W[role]) { acc[k][0] += e * ROLE_W[role][k]; acc[k][1] += ROLE_W[role][k]; }
+    links += Math.min(3, clubCount[p.club] - 1);
+  });
+  const chem = Math.round(links / 33 * 100);
+  const bonus = chem / 100 * 2 + boost;
+  const g = k => (acc[k][1] ? acc[k][0] / acc[k][1] : 35) + bonus;
+  return { base: sum / 11, ovr: sum / 11 + bonus, att: g('att'), mid: g('mid'), def: g('def'), gk: g('gk'), chem };
+}
+
+/* Distribui jogadores nas vagas: primeiro posições exatas, depois a melhor adaptação */
+function assignLineup(pool, formation) {
+  const f = FORMATIONS[formation];
+  const res = new Array(f.length).fill(null);
+  const used = new Set();
+  const sorted = [...pool].filter(id => PLAYERS[id]).sort((a, b) => PLAYERS[b].ovr - PLAYERS[a].ovr);
+  f.forEach((s, i) => {
+    const id = sorted.find(id => !used.has(id) && PLAYERS[id].pos === s.role);
+    if (id) { res[i] = id; used.add(id); }
+  });
+  f.forEach((s, i) => {
+    if (res[i]) return;
+    let best = null, be = -1;
+    for (const id of sorted) {
+      if (used.has(id)) continue;
+      const e = effOvr(PLAYERS[id], s.role);
+      if (e > be) { be = e; best = id; }
+    }
+    if (best) { res[i] = best; used.add(best); }
+  });
+  return res;
+}
+
+/* Melhor escalação possível de um elenco (usado pela IA) */
+function bestLineup(pool, boost = 0) {
+  let best = null;
+  for (const fm of Object.keys(FORMATIONS)) {
+    const lineup = assignLineup(pool, fm);
+    const prof = teamProfile(lineup, fm, boost);
+    if (!best || prof.ovr > best.profile.ovr) best = { formation: fm, lineup, profile: prof };
+  }
+  return best;
+}
+
+/* ---------- Aleatoriedade ---------- */
+function rint(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function poisson(l) { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1; }
+function weightedPick(items, wfn) {
+  const ws = items.map(wfn); const tot = ws.reduce((a, b) => a + b, 0);
+  if (tot <= 0) return items[Math.floor(Math.random() * items.length)];
+  let r = Math.random() * tot;
+  for (let i = 0; i < items.length; i++) { r -= ws[i]; if (r <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* =========================================================================
+   TÁTICA
+   Estilos em ciclo (cada um vence um, perde para um e empata com dois):
+   Pressão alta > Posse de bola > Jogo direto > Contra-ataque > Pressão alta
+   ========================================================================= */
+const STYLES = {
+  posse: { name: 'Posse de bola', icon: '🎯', sector: 'mid', poss: 9, desc: 'Troca passes, controla o ritmo e cansa o rival. Precisa de um meio-campo forte.' },
+  pressao: { name: 'Pressão alta', icon: '🔥', sector: 'press', poss: 3, desc: 'Marca no campo de ataque e rouba a bola na saída. Exige meio e ataque intensos.' },
+  contra: { name: 'Contra-ataque', icon: '⚡', sector: 'counter', poss: -9, desc: 'Defende em bloco e acelera nas costas do rival. Precisa de defesa sólida e ataque rápido.' },
+  direto: { name: 'Jogo direto', icon: '🚀', sector: 'att', poss: -4, desc: 'Bolas longas e cruzamentos para os atacantes. Depende de um ataque forte.' },
+};
+const STYLE_BEATS = { pressao: 'posse', posse: 'direto', direto: 'contra', contra: 'pressao' };
+const STYLE_WHY = {
+  pressao: 'a pressão alta sufocou a saída de bola de quem gosta de trocar passes',
+  posse: 'a posse de bola deixou o jogo direto do rival sem a bola',
+  direto: 'as bolas longas e cruzamentos furaram o bloco baixo do contra-ataque',
+  contra: 'o contra-ataque achou espaço nas costas da linha alta da pressão',
+};
+const MENTALITIES = {
+  defensiva: { name: 'Defensiva', icon: '🛡️', own: 0.82, opp: 0.78, desc: 'Menos gols contra e menos chances criadas. Boa para segurar times mais fortes.' },
+  equilibrada: { name: 'Equilibrada', icon: '⚖️', own: 1, opp: 1, desc: 'Sem riscos extras.' },
+  ofensiva: { name: 'Ofensiva', icon: '⚔️', own: 1.18, opp: 1.14, desc: 'Mais chances para os dois lados. Boa contra times mais fracos.' },
+};
+function styleEdge(a, b) { return STYLE_BEATS[a] === b ? 1 : STYLE_BEATS[b] === a ? -1 : 0; }
+/* Quanto o elenco combina com o estilo: compara o setor exigido com a média do time */
+function styleFit(style, prof) {
+  const s = { mid: prof.mid, att: prof.att, press: (prof.mid + prof.att) / 2, counter: (prof.att + prof.def) / 2 }[STYLES[style].sector];
+  const base = (prof.att + prof.mid + prof.def) / 3;
+  return clamp((s - base) / 2.5, -1, 1); // -1 (não combina) a +1 (combina muito)
+}
+/* Multiplicadores de gols esperados para A e B a partir das táticas */
+function tacticMods(tA, tB, pa, pb) {
+  if (!tA || !tB) return { a: 1, b: 1, edge: 0, fitA: 0, fitB: 0, poss: 0 };
+  const edge = styleEdge(tA.style, tB.style);
+  const fitA = styleFit(tA.style, pa), fitB = styleFit(tB.style, pb);
+  const mA = MENTALITIES[tA.mentality], mB = MENTALITIES[tB.mentality];
+  let a = mA.own * mB.opp, b = mB.own * mA.opp;
+  a *= 1 + 0.16 * edge + 0.05 * fitA; b *= 1 - 0.14 * edge + 0.05 * fitB;
+  return { a, b, edge, fitA, fitB, poss: (STYLES[tA.style].poss - STYLES[tB.style].poss) / 2 };
+}
+/* Tática da IA: estilo habitual do clube (com chance de surpreender) e mentalidade pela força relativa */
+function aiTactic(baseStyle, ovrDiff, home, surprise = 0.3) {
+  let style = baseStyle || 'posse';
+  if (Math.random() < surprise) { const others = Object.keys(STYLES).filter(s => s !== style); style = others[Math.floor(Math.random() * others.length)]; }
+  const d = ovrDiff + (home ? 1.5 : -1.5);
+  const mentality = d > 3 ? 'ofensiva' : d < -3 ? 'defensiva' : 'equilibrada';
+  return { style, mentality };
+}
+
+/* Gols esperados de P contra Q */
+function expectedGoals(p, q, fp = 1, fq = 1) {
+  const x = (p.att * fp - q.def * fq) * 0.052 + (p.mid * fp - q.mid * fq) * 0.024 - (q.gk * fq - 74) * 0.012;
+  return clamp(1.3 * Math.exp(x), 0.12, 5);
+}
+
+function poissonPmf(l, k) { let r = Math.exp(-l); for (let i = 1; i <= k; i++) r *= l / i; return r; }
+function winProbs(pa, pb, tA, tB) {
+  const tm = tacticMods(tA, tB, pa, pb);
+  const xa = expectedGoals(pa, pb) * tm.a, xb = expectedGoals(pb, pa) * tm.b;
+  let w = 0, d = 0, l = 0;
+  for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) {
+    const pr = poissonPmf(xa, i) * poissonPmf(xb, j);
+    if (i > j) w += pr; else if (i === j) d += pr; else l += pr;
+  }
+  const t = w + d + l;
+  return { w: w / t, d: d / t, l: l / t, xa, xb };
+}
+
+const SCORE_W = { ATA: 5, PD: 3.6, PE: 3.6, MEI: 2.6, VOL: 1, LD: .7, LE: .7, ZAG: .6, GOL: 0 };
+const ASSIST_W = { MEI: 4, PD: 3.2, PE: 3.2, ATA: 2.2, LD: 2, LE: 2, VOL: 1.5, ZAG: .5, GOL: .05 };
+const FOUL_W = { ZAG: 3, VOL: 3.5, LD: 2.5, LE: 2.5, MEI: 1.5, PD: 1.2, PE: 1.2, ATA: 1.2, GOL: .3 };
+
+/* Simulação completa de uma partida.
+   side: {lineup, formation, boost}. Retorna placar, eventos e estatísticas. */
+function simulateMatch(A, B) {
+  const pa = teamProfile(A.lineup, A.formation, A.boost || 0);
+  const pb = teamProfile(B.lineup, B.formation, B.boost || 0);
+  const fa = 1 + gauss() * 0.025, fb = 1 + gauss() * 0.025; // fase do dia (imprevisibilidade)
+  const tm = tacticMods(A.tactic, B.tactic, pa, pb);
+  const xa = clamp(expectedGoals(pa, pb, fa, fb) * tm.a, 0.1, 5.5), xb = clamp(expectedGoals(pb, pa, fb, fa) * tm.b, 0.1, 5.5);
+  const ga = poisson(xa), gb = poisson(xb);
+  const added = rint(2, 6);
+  const events = [];
+
+  const roster = side => side.lineup.map((id, i) => ({ id, role: FORMATIONS[side.formation][i].role })).filter(x => PLAYERS[x.id]);
+  const ra = roster(A), rb = roster(B);
+  const randMin = () => Math.random() < 0.5 ? rint(1, 45) : rint(46, 90 + added);
+
+  function goals(side, r, n) {
+    for (let k = 0; k < n; k++) {
+      const sc = weightedPick(r, x => SCORE_W[x.role] * Math.pow(effOvr(PLAYERS[x.id], x.role) / 70, 3));
+      let as = null;
+      if (Math.random() < 0.72) {
+        const others = r.filter(x => x.id !== sc.id);
+        as = weightedPick(others, x => ASSIST_W[x.role] * effOvr(PLAYERS[x.id], x.role) / 70).id;
+      }
+      events.push({ min: randMin(), type: 'goal', side, player: sc.id, assist: as });
+    }
+  }
+  goals('A', ra, ga); goals('B', rb, gb);
+
+  const shotsA = Math.max(ga + 1, Math.round(xa * 5.5 + 3 + Math.random() * 4));
+  const shotsB = Math.max(gb + 1, Math.round(xb * 5.5 + 3 + Math.random() * 4));
+  const onA = Math.min(shotsA, ga + Math.round((shotsA - ga) * (0.25 + Math.random() * 0.2)));
+  const onB = Math.min(shotsB, gb + Math.round((shotsB - gb) * (0.25 + Math.random() * 0.2)));
+
+  function chances(side, r, oppR, n) {
+    for (let k = 0; k < n; k++) {
+      const pl = weightedPick(r, x => SCORE_W[x.role] + 0.2);
+      const gkOpp = oppR.find(x => x.role === 'GOL');
+      const kind = weightedPick(['save', 'post', 'wide'], k2 => ({ save: 3, post: 1, wide: 2 })[k2]);
+      events.push({ min: randMin(), type: 'chance', kind, side, player: pl.id, keeper: gkOpp ? gkOpp.id : null });
+    }
+  }
+  chances('A', ra, rb, Math.min(4, Math.max(0, shotsA - ga - rint(2, 5))));
+  chances('B', rb, ra, Math.min(4, Math.max(0, shotsB - gb - rint(2, 5))));
+
+  const yA = poisson(1.8), yB = poisson(1.9);
+  const cardsFor = (side, r, n) => {
+    for (let k = 0; k < n; k++) events.push({ min: randMin(), type: 'yellow', side, player: weightedPick(r, x => FOUL_W[x.role]).id });
+  };
+  cardsFor('A', ra, yA); cardsFor('B', rb, yB);
+  let rA = 0, rB = 0;
+  if (Math.random() < 0.05) { rA = 1; events.push({ min: rint(30, 88), type: 'red', side: 'A', player: weightedPick(ra, x => x.role === 'GOL' ? .2 : 1).id }); }
+  if (Math.random() < 0.06) { rB = 1; events.push({ min: rint(30, 88), type: 'red', side: 'B', player: weightedPick(rb, x => x.role === 'GOL' ? .2 : 1).id }); }
+
+  // narração tática: como os estilos se encaixaram
+  if (A.tactic && B.tactic) {
+    const winner = tm.edge === 1 ? 'A' : tm.edge === -1 ? 'B' : null;
+    if (winner) {
+      const t = winner === 'A' ? A.tactic : B.tactic;
+      events.push({ min: rint(14, 28), type: 'tactic', side: winner, style: t.style, good: true });
+      events.push({ min: rint(55, 70), type: 'tactic', side: winner, style: t.style, good: true, late: true });
+    } else {
+      events.push({ min: rint(15, 30), type: 'tactic', side: 'N', styleA: A.tactic.style, styleB: B.tactic.style });
+    }
+  }
+  events.sort((a, b) => a.min - b.min);
+
+  const possA = Math.round(clamp(50 + (pa.mid - pb.mid) * 1.4 + tm.poss + gauss() * 3, 25, 75));
+  const passA = Math.round(clamp(78 + (pa.mid - 70) * 0.4 + Math.random() * 5, 65, 93));
+  const passB = Math.round(clamp(78 + (pb.mid - 70) * 0.4 + Math.random() * 5, 65, 93));
+  const stats = {
+    poss: [possA, 100 - possA],
+    shots: [shotsA, shotsB],
+    onTarget: [onA, onB],
+    corners: [Math.round(shotsA * 0.35 + Math.random() * 3), Math.round(shotsB * 0.35 + Math.random() * 3)],
+    fouls: [rint(8, 17) + (A.tactic && A.tactic.style === 'pressao' ? 4 : 0), rint(8, 17) + (B.tactic && B.tactic.style === 'pressao' ? 4 : 0)],
+    yellows: [yA, yB],
+    reds: [rA, rB],
+    passAcc: [passA, passB],
+    xg: [+xa.toFixed(2), +xb.toFixed(2)],
+  };
+  return { ga, gb, added, events, stats, profA: pa, profB: pb, tactic: { edge: tm.edge, fitA: tm.fitA, fitB: tm.fitB } };
+}
