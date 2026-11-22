@@ -843,30 +843,35 @@ const FORMATIONS = {
    rende um pouco menos; ponta invertido (destro na esquerda) quase não perde. */
 const POS_GROUP = { GOL: 'GOL', LD: 'LAT', LE: 'LAT', ZAG: 'ZAG', VOL: 'VOL', MEI: 'MEI', PD: 'PON', PE: 'PON', ATA: 'ATA' };
 const POS_SIDE = { LD: 'D', PD: 'D', LE: 'E', PE: 'E' };
-/* Perda em PONTOS de overall (não em porcentagem): posições vizinhas perdem pouco
-   (meia na ponta −2, volante de zagueiro −4), posições distantes perdem muito.
+/* Quanto da qualidade do jogador "vai junto" para a outra posição (0 a 1).
+   Fora de posição o overall vira: 50 + (overall − 50) × aproveitamento.
+   Assim, posições parecidas (meia na ponta, volante na zaga) perdem pouco e
+   posições sem relação perdem muito — e o craque NÃO leva o talento dele junto:
+   um atacante 88 na zaga rende ~63, quase o mesmo que um atacante 75 (~59).
    Goleiro na linha (ou jogador de linha no gol) continua inviável. */
-const GROUP_PENALTY = {
-  LAT: { LAT: 0, ZAG: 4, VOL: 5, MEI: 6, PON: 4, ATA: 9 },
-  ZAG: { LAT: 5, ZAG: 0, VOL: 4, MEI: 10, PON: 12, ATA: 12 },
-  VOL: { LAT: 5, ZAG: 4, VOL: 0, MEI: 3, PON: 8, ATA: 8 },
-  MEI: { LAT: 8, ZAG: 12, VOL: 3, MEI: 0, PON: 2, ATA: 3 },
-  PON: { LAT: 6, ZAG: 14, VOL: 9, MEI: 3, PON: 0, ATA: 2 },
-  ATA: { LAT: 12, ZAG: 15, VOL: 10, MEI: 4, PON: 3, ATA: 0 },
+const POS_BASE = 50;
+const GROUP_TRANSFER = {
+  LAT: { LAT: 1, ZAG: .82, VOL: .75, MEI: .65, PON: .78, ATA: .45 },
+  ZAG: { LAT: .75, ZAG: 1, VOL: .8, MEI: .5, PON: .35, ATA: .4 },
+  VOL: { LAT: .72, ZAG: .8, VOL: 1, MEI: .86, PON: .55, ATA: .5 },
+  MEI: { LAT: .55, ZAG: .4, VOL: .8, MEI: 1, PON: .88, ATA: .8 },
+  PON: { LAT: .68, ZAG: .3, VOL: .5, MEI: .85, PON: 1, ATA: .85 },
+  ATA: { LAT: .4, ZAG: .35, VOL: .45, MEI: .75, PON: .85, ATA: 1 },
 };
-function posPenalty(pos, role) {
+function posTransfer(pos, role) {
   const g = POS_GROUP[pos], r = POS_GROUP[role];
-  if (g === r && !(POS_SIDE[pos] && POS_SIDE[role] && POS_SIDE[pos] !== POS_SIDE[role])) return 0;
-  if (g === 'GOL' || r === 'GOL') return Infinity;
-  let pen = GROUP_PENALTY[g][r];
+  if (g === 'GOL' || r === 'GOL') return g === r ? 1 : 0;
+  let k = GROUP_TRANSFER[g][r];
   const a = POS_SIDE[pos], b = POS_SIDE[role];
-  if (a && b && a !== b) pen += g === 'PON' && r === 'PON' ? 1 : 2; // lado trocado
-  return pen;
+  if (a && b && a !== b) k *= g === 'PON' && r === 'PON' ? 0.95 : 0.9; // lado trocado
+  return k;
 }
 function effOvr(p, role) {
-  if (!role) return p.ovr;
-  const pen = posPenalty(p.pos, role);
-  return pen === Infinity ? Math.round(p.ovr * 0.35) : Math.max(1, p.ovr - pen);
+  if (!role || p.pos === role) return p.ovr;
+  const k = posTransfer(p.pos, role);
+  if (k === 0) return Math.round(p.ovr * 0.35);
+  if (p.ovr <= POS_BASE) return p.ovr;
+  return Math.round(POS_BASE + (p.ovr - POS_BASE) * k);
 }
 
 /* Preço no draft em € milhões INTEIROS: cresce com o overall (nunca diminui quando o overall
