@@ -402,14 +402,14 @@ function onTableRows(matches, ids) {
 }
 function onTableHTML(rows, qualify) {
   return `<table class="league compact"><thead><tr><th>#</th><th class="tl">Jogador</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr></thead><tbody>
-    ${rows.map((r, i) => `<tr class="${r.u === ON.user.id ? 'me' : ''} ${qualify && i < qualify ? 'z-lib' : ''}"><td><span class="pos">${i + 1}</span></td><td class="tl"><span class="tclub">${onCrest(ON.players.find(p => p.user_id === r.u), 18)}<b>${esc(onName(r.u))}</b></span></td><td><b>${r.pts}</b></td><td>${r.j}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td></tr>`).join('')}
+    ${rows.map((r, i) => `<tr class="${r.u === ON.user.id ? 'me' : ''} ${qualify && i < qualify ? 'z-lib' : ''} clickable-row" data-act="on-view" data-id="${r.u}" title="Ver elenco"><td><span class="pos">${i + 1}</span></td><td class="tl"><span class="tclub">${onCrest(ON.players.find(p => p.user_id === r.u), 18)}<b>${esc(onName(r.u))}</b></span></td><td><b>${r.pts}</b></td><td>${r.j}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td></tr>`).join('')}
   </tbody></table>`;
 }
 function onKoGameHTML(g, roundNo) {
   const m = ON.matches.find(x => x.round === roundNo && x.home === g.h && x.away === g.a);
   const pen = m && m.result.penalties;
   const win = m ? (m.winner || (pen && pen.winner)) : (!g.a ? g.h : null);
-  const side = (u, goals, p) => u ? `<div class="kg-t ${win === u ? 'win' : win ? 'lose' : ''} ${u === ON.user.id ? 'me' : ''}">${onCrest(ON.players.find(x => x.user_id === u), 18)}<span>${esc(onName(u))}</span><b>${m ? goals : ''}${p !== undefined && pen ? ` <small>(${p})</small>` : ''}</b></div>` : '<div class="kg-t bye"><span>— folga —</span></div>';
+  const side = (u, goals, p) => u ? `<div data-act="on-view" data-id="${u}" title="Ver elenco" class="kg-t ${win === u ? 'win' : win ? 'lose' : ''} ${u === ON.user.id ? 'me' : ''}">${onCrest(ON.players.find(x => x.user_id === u), 18)}<span>${esc(onName(u))}</span><b>${m ? goals : ''}${p !== undefined && pen ? ` <small>(${p})</small>` : ''}</b></div>` : '<div class="kg-t bye"><span>— folga —</span></div>';
   return `<div class="ko-game">${side(g.h, m && m.home_goals, pen && pen.home)}${side(g.a, m && m.away_goals, pen && pen.away)}</div>`;
 }
 function onCompetitionHTML() {
@@ -425,9 +425,38 @@ function onCompetitionHTML() {
   else if (room.format !== 'league') body += `<p class="hint">${room.format === 'groups' ? 'Os 2 primeiros de cada grupo avançam ao mata-mata.' : ''}</p>`;
   const next = s.rounds.slice(room.round - 1, room.round).flatMap(r => r.games.filter(g => g.h && g.a));
   return `<section class="panel"><h3 class="panel-title">${fmt.icon} ${fmt.name}${room.legs === 2 && room.format !== 'knockout' ? ' · ida e volta' : ''} <span class="count">${esc((onCurRound() || {}).label || '')}</span></h3>
+    <h4 class="pd-h">Times (toque para ver o elenco)</h4>${onTeamsStrip()}
     ${body}
-    ${room.status !== 'finished' && next.length ? `<h4 class="pd-h" style="margin-top:12px">Jogos da rodada</h4><div class="round-res">${next.map(g => `<div class="rr ${g.h === ON.user.id || g.a === ON.user.id ? 'me' : ''}"><span class="rr-t">${esc(onName(g.h))}</span>${onCrest(ON.players.find(p => p.user_id === g.h), 16)}<b>×</b>${onCrest(ON.players.find(p => p.user_id === g.a), 16)}<span class="rr-t r">${esc(onName(g.a))}</span></div>`).join('')}</div>` : ''}
+    ${room.status !== 'finished' && next.length ? `<h4 class="pd-h" style="margin-top:12px">Jogos da rodada</h4><div class="round-res">${next.map(g => `<div class="rr ${g.h === ON.user.id || g.a === ON.user.id ? 'me' : ''}"><span class="rr-t" data-act="on-view" data-id="${g.h}" style="cursor:pointer">${esc(onName(g.h))}</span>${onCrest(ON.players.find(p => p.user_id === g.h), 16)}<b>×</b>${onCrest(ON.players.find(p => p.user_id === g.a), 16)}<span class="rr-t r" data-act="on-view" data-id="${g.a}" style="cursor:pointer">${esc(onName(g.a))}</span></div>`).join('')}</div>` : ''}
   </section>`;
+}
+/* Elenco atual de qualquer participante (visível depois do draft) */
+function onShowSquad(uid) {
+  const p = ON.players.find(x => x.user_id === uid); if (!p) return;
+  const sq = ON.squads[uid];
+  if (!sq) { toast('O elenco fica visível depois que o draft termina.'); return; }
+  const prof = teamProfile(sq.lineup, sq.formation);
+  const won = ON.transfers.filter(t => t.to_user === uid), lost = ON.transfers.filter(t => t.from_user === uid);
+  const mini = (x, note) => `<div class="sq-row"><span class="prow-ovr ${tier(PLAYERS[x].ovr)}">${PLAYERS[x].ovr}</span><span class="prow-av">${photo(PLAYERS[x])}</span><span class="prow-name"><b>${esc(PLAYERS[x].shirt)}</b><small>${note}</small></span><span class="pos-badge pos-${PLAYERS[x].pos}">${PLAYERS[x].pos}</span></div>`;
+  modal(`<div class="club-view">
+    <div class="cv-head">${onCrest(p, 56)}<div><h3>${esc(p.nickname)}${uid === ON.user.id ? ' <small class="muted">(você)</small>' : ''}</h3>
+      <p class="muted">${onClub(p) ? esc(onClub(p).name) + ' · ' : ''}${p.wins}V ${p.draws}E ${p.losses}D · gols ${p.goals_for} × ${p.goals_against}${p.left_room ? ' · saiu da sala' : ''}</p></div>
+      <div class="cv-ovr"><span class="ovr-big ${tier(prof.ovr)}">${Math.round(prof.ovr)}</span><small>${sq.start_ovr ? (prof.ovr >= sq.start_ovr ? '▲' : '▼') + ' ' + Math.abs(prof.ovr - sq.start_ovr).toFixed(1) + ' desde o draft' : ''}</small></div></div>
+    <div class="cv-grid">
+      <div><h4 class="pd-h">Time titular · ${sq.formation}</h4>${fieldHTML(sq.lineup, sq.formation, { small: true })}<p class="hint">A tática fica secreta até o jogo.</p></div>
+      <div class="cv-side">
+        <h4 class="pd-h">Reservas (${sq.bench.length})</h4>
+        <div class="sq-list">${sq.bench.map(x => mini(x, esc(POS_NAME[PLAYERS[x].pos]))).join('') || '<p class="empty">Sem reservas.</p>'}</div>
+        ${won.length ? `<h4 class="pd-h">🦹 Roubou (${won.length})</h4><div class="sq-list">${won.map(t => mini(t.player_id, 'De ' + esc(onName(t.from_user)))).join('')}</div>` : ''}
+        ${lost.length ? `<h4 class="pd-h">💔 Perdeu (${lost.length})</h4><div class="sq-list">${lost.map(t => mini(t.player_id, 'Para ' + esc(onName(t.to_user)))).join('')}</div>` : ''}
+      </div>
+    </div>
+    <div class="modal-btns"><button class="btn primary" data-act="close">Fechar</button></div>
+  </div>`, 'wide club-modal');
+}
+function onTeamsStrip() {
+  if (!ON.room.draft_done) return '';
+  return `<div class="team-strip">${ON.players.map(p => { const s = ON.squads[p.user_id]; return `<button class="club-chip" data-act="on-view" data-id="${p.user_id}">${onCrest(p, 24)}<span><b>${esc(p.nickname)}</b><small>OVR ${s ? Math.round(onSquadOvr(s)) : '–'}</small></span></button>`; }).join('')}</div>`;
 }
 function onChampionHTML() {
   const c = ON.room.champion; if (!c) return '';
@@ -699,6 +728,7 @@ Object.assign(ACTIONS, {
     ON.edit = null; onRefresh(true);
   },
   'on-replay': d => { ON.anim = { id: d.id }; render(); window.scrollTo(0, 0); },
+  'on-view': d => onShowSquad(d.id),
   'on-skip': () => onEndAnim(),
   'nav-online': () => go('online'),
 });

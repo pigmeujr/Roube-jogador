@@ -693,3 +693,19 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .kg-t b { font: 800 16px 'Barlow Condensed'; } .kg-t b small { color: var(--muted); font-size: 12px; }
 .kg-t.win { background: rgba(0, 184, 74, .12); } .kg-t.lose { opacity: .5; } .kg-t.me span { font-weight: 700; color: var(--yellow); }
 .kg-t.bye { color: var(--muted); font-style: italic; }
+/* Ver elenco de outro time */
+.clickable-row { cursor: pointer; }
+.clickable-row:hover td { background: rgba(255, 214, 10, .06); }
+.modal.club-modal { max-width: 900px; }
+.cv-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+.cv-head > div:nth-child(2) { flex: 1; min-width: 200px; }
+.cv-ovr { text-align: center; } .cv-ovr small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+.cv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.cv-side { max-height: 460px; overflow-y: auto; padding-right: 4px; }
+.sq-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.sq-row { display: grid; grid-template-columns: 34px 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 8px; background: var(--bg2); }
+.sq-row .prow-ovr { font-size: 16px; padding: 2px 0; }
+.sq-row .prow-av { width: 26px; height: 34px; }
+.ko-game .kg-t[data-act], .tclub[data-act] { cursor: pointer; }
+@media (max-width: 760px) { .cv-grid { grid-template-columns: minmax(0, 1fr); } .cv-side { max-height: none; } }
+.team-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }

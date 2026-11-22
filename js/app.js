@@ -727,6 +727,37 @@ function teamSwap(a, b) {
 /* =========================================================================
    4. CENTRAL DO TORNEIO
    ========================================================================= */
+/* Elenco ATUAL de um clube durante a temporada (muda com os roubos) */
+function showClubSquad(id) {
+  if (id === 'ME') { go('team'); return; }
+  const c = CLUBS[id];
+  const pool = availableOf(id);
+  const t = bestLineup(pool, aiBoost());
+  const reserves = pool.filter(x => !t.lineup.includes(x)).sort((a, b) => PLAYERS[b].ovr - PLAYERS[a].ovr);
+  const row = S.table[id] || { pts: 0, j: 0, w: 0, d: 0, l: 0 };
+  const pos = standings().findIndex(r => r.id === id) + 1;
+  const original = bestLineup(c.players, aiBoost()).profile.ovr;
+  // chegadas: jogadores de outros clubes que estão aqui agora; saídas: jogadores originais que foram embora
+  const arrived = pool.filter(x => PLAYERS[x].club !== id);
+  const left = c.players.filter(x => !pool.includes(x));
+  const whereNow = x => owned().includes(x) ? `${esc(S.teamName)} (você)` : CLUBS[currentClub(x)] ? esc(CLUBS[currentClub(x)].name) : '?';
+  const mini = (x, note) => `<div class="sq-row"><span class="prow-ovr ${tier(PLAYERS[x].ovr)}">${PLAYERS[x].ovr}</span><span class="prow-av">${photo(PLAYERS[x])}</span><span class="prow-name"><b>${esc(PLAYERS[x].shirt)}</b><small>${note}</small></span><span class="pos-badge pos-${PLAYERS[x].pos}">${PLAYERS[x].pos}</span></div>`;
+  modal(`<div class="club-view">
+    <div class="cv-head">${crest(c, 56)}<div><h3>${esc(c.name)}</h3>
+      <p class="muted">${pos}º lugar · ${row.pts} pts · ${row.w}V ${row.d}E ${row.l}D · estilo ${STYLES[CLUB_STYLES[id]].icon} ${STYLES[CLUB_STYLES[id]].name}</p></div>
+      <div class="cv-ovr"><span class="ovr-big ${tier(t.profile.ovr)}">${Math.round(t.profile.ovr)}</span><small>${t.profile.ovr >= original ? '▲' : '▼'} ${Math.abs(t.profile.ovr - original).toFixed(1)} desde o início</small></div></div>
+    <div class="cv-grid">
+      <div><h4 class="pd-h">Time titular · ${t.formation}</h4>${fieldHTML(t.lineup, t.formation, { small: true })}</div>
+      <div class="cv-side">
+        <h4 class="pd-h">Reservas (${reserves.length})</h4>
+        <div class="sq-list">${reserves.map(x => mini(x, esc(PLAYERS[x].club === id ? POS_NAME[PLAYERS[x].pos] : 'Chegou do ' + CLUBS[PLAYERS[x].club].name))).join('') || '<p class="empty">Sem reservas.</p>'}</div>
+        ${arrived.length ? `<h4 class="pd-h">🦹 Chegaram por roubo (${arrived.length})</h4><div class="sq-list">${arrived.map(x => mini(x, 'Veio do ' + esc(CLUBS[PLAYERS[x].club].name))).join('')}</div>` : ''}
+        ${left.length ? `<h4 class="pd-h">💔 Perdeu na temporada (${left.length})</h4><div class="sq-list">${left.map(x => mini(x, 'Agora no ' + whereNow(x))).join('')}</div>` : ''}
+      </div>
+    </div>
+    <div class="modal-btns"><button class="btn primary" data-act="close">Fechar</button></div>
+  </div>`, 'wide club-modal');
+}
 function standingsTable(compact = false) {
   const st = standings();
   const n = st.length;
@@ -734,7 +765,7 @@ function standingsTable(compact = false) {
     <thead><tr><th>#</th><th class="tl">Clube</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th class="hide-sm">GP</th><th class="hide-sm">GC</th><th>SG</th><th class="hide-sm">Últimos</th></tr></thead>
     <tbody>${st.map((r, i) => {
       const z = zoneOf(i + 1, n);
-      return `<tr class="${r.id === 'ME' ? 'me' : ''} ${z.cls}" title="${z.label}">
+      return `<tr class="${r.id === 'ME' ? 'me' : ''} ${z.cls} clickable-row" title="${z.label ? z.label + ' · ' : ''}Ver elenco" data-act="club-view" data-id="${r.id}">
         <td><span class="pos">${i + 1}</span></td>
         <td class="tl"><span class="tclub">${crest(teamCrestObj(r.id), 18)}<b>${esc(teamName(r.id))}</b></span></td>
         <td><b>${r.pts}</b></td><td>${r.j}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>
@@ -1371,6 +1402,7 @@ const ACTIONS = {
   'steal-skip-ask': () => confirmModal('Abrir mão do roubo?', 'Você não poderá voltar a escolher um jogador deste adversário.', 'steal-skip'),
   'steal-skip': () => { S.pendingSteal = null; if (S.round >= totalRounds()) finishTournament(); save(); afterSteal(); },
   bye: () => playBye(),
+  'club-view': d => showClubSquad(d.id),
   'db-club': d => { DB.club = d.v; DB.limit = 120; const y = window.scrollY; render(); window.scrollTo(0, y); },
   'db-pos': d => { DB.pos = d.v; DB.limit = 120; document.querySelectorAll('[data-act="db-pos"]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); renderDbList(); },
   'db-more': () => { DB.limit += 120; renderDbList(); },
