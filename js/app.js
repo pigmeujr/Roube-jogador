@@ -19,7 +19,7 @@ const fmtNum = v => Number.isInteger(Math.round(v * 10) / 10) ? String(Math.roun
 const fmtMoney = v => v < 1 ? '€ ' + Math.round(v * 1000) + ' mil' : '€ ' + fmtNum(v) + ' mi';
 const fmtShort = v => v < 1 ? '€' + Math.round(v * 1000) + 'K' : '€' + fmtNum(v) + 'M';
 const SPEED = { rapida: { label: 'Rápida', ms: 40 }, normal: { label: 'Normal', ms: 85 }, lenta: { label: 'Lenta', ms: 150 } };
-const CLUB_CAP = 3;
+const CLUB_CAP = Infinity; // sem limite de jogadores do mesmo clube (dá para montar o time todo do Vasco)
 const FORMATS = {
   double: { label: 'Turno e returno', desc: 'Como o Brasileirão real: 20 times, 38 rodadas, cada rival duas vezes.' },
   single: { label: 'Turno único', desc: 'Campanha mais curta: 20 times, 19 rodadas, cada rival uma vez.' },
@@ -274,7 +274,7 @@ function showSettings() {
 function showHowto() {
   modal(`<h3>Como jogar</h3>
     <ol class="howto">
-      <li><b>Monte o elenco:</b> escolha 11 atletas reais da Série A dentro do orçamento (máx. ${CLUB_CAP} por clube).</li>
+      <li><b>Monte o elenco:</b> escolha 11 atletas reais da Série A dentro do orçamento.</li>
       <li><b>Escolha um clube:</b> você assume o nome e o escudo de um dos 20 clubes da Série A; o elenco original sai e quem joga é o time que você montar.</li>
       <li><b>Dispute o Brasileirão ${SEASON}:</b> pontos corridos com 20 times (você e os outros 19 clubes), com tabela de classificação, mando de campo e rodadas completas. Cada partida é simulada com base no overall, posições, setores e química.</li>
       <li><b>Venceu? Roube um craque!</b> Escolha qualquer jogador do elenco derrotado.</li>
@@ -303,7 +303,7 @@ function draftUsed(exceptSlot = -1) { return draft.slots.reduce((s, id, i) => s 
 const CHEAPEST = {};
 POS_LIST.forEach(r => { CHEAPEST[r] = Object.values(PLAYERS).filter(p => p.pos === r).sort((a, b) => a.value - b.value || b.ovr - a.ovr); });
 /* Custo mínimo para completar as vagas vazias (com jogadores da posição correta,
-   sem repetir atletas e respeitando o limite por clube). skip = vaga ignorada no cálculo. */
+   sem repetir atletas). skip = vaga ignorada no cálculo. */
 function minCompletion(slots, formation, skip = -1) {
   const f = FORMATIONS[formation];
   const used = new Set(slots.filter(Boolean));
@@ -376,7 +376,7 @@ SCREENS.draft = () => {
   return `<div class="draft">
     <div class="page-head">
       <button class="btn ghost sm" data-act="nav" data-to="${d.online ? 'oroom' : 'menu'}">← ${d.online ? 'Sala' : 'Menu'}</button>
-      <div><h2>Monte seu elenco inicial</h2><p class="muted">Toque em uma vaga do campo e escolha o atleta. ${DIFF[d.difficulty].label} · máx. ${CLUB_CAP} por clube.</p></div>
+      <div><h2>Monte seu elenco inicial</h2><p class="muted">Toque em uma vaga do campo e escolha o atleta. ${DIFF[d.difficulty].label}. Pode escolher quantos quiser do mesmo clube.</p></div>
     </div>
     <div class="draft-grid">
       <section class="panel">

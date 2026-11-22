@@ -12,7 +12,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-region',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
-const CLUB_CAP = 3;
+const CLUB_CAP = Infinity; // sem limite de jogadores do mesmo clube
 const HOME_BOOST = 1;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
