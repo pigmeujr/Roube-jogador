@@ -799,9 +799,15 @@ function slug(s) {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+const FOREIGN_LIST = []; // clubes sul-americanos: só jogam as copas (não entram no draft nem no online)
+
 (function buildDatabase() {
-  for (const c of CLUBS_DATA) {
+  const foreign = typeof SULA_DATA !== 'undefined' ? SULA_DATA : [];
+  if (typeof SULA_PHOTOS !== 'undefined' && typeof PLAYER_PHOTOS !== 'undefined') Object.assign(PLAYER_PHOTOS, SULA_PHOTOS);
+  for (const c of [...CLUBS_DATA, ...foreign]) {
+    const isForeign = foreign.includes(c);
     const club = { id: c.id, name: c.name, c1: c.c1, c2: c.c2, crest: c.crest || '', players: [] };
+    if (isForeign) Object.assign(club, { foreign: true, country: c.country, style: c.style });
     for (const line of c.elenco.split('\n')) {
       const t = line.trim();
       if (!t || t.startsWith('#')) continue;
@@ -815,10 +821,11 @@ function slug(s) {
       // value = preço no jogo: depende SOMENTE do overall (maior overall = sempre mais caro)
       const realMv = +mv > 0 ? +mv : 0;
       PLAYERS[id] = { id, name, shirt: (SHIRT_NAMES && SHIRT_NAMES[name]) || name, pos, ovr: o, club: c.id, photo, value: gamePrice(o), mv: realMv };
+      if (isForeign) PLAYERS[id].foreign = true;
       club.players.push(id);
     }
     CLUBS[c.id] = club;
-    CLUB_LIST.push(club);
+    (isForeign ? FOREIGN_LIST : CLUB_LIST).push(club);
   }
 })();
 

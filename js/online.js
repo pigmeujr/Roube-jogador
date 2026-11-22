@@ -289,7 +289,7 @@ function onTurnDraftHTML() {
   const myNextRound = onMyNextRound(k);
   const reserveAfter = id => onDraftMinCost(DRAFT_SEQ.slice(turn.round + 1).map(s => FORMATIONS[DRAFT_FORMATION][s].role), [...taken, id]);
   const q = slug(ON.draftQ || '');
-  const avail = Object.values(PLAYERS).filter(p => p.pos === turn.role && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
+  const avail = Object.values(PLAYERS).filter(p => !p.foreign && p.pos === turn.role && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
   const why = p => {
     if (!myTurn) return 'Aguarde sua vez';
     if (mine.filter(id => PLAYERS[id].club === p.club).length >= CLUB_CAP) return `Máx. ${CLUB_CAP} do clube`;

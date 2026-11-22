@@ -37,6 +37,7 @@ const $app = document.getElementById('app');
 const $modal = document.getElementById('modal-root');
 
 function save() { if (S) store.set(SAVE_KEY, S); }
+function curSeason() { return (S && S.season) || +SEASON; } // temporada atual (o jogo continua de um ano para o outro)
 function saveSettings() { store.set(SET_KEY, settings); }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -89,6 +90,7 @@ function clubShort(c) { return c.short || c.id; }
 function record() {
   const r = { j: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
   for (const m of (S ? S.results : [])) {
+    if (m.comp) continue; // jogos de copa não contam na campanha do Brasileirão
     r.j++; r.gf += m.gf; r.ga += m.ga;
     if (m.gf > m.ga) { r.w++; r.pts += 3; } else if (m.gf === m.ga) { r.d++; r.pts += 1; } else r.l++;
   }
@@ -195,7 +197,7 @@ function header() {
   const nb = (to, label, icon) => `<button class="nav-btn ${UI.screen === to ? 'on' : ''}" data-act="nav" data-to="${to}">${icon}<span>${label}</span></button>`;
   return `<header class="topbar">
     <button class="brand" data-act="nav" data-to="menu" aria-label="Menu principal">${logo(30)}<span>Roube o <b>Craque</b></span></button>
-    <nav>${nb('hub', 'Torneio', '🏆')}${nb('team', 'Meu Time', '👕')}${nb('players', 'Jogadores', '📇')}${nb('history', 'Histórico', '📜')}</nav>
+    <nav>${nb('hub', 'Brasileirão', '🏆')}${S.cup ? nb('cup', CUP_INFO[S.cup.comp].name, CUP_INFO[S.cup.comp].icon) : ''}${nb('team', 'Meu Time', '👕')}${nb('players', 'Jogadores', '📇')}${nb('history', 'Histórico', '📜')}</nav>
     <div class="top-status">
       ${S.fixtures ? `<span class="top-chip opt">Rodada <b>${Math.min(S.round + 1, totalRounds())}/${totalRounds()}</b></span><span class="top-chip"><b>${myPosition()}º</b> · ${record().pts} pts</span>` : ''}
       <div class="ovr-pill" title="Overall do seu time">${crest(myClub(), 22)}<b>${Math.round(prof.ovr)}</b></div>
@@ -241,12 +243,12 @@ SCREENS.menu = () => {
     <div class="menu-deco">${stars.map((p, i) => card(p, { cls: 'deco d' + i })).join('')}</div>
     <div class="menu-inner">
       <div class="menu-logo">${logo(88)}</div>
-      <div class="kicker">Brasileirão Série A · Temporada ${SEASON}</div>
+      <div class="kicker">Brasileirão Série A · Temporada ${curSeason()}</div>
       <h1 class="menu-title">ROUBE O <span>CRAQUE</span></h1>
       <p class="menu-sub">Monte seu time com 11 atletas e dispute o Brasileirão em pontos corridos. Vença e roube o craque que quiser do rival. Perca e é ele quem rouba de você.</p>
       <div class="menu-btns">
         <div class="menu-label">🏆 Modo Individual</div>
-        ${S ? `<button class="btn primary big" data-act="continue">Continuar jogo<small>${S.phase === 'done' ? 'Brasileirão encerrado' : `${esc(S.teamName)} · Rodada ${Math.min(S.round + 1, totalRounds())}/${totalRounds()} · ${myPosition()}º lugar`}</small></button>` : ''}
+        ${S ? `<button class="btn primary big" data-act="continue">Continuar jogo<small>${S.phase === 'done' ? `Temporada ${curSeason()} encerrada` : `${esc(S.teamName)} · ${curSeason()} · Rodada ${Math.min(S.round + 1, totalRounds())}/${totalRounds()} · ${myPosition()}º lugar`}</small></button>` : ''}
         <button class="btn ${S ? 'outline' : 'primary'} big" data-act="new">Iniciar torneio</button>
         <button class="btn gold big" data-act="nav" data-to="online">🌐 Modo Online<small>Jogue contra amigos pela internet</small></button>
         <div class="menu-row"><button class="btn ghost" data-act="nav" data-to="myteams">👕 Meu Elenco</button><button class="btn ghost" data-act="settings">⚙️ Configurações</button></div>
@@ -282,6 +284,7 @@ function showHowto() {
       <li><b>Os clubes também roubam entre si:</b> nos jogos entre eles, o vencedor pode levar um jogador do perdedor. Acompanhe no "Mercado da rodada".</li>
       <li><b>Acerte a tática:</b> escolha estilo e mentalidade. O olheiro mostra como o rival costuma jogar. 🔥 Pressão alta vence 🎯 Posse, que vence 🚀 Jogo direto, que vence ⚡ Contra-ataque, que vence 🔥 Pressão alta. Quem acerta cria mais chances e sofre menos.</li>
       <li><b>Objetivo:</b> terminar em 1º lugar. Os 4 últimos são rebaixados!</li>
+      <li><b>Temporadas e copas:</b> ao fim do Brasileirão, continue na temporada seguinte com o mesmo elenco. Do 1º ao 6º lugar você joga a 🏆 Libertadores; do 7º ao 12º, a 🌎 Sul-Americana, contra River, Boca, Peñarol, Nacional e outros clubes do continente. Fase de grupos e mata-mata (pênaltis se empatar) intercalados com o Brasileirão, e o roubo vale nas copas também.</li>
       <li><b>Gerencie:</b> troque titulares e reservas, mude a formação e acompanhe a evolução do overall.</li>
       <li><b>Química:</b> jogadores do mesmo clube jogando juntos dão bônus coletivo. Fora de posição o jogador perde pouco em funções parecidas (meia na ponta, volante na zaga) e muito em funções sem relação — e o craque não leva o talento junto: um atacante excelente vira um zagueiro fraco.</li>
     </ol>
@@ -301,7 +304,7 @@ function spentOf(slots) { return slots.reduce((s, id) => s + (id ? playerCost(PL
 function draftUsed(exceptSlot = -1) { return draft.slots.reduce((s, id, i) => s + (id && i !== exceptSlot ? playerCost(PLAYERS[id]) : 0), 0); }
 /* Jogadores de cada posição do mais barato ao mais caro */
 const CHEAPEST = {};
-POS_LIST.forEach(r => { CHEAPEST[r] = Object.values(PLAYERS).filter(p => p.pos === r).sort((a, b) => a.value - b.value || b.ovr - a.ovr); });
+POS_LIST.forEach(r => { CHEAPEST[r] = Object.values(PLAYERS).filter(p => p.pos === r && !p.foreign).sort((a, b) => a.value - b.value || b.ovr - a.ovr); });
 /* Custo mínimo para completar as vagas vazias (com jogadores da posição correta,
    sem repetir atletas). skip = vaga ignorada no cálculo. */
 function minCompletion(slots, formation, skip = -1) {
@@ -441,7 +444,7 @@ function renderPool() {
   }
   const posF = d.pos === 'AUTO' ? (d.sel != null ? f[d.sel].role : null) : d.pos === 'ALL' ? null : d.pos;
   const q = slug(d.q || '');
-  let list = Object.values(PLAYERS).filter(p => (!posF || p.pos === posF) && (d.club === 'ALL' || p.club === d.club) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q)));
+  let list = Object.values(PLAYERS).filter(p => !p.foreign && (!posF || p.pos === posF) && (d.club === 'ALL' || p.club === d.club) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q)));
   const sorters = { ovr: (a, b) => b.ovr - a.ovr, cost: (a, b) => playerCost(a) - playerCost(b) || b.ovr - a.ovr, name: (a, b) => a.name.localeCompare(b.name) };
   list.sort(sorters[d.sort]);
   const el = document.getElementById('pool-list');
@@ -536,8 +539,8 @@ function buildFixtures(teams, double) {
 function totalRounds() { return S.fixtures.length; }
 function myGame(r = S.round) { const g = (S.fixtures[r] || []).find(x => x[0] === 'ME' || x[1] === 'ME'); return g ? { home: g[0] === 'ME', opp: g[0] === 'ME' ? g[1] : g[0] } : null; }
 function myGamesTotal() { return S.fixtures.reduce((s, r) => s + (r.some(g => g.includes('ME')) ? 1 : 0), 0); }
-function applyResult(home, away, hg, ag) {
-  const H = S.table[home], A = S.table[away];
+function applyResult(home, away, hg, ag, table = S.table) {
+  const H = table[home], A = table[away];
   H.j++; A.j++; H.gf += hg; H.ga += ag; A.gf += ag; A.ga += hg;
   if (hg > ag) { H.w++; H.pts += 3; A.l++; H.form.push('w'); A.form.push('l'); }
   else if (hg < ag) { A.w++; A.pts += 3; H.l++; H.form.push('l'); A.form.push('w'); }
@@ -576,23 +579,23 @@ function simulateOtherGames(r) {
 }
 /* Estatísticas do campeonato (todos os jogos): gols e assistências por jogador.
    "team" guarda por quem o jogador marcou por último (ele pode ter sido roubado no meio do ano). */
-function addLeagueStats(events, teamA, teamB) {
-  S.leagueStats = S.leagueStats || {};
+function addLeagueStats(events, teamA, teamB, key = 'leagueStats') {
+  const box = S[key] = S[key] || {};
   for (const e of events) {
     if (e.type !== 'goal') continue;
     const team = e.side === 'A' ? teamA : teamB;
-    const add = (id, k) => { if (!id || !PLAYERS[id]) return; const s = S.leagueStats[id] || (S.leagueStats[id] = { g: 0, a: 0, team }); s[k]++; s.team = team; };
+    const add = (id, k) => { if (!id || !PLAYERS[id]) return; const s = box[id] || (box[id] = { g: 0, a: 0, team }); s[k]++; s.team = team; };
     add(e.player, 'g'); add(e.assist, 'a');
   }
 }
-function leagueLeaders(key, n = 10) {
-  const st = S.leagueStats || {};
+function leagueLeaders(key, n = 10, statsKey = 'leagueStats') {
+  const st = S[statsKey] || {};
   return Object.entries(st).filter(([, s]) => s[key] > 0)
     .sort((x, y) => y[1][key] - x[1][key] || y[1][key === 'g' ? 'a' : 'g'] - x[1][key === 'g' ? 'a' : 'g'] || PLAYERS[y[0]].ovr - PLAYERS[x[0]].ovr)
     .slice(0, n).map(([id, s]) => ({ id, ...s }));
 }
-function leadersTable(key, title, icon, n = 10) {
-  const list = leagueLeaders(key, n);
+function leadersTable(key, title, icon, n = 10, statsKey = 'leagueStats') {
+  const list = leagueLeaders(key, n, statsKey);
   const other = key === 'g' ? 'a' : 'g';
   return `<section class="panel leaders"><h3 class="panel-title">${icon} ${title}</h3>
     ${list.length ? `<table class="league compact lead-t"><thead><tr><th>#</th><th class="tl">Jogador</th><th class="tl hide-sm">Time</th><th>${key === 'g' ? 'Gols' : 'Assist.'}</th><th>${key === 'g' ? 'Assist.' : 'Gols'}</th></tr></thead><tbody>
@@ -744,7 +747,7 @@ function showClubSquad(id) {
   const mini = (x, note) => `<div class="sq-row"><span class="prow-ovr ${tier(PLAYERS[x].ovr)}">${PLAYERS[x].ovr}</span><span class="prow-av">${photo(PLAYERS[x])}</span><span class="prow-name"><b>${esc(PLAYERS[x].shirt)}</b><small>${note}</small></span><span class="pos-badge pos-${PLAYERS[x].pos}">${PLAYERS[x].pos}</span></div>`;
   modal(`<div class="club-view">
     <div class="cv-head">${crest(c, 56)}<div><h3>${esc(c.name)}</h3>
-      <p class="muted">${pos}º lugar · ${row.pts} pts · ${row.w}V ${row.d}E ${row.l}D · estilo ${STYLES[CLUB_STYLES[id]].icon} ${STYLES[CLUB_STYLES[id]].name}</p></div>
+      <p class="muted">${c.foreign ? `${countryName(c.country)} · ${S.cup && S.cup.teams.includes(id) ? CUP_INFO[S.cup.comp].name : 'Copa'}` : `${pos}º lugar · ${row.pts} pts · ${row.w}V ${row.d}E ${row.l}D`} · estilo ${STYLES[CLUB_STYLES[id]].icon} ${STYLES[CLUB_STYLES[id]].name}</p></div>
       <div class="cv-ovr"><span class="ovr-big ${tier(t.profile.ovr)}">${Math.round(t.profile.ovr)}</span><small>${t.profile.ovr >= original ? '▲' : '▼'} ${Math.abs(t.profile.ovr - original).toFixed(1)} desde o início</small></div></div>
     <div class="cv-grid">
       <div><h4 class="pd-h">Time titular · ${t.formation}</h4>${fieldHTML(t.lineup, t.formation, { small: true })}</div>
@@ -786,6 +789,8 @@ SCREENS.hub = () => {
   if (S.pendingSteal) {
     const c = CLUBS[S.pendingSteal.club];
     nextCard = `<div class="panel next-card steal-banner">${crest(c, 54)}<div><div class="kicker">Roubo pendente</div><h3>Você venceu o ${esc(c.name)}!</h3><p class="muted">Escolha um jogador do elenco rival antes da próxima rodada.</p></div><button class="btn gold big" data-act="nav" data-to="steal">Roubar jogador →</button></div>`;
+  } else if (cupDue()) {
+    nextCard = cupNextCard(me);
   } else if (done) {
     nextCard = `<div class="panel next-card">${logo(54)}<div><div class="kicker">Fim do campeonato</div><h3>Brasileirão encerrado</h3><p class="muted">Você terminou em ${pos}º lugar. Veja o resumo final.</p></div><button class="btn primary big" data-act="nav" data-to="final">Ver resultado final →</button></div>`;
   } else {
@@ -815,11 +820,11 @@ SCREENS.hub = () => {
     }
   }
   const last = S.round > 0 ? (S.roundResults[S.round - 1] || []) : [];
-  const lastMine = S.results.find(m => m.round === S.round - 1);
+  const lastMine = S.results.find(m => !m.comp && m.round === S.round - 1);
   const lastList = [...(lastMine ? [[lastMine.home ? 'ME' : lastMine.club, lastMine.home ? lastMine.club : 'ME', lastMine.home ? lastMine.gf : lastMine.ga, lastMine.home ? lastMine.ga : lastMine.gf]] : []), ...last];
   const myFix = [];
   S.fixtures.forEach((games, ri) => { const g = games.find(x => x.includes('ME')); if (g) myFix.push({ ri, home: g[0] === 'ME', opp: g[0] === 'ME' ? g[1] : g[0] }); });
-  return `<div class="page-head"><div><h2>Brasileirão ${SEASON}</h2><p class="muted">${esc(S.teamName)} · ${DIFF[S.difficulty].label} · ${FORMATS[S.format].label}</p></div></div>
+  return `<div class="page-head"><div><h2>Brasileirão ${curSeason()}</h2><p class="muted">${esc(S.teamName)} · ${DIFF[S.difficulty].label} · ${FORMATS[S.format].label}</p></div></div>
   <div class="tiles">
     <div class="tile"><small>Rodada</small><b>${Math.min(S.round, total)}<i>/${total}</i></b></div>
     <div class="tile"><small>Posição</small><b>${pos}º</b></div>
@@ -831,11 +836,12 @@ SCREENS.hub = () => {
   <div class="hub-grid">
     <section class="panel"><h3 class="panel-title">Classificação</h3>${standingsTable()}</section>
     <section class="side-col">
+      ${cupMiniPanel()}
       ${lastList.length ? `<div class="panel"><h3 class="panel-title">Resultados da rodada ${S.round}</h3><div class="round-res">${lastList.map(([h, a, hg, ag]) => `<div class="rr ${h === 'ME' || a === 'ME' ? 'me' : ''}"><span class="rr-t">${esc(teamName(h))}</span>${crest(teamCrestObj(h), 16)}<b>${hg} × ${ag}</b>${crest(teamCrestObj(a), 16)}<span class="rr-t r">${esc(teamName(a))}</span></div>`).join('')}</div>
         ${roundMarketHTML(last, lastMine)}</div>` : ''}
-      <div class="panel"><h3 class="panel-title">Seus jogos <span class="count">${S.results.length}/${myGamesTotal()}</span></h3>
+      <div class="panel"><h3 class="panel-title">Seus jogos <span class="count">${S.results.filter(m => !m.comp).length}/${myGamesTotal()}</span></h3>
         <div class="sched">${myFix.map(f => {
-          const c = CLUBS[f.opp]; const m = S.results.find(x => x.round === f.ri);
+          const c = CLUBS[f.opp]; const m = S.results.find(x => !x.comp && x.round === f.ri);
           const status = m ? resultClass(m) : f.ri === S.round ? 'next' : 'up';
           const stolen = m && m.stolen ? PLAYERS[m.stolen] : null;
           const lost = m && m.lostPlayer ? PLAYERS[m.lostPlayer] : null;
@@ -868,20 +874,20 @@ function bump(p, b) { return { ovr: p.ovr + b, att: p.att + b, mid: p.mid + b, d
    ========================================================================= */
 SCREENS.prematch = () => {
   if (S.pendingSteal) { setTimeout(() => go('steal')); return ''; }
-  if (S.round >= totalRounds()) { setTimeout(() => go('final')); return ''; }
-  const g = myGame();
+  if (S.round >= totalRounds() && !cupDue()) { setTimeout(() => go('final')); return ''; }
+  const g = nextFixture();
   if (!g) { setTimeout(() => go('hub')); return ''; }
   const id = g.opp, c = CLUBS[id];
   const me = myProfile(), opp = opponentTeam(id);
   const scout = scoutTactic(id, g.home);
-  const pr = winProbs({ ...me, ...bump(me, g.home ? HOME_BOOST : 0) }, { ...opp.profile, ...bump(opp.profile, g.home ? 0 : HOME_BOOST) }, myTactic(), scout);
+  const pr = winProbs({ ...me, ...bump(me, homeBoosts(g)[0]) }, { ...opp.profile, ...bump(opp.profile, homeBoosts(g)[1]) }, myTactic(), scout);
   const top = [...opp.lineup].sort((a, b) => PLAYERS[b].ovr - PLAYERS[a].ovr).slice(0, 3);
   const threatBest = bestStealFor(availableOf(id), owned().filter(Boolean));
   const threat = threatBest && threatBest.gain >= STEAL_MIN_GAIN ? PLAYERS[threatBest.id] : null;
   return `<div class="prematch">
     <div class="pm-head panel">
-      <div class="pm-team">${crest(myClub(), 72)}<h3>${esc(S.teamName)}</h3><span class="ovr-big ${tier(me.ovr)}">${Math.round(me.ovr)}</span><small>${S.formation} · ${g.home ? 'Mandante' : 'Visitante'}</small></div>
-      <div class="pm-mid"><div class="kicker">Rodada ${S.round + 1}/${totalRounds()} · ${g.home ? '🏟️ Em casa' : '✈️ Fora'}</div><div class="pm-vs">VS</div>
+      <div class="pm-team">${crest(myClub(), 72)}<h3>${esc(S.teamName)}</h3><span class="ovr-big ${tier(me.ovr)}">${Math.round(me.ovr)}</span><small>${S.formation} · ${g.neutral ? 'Campo neutro' : g.home ? 'Mandante' : 'Visitante'}</small></div>
+      <div class="pm-mid"><div class="kicker">${g.comp ? cupBadge(g.comp) + ' ' + esc(g.label) : `Rodada ${S.round + 1}/${totalRounds()}`} · ${g.neutral ? '🏟️ Campo neutro' : g.home ? '🏟️ Em casa' : '✈️ Fora'}</div>${g.ko ? '<div class="ko-note">Mata-mata: empate vai para os pênaltis</div>' : ''}<div class="pm-vs">VS</div>
         <div class="probs"><div style="flex:${pr.w}" class="pw">${Math.round(pr.w * 100)}%</div><div style="flex:${pr.d}" class="pd">${Math.round(pr.d * 100)}%</div><div style="flex:${pr.l}" class="pl">${Math.round(pr.l * 100)}%</div></div>
         <div class="probs-leg"><span>Vitória</span><span>Empate</span><span>Derrota</span></div>
         <p class="probs-note">Com a sua tática atual contra o estilo habitual do rival</p></div>
@@ -937,7 +943,9 @@ function tacticPicker(prof, vs) {
   </div>`;
 }
 function playMatch() {
-  if (S.pendingSteal || S.round >= totalRounds()) return;
+  if (S.pendingSteal) return;
+  if (cupDue()) return playCupMatch();
+  if (S.round >= totalRounds()) return;
   const g = myGame(); if (!g) return;
   const id = g.opp;
   const opp = opponentTeam(id);
@@ -1070,19 +1078,20 @@ SCREENS.result = () => {
     <div class="res-banner">${win ? 'VITÓRIA!' : draw ? 'EMPATE' : 'DERROTA'}</div>
     <div class="scoreboard panel final">
       <div class="sb-team">${crest(myClub(), 64)}<span>${esc(S.teamName)}</span></div>
-      <div class="sb-center"><div class="sb-score"><span>${m.gf}</span><i>:</i><span>${m.ga}</span></div><div class="sb-clock">Rodada ${m.round + 1} · ${m.home ? 'Em casa' : 'Fora'} · Encerrado</div></div>
+      <div class="sb-center"><div class="sb-score"><span>${m.gf}</span><i>:</i><span>${m.ga}</span></div><div class="sb-clock">${m.comp ? cupBadge(m.comp) + ' ' + esc(m.stage) : `Rodada ${m.round + 1}`} · ${m.neutral ? 'Campo neutro' : m.home ? 'Em casa' : 'Fora'} · Encerrado</div>${m.pens ? `<div class="pens">Pênaltis: <b>${m.pens[0]} × ${m.pens[1]}</b> · ${m.pens[0] > m.pens[1] ? 'você avança!' : 'eliminado'}</div>` : ''}</div>
       <div class="sb-team">${crest(c, 64)}<span>${esc(c.name)}</span></div>
       <div class="scorers"><ul>${goals('A').map(e => `<li>⚽ ${esc(shortName(PLAYERS[e.player].name))} ${fmtMin(e.min)}</li>`).join('')}</ul><ul class="r">${goals('B').map(e => `<li>${esc(shortName(PLAYERS[e.player].name))} ${fmtMin(e.min)} ⚽</li>`).join('')}</ul></div>
     </div>
     <div class="consequence panel ${win ? 'win' : ''}">
-      ${win ? `<div class="cq-ic">🦹</div><div><h3>Direito de roubo conquistado!</h3><p>Você ganhou 3 pontos e pode levar <b>qualquer jogador</b> do ${esc(c.name)} para o seu elenco.</p></div>`
-      : draw ? `<div class="cq-ic">🤝</div><div><h3>+1 ponto</h3><p>Empates não dão direito a roubar jogadores. Siga para o próximo desafio.</p></div>`
+      ${m.comp && m.cupNote ? `<div class="cup-note">${cupBadge(m.comp)} ${m.cupNote}</div>` : ''}
+      ${win ? `<div class="cq-ic">🦹</div><div><h3>Direito de roubo conquistado!</h3><p>${m.comp ? 'Vitória na copa:' : 'Você ganhou 3 pontos e'} pode levar <b>qualquer jogador</b> do ${esc(c.name)} para o seu elenco.</p></div>`
+      : draw ? `<div class="cq-ic">${m.pens ? '🎯' : '🤝'}</div><div><h3>${m.pens ? (m.pens[0] > m.pens[1] ? 'Classificado nos pênaltis!' : 'Eliminado nos pênaltis') : m.comp ? 'Empate' : '+1 ponto'}</h3><p>${m.pens ? 'Decisão por pênaltis não dá direito a roubo para nenhum dos lados.' : 'Empates não dão direito a roubar jogadores. Siga para o próximo desafio.'}</p></div>`
         : m.rivalSkipped ? `<div class="cq-ic">😮‍💨</div><div><h3>Sem pontos, mas ninguém foi roubado</h3><p>O ${esc(c.name)} venceu, olhou o seu elenco e decidiu não levar ninguém: nenhum jogador seu melhoraria o time deles.</p></div>`
         : m.lostPlayer ? `<div class="cq-ic">💔</div><div><h3>O ${esc(c.name)} roubou ${esc(PLAYERS[m.lostPlayer].shirt)}!</h3><p>Na derrota, o rival leva o jogador do seu elenco que mais fortalece o time dele.${m.compPlayer ? ` Em troca, o ${esc(c.name)} mandou o reserva <b>${esc(PLAYERS[m.compPlayer].shirt)}</b> (${PLAYERS[m.compPlayer].ovr}, ${PLAYERS[m.compPlayer].pos}).` : ''} Sua escalação foi ajustada automaticamente; confira em Meu Time.</p></div>
             <div class="lost-card">${card(PLAYERS[m.lostPlayer], { cls: 'sm' })}</div>`
           : `<div class="cq-ic">😤</div><div><h3>Sem pontos e sem roubo</h3><p>O ${esc(c.name)} levou a melhor. Ajuste o time e volte mais forte.</p></div>`}
     </div>
-    ${isLast ? `<div class="panel round-pos">📊 ${myPosition()}º lugar na classificação · ${record().pts} pontos</div>` : ''}
+    ${isLast && !m.comp ? `<div class="panel round-pos">📊 ${myPosition()}º lugar na classificação · ${record().pts} pontos</div>` : ''}
     ${tacticReport(m)}
     <div class="res-grid">
       <section class="panel"><h3 class="panel-title">Estatísticas</h3>
@@ -1170,7 +1179,7 @@ function afterSteal() {
    8. HISTÓRICO
    ========================================================================= */
 function evolutionChart() {
-  const pts = [{ l: 'Início', v: S.startOvr }, ...S.results.map(m => ({ l: 'R' + (m.round + 1), v: m.myOvr }))];
+  const pts = [{ l: 'Início', v: S.startOvr }, ...S.results.map(m => ({ l: m.comp ? cupShortLabel(m) : 'R' + (m.round + 1), v: m.myOvr }))];
   pts.push({ l: 'Atual', v: +myProfile().ovr.toFixed(1) });
   const W = 640, H = 200, P = 34;
   const vs = pts.map(p => p.v); const lo = Math.floor(Math.min(...vs) - 2), hi = Math.ceil(Math.max(...vs) + 2);
@@ -1191,14 +1200,16 @@ function evolutionChart() {
 const DB = { q: '', club: 'ALL', pos: 'ALL', sort: 'ovr', limit: 120 };
 SCREENS.players = () => {
   const clubOvr = CLUB_LIST.map(c => ({ c, ovr: bestLineup(c.players, 0).profile.base })).sort((a, b) => b.ovr - a.ovr);
+  const foreignOvr = FOREIGN_LIST.map(c => ({ c, ovr: bestLineup(c.players, 0).profile.base })).sort((a, b) => b.ovr - a.ovr);
   post = renderDbList;
   return `<div class="page-head">
       ${S ? '' : '<button class="btn ghost sm" data-act="nav" data-to="menu">← Menu</button>'}
-      <div><h2>Jogadores do Brasileirão ${SEASON}</h2><p class="muted">${Object.keys(PLAYERS).length} atletas dos 20 clubes com overall, posição e valor de mercado. Toque num card para ver detalhes.</p></div>
+      <div><h2>Jogadores ${SEASON}</h2><p class="muted">${Object.keys(PLAYERS).length} atletas dos 20 clubes do Brasileirão e dos ${FOREIGN_LIST.length} sul-americanos das copas, com overall, posição e valor de mercado. Toque num card para ver detalhes.</p></div>
     </div>
     <div class="club-strip">
       <button class="club-chip ${DB.club === 'ALL' ? 'on' : ''}" data-act="db-club" data-v="ALL"><span class="cc-all">★</span><span><b>Todos</b><small>${CLUB_LIST.length} clubes</small></span></button>
       ${clubOvr.map(({ c, ovr }) => `<button class="club-chip ${DB.club === c.id ? 'on' : ''}" data-act="db-club" data-v="${c.id}" title="Overall médio dos 11 titulares">${crest(c, 24)}<span><b>${esc(c.name)}</b><small>OVR ${Math.round(ovr)}</small></span></button>`).join('')}
+      ${foreignOvr.map(({ c, ovr }) => `<button class="club-chip foreign ${DB.club === c.id ? 'on' : ''}" data-act="db-club" data-v="${c.id}" title="${esc(countryName(c.country))} · só nas copas">${crest(c, 24)}<span><b>${esc(c.name)}</b><small>${(COUNTRY[c.country] || [])[1] || ''} OVR ${Math.round(ovr)}</small></span></button>`).join('')}
     </div>
     <section class="panel db-panel">
       <div class="db-filters">
@@ -1275,7 +1286,7 @@ SCREENS.history = () => {
     <section class="panel span2"><h3 class="panel-title">Partidas</h3>
       ${S.results.length ? `<div class="match-list">${S.results.map((m, i) => {
         const c = CLUBS[m.club]; const st = m.stolen ? PLAYERS[m.stolen] : null;
-        return `<button class="ml-row" data-act="view-result" data-i="${i}"><span class="sr-n">R${m.round + 1}</span>${crest(c, 24)}<span class="sr-name"><b>${esc(c.name)}</b><small>${m.home ? 'Casa' : 'Fora'} · ${st ? `🦹 Roubou ${esc(st.name)} (${st.ovr})` : m.lostPlayer ? `💔 Perdeu ${esc(PLAYERS[m.lostPlayer].name)}` : m.gf > m.ga ? 'Vitória (roubo pendente)' : 'Sem roubo'}</small></span><span class="sr-score">${m.gf} - ${m.ga}</span><span class="res-badge ${resultClass(m)}">${resultLabel(m)}</span></button>`;
+        return `<button class="ml-row ${m.comp ? 'cup-row' : ''}" data-act="view-result" data-i="${i}"><span class="sr-n">${m.comp ? cupShortLabel(m) : 'R' + (m.round + 1)}</span>${crest(c, 24)}<span class="sr-name"><b>${esc(c.name)}</b><small>${m.home ? 'Casa' : 'Fora'} · ${st ? `🦹 Roubou ${esc(st.name)} (${st.ovr})` : m.lostPlayer ? `💔 Perdeu ${esc(PLAYERS[m.lostPlayer].name)}` : m.gf > m.ga ? 'Vitória (roubo pendente)' : 'Sem roubo'}</small></span><span class="sr-score">${m.gf} - ${m.ga}</span><span class="res-badge ${resultClass(m)}">${resultLabel(m)}</span></button>`;
       }).join('')}</div>` : '<p class="empty">Nenhuma partida disputada.</p>'}
     </section>
   </div>`;
@@ -1286,8 +1297,8 @@ SCREENS.history = () => {
    ========================================================================= */
 function campaignTitle(r) {
   const pos = myPosition(), n = Object.keys(S.table).length;
-  if (pos === 1 && r.l === 0) return { t: 'Campeão invicto!', d: `Título do Brasileirão ${SEASON} sem nenhuma derrota. Campanha lendária!`, ic: '👑' };
-  if (pos === 1) return { t: `Campeão Brasileiro ${SEASON}`, d: 'Seu time terminou em 1º lugar nos pontos corridos!', ic: '🏆' };
+  if (pos === 1 && r.l === 0) return { t: 'Campeão invicto!', d: `Título do Brasileirão ${curSeason()} sem nenhuma derrota. Campanha lendária!`, ic: '👑' };
+  if (pos === 1) return { t: `Campeão Brasileiro ${curSeason()}`, d: 'Seu time terminou em 1º lugar nos pontos corridos!', ic: '🏆' };
   if (pos <= 4) return { t: `${pos}º lugar · Libertadores`, d: 'Vaga direta na fase de grupos da Libertadores.', ic: '🌎' };
   if (pos <= 6) return { t: `${pos}º lugar · Pré-Libertadores`, d: 'Vaga na fase preliminar da Libertadores.', ic: '🌎' };
   if (pos <= 12) return { t: `${pos}º lugar · Sul-Americana`, d: 'Campanha que garante a Copa Sul-Americana.', ic: '🏅' };
@@ -1304,7 +1315,7 @@ SCREENS.final = () => {
   if (S.phase !== 'done') { setTimeout(() => go('hub')); return ''; }
   const r = record(); const ct = campaignTitle(r); const prof = myProfile();
   return `<div class="final-screen">
-    <div class="final-hero panel"><div class="final-ic">${ct.ic}</div><div class="kicker">Fim do Brasileirão ${SEASON}</div><h1>${ct.t}</h1><p>${ct.d}</p>
+    <div class="final-hero panel"><div class="final-ic">${ct.ic}</div><div class="kicker">Fim do Brasileirão ${curSeason()}</div><h1>${ct.t}</h1><p>${ct.d}</p>
       <div class="tiles">
         <div class="tile"><small>Posição</small><b>${myPosition()}º</b></div>
         <div class="tile"><small>Pontos</small><b>${r.pts}</b></div>
@@ -1317,7 +1328,9 @@ SCREENS.final = () => {
     ${finalAwards()}
     <div class="leaders-grid">${leadersTable('g', 'Artilharia do Brasileirão', '⚽', 15)}${leadersTable('a', 'Líderes de assistência', '🎯', 15)}</div>
     <section class="panel"><h3 class="panel-title">Seu elenco final · ${S.formation}</h3>${fieldHTML(S.lineup, S.formation)}</section>
-    <div class="btn-row center"><button class="btn ghost big" data-act="nav" data-to="history">Ver histórico</button><button class="btn primary big" data-act="new">Novo torneio</button></div>
+    ${nextSeasonPanel()}
+    ${pastSeasonsPanel()}
+    <div class="btn-row center"><button class="btn ghost big" data-act="nav" data-to="history">Ver histórico</button><button class="btn ghost big" data-act="new">Novo torneio</button><button class="btn primary big" data-act="next-season-ask">▶ Próxima temporada (${curSeason() + 1})</button></div>
   </div>`;
 };
 

@@ -709,3 +709,41 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .ko-game .kg-t[data-act], .tclub[data-act] { cursor: pointer; }
 @media (max-width: 760px) { .cv-grid { grid-template-columns: minmax(0, 1fr); } .cv-side { max-height: none; } }
 .team-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+/* Copas sul-americanas */
+.cup-badge { display: inline-flex; align-items: center; gap: 4px; font: 800 11px Inter; text-transform: uppercase; letter-spacing: .8px; padding: 3px 8px; border-radius: 99px; vertical-align: 1px; }
+.cup-badge.lib { background: linear-gradient(90deg, #c9a227, #f6d36b); color: #2a1c00; }
+.cup-badge.sula { background: linear-gradient(90deg, #1f5bd8, #3ec1ff); color: #fff; }
+.next-card.cup-next.lib { border-color: rgba(246, 211, 107, .45); background: linear-gradient(120deg, rgba(246, 211, 107, .16), var(--panel) 60%); }
+.next-card.cup-next.sula { border-color: rgba(62, 193, 255, .45); background: linear-gradient(120deg, rgba(62, 193, 255, .14), var(--panel) 60%); }
+.next-card.hero.cup-next::before { background: radial-gradient(500px 200px at 0% 50%, rgba(246, 211, 107, .22), transparent 70%); }
+.next-card.hero.cup-next.sula::before { background: radial-gradient(500px 200px at 0% 50%, rgba(62, 193, 255, .2), transparent 70%); }
+.cup-ic { font-size: 40px; line-height: 1; }
+.cup-mini { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; }
+.cup-mini.lib { border-color: rgba(246, 211, 107, .4); } .cup-mini.sula { border-color: rgba(62, 193, 255, .4); }
+.cup-mini .cup-ic { font-size: 30px; }
+.cup-mini > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.cup-mini small { font-size: 12.5px; }
+.cup-mini .cm-go { font-weight: 700; color: var(--yellow); white-space: nowrap; }
+.cup-mini:hover { background: var(--panel2); }
+.cup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+@media (max-width: 760px) { .cup-groups { grid-template-columns: minmax(0, 1fr); } }
+.cup-group .flag { margin-left: 4px; font-size: 13px; }
+.ko-game.champ { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; border-color: rgba(246, 211, 107, .5); background: linear-gradient(180deg, rgba(246, 211, 107, .16), var(--bg2)); }
+.ko-game .kg-t[data-act] { cursor: pointer; }
+.ko-note { font-size: 12px; color: var(--yellow); margin-top: 4px; }
+.pens { margin-top: 6px; font-size: 13px; color: var(--yellow); }
+.cup-note { width: 100%; padding: 8px 12px; margin-bottom: 8px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line2); font-size: 14px; }
+.consequence:has(.cup-note) { flex-wrap: wrap; }
+.next-season p { margin: 6px 0; }
+.past-list { display: flex; flex-direction: column; gap: 6px; }
+.past-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 10px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); font-size: 13.5px; }
+.past-row b { font: 800 18px 'Barlow Condensed'; color: var(--yellow); }
+.ml-row.cup-row .sr-n { color: var(--yellow); font-size: 10px; }
+.club-chip.foreign { border-style: dashed; }
+/* Cabeçalho com a aba da copa: no celular a navegação rola de lado e os chips somem */
+@media (max-width: 600px) {
+  .topbar nav { min-width: 0; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+  .topbar nav::-webkit-scrollbar { display: none; }
+  .nav-btn { padding: 4px 6px; }
+  .top-status .top-chip { display: none; }
+}
