@@ -283,7 +283,7 @@ function showHowto() {
       <li><b>Acerte a tática:</b> escolha estilo e mentalidade. O olheiro mostra como o rival costuma jogar. 🔥 Pressão alta vence 🎯 Posse, que vence 🚀 Jogo direto, que vence ⚡ Contra-ataque, que vence 🔥 Pressão alta. Quem acerta cria mais chances e sofre menos.</li>
       <li><b>Objetivo:</b> terminar em 1º lugar. Os 4 últimos são rebaixados!</li>
       <li><b>Gerencie:</b> troque titulares e reservas, mude a formação e acompanhe a evolução do overall.</li>
-      <li><b>Química:</b> jogadores do mesmo clube jogando juntos dão bônus coletivo. Atletas fora de posição rendem menos.</li>
+      <li><b>Química:</b> jogadores do mesmo clube jogando juntos dão bônus coletivo. Atletas fora de posição perdem alguns pontos de overall: pouco em posições vizinhas (meia na ponta, volante na zaga) e muito em posições distantes.</li>
     </ol>
     <div class="modal-btns"><button class="btn primary" data-act="close">Bora!</button></div>`);
 }

@@ -843,22 +843,31 @@ const FORMATIONS = {
    rende um pouco menos; ponta invertido (destro na esquerda) quase não perde. */
 const POS_GROUP = { GOL: 'GOL', LD: 'LAT', LE: 'LAT', ZAG: 'ZAG', VOL: 'VOL', MEI: 'MEI', PD: 'PON', PE: 'PON', ATA: 'ATA' };
 const POS_SIDE = { LD: 'D', PD: 'D', LE: 'E', PE: 'E' };
-const GROUP_COMPAT = {
-  GOL: { GOL: 1, LAT: .35, ZAG: .4, VOL: .35, MEI: .3, PON: .3, ATA: .3 },
-  LAT: { GOL: .3, LAT: 1, ZAG: .88, VOL: .85, MEI: .82, PON: .8, ATA: .72 },
-  ZAG: { GOL: .3, LAT: .85, ZAG: 1, VOL: .88, MEI: .7, PON: .62, ATA: .62 },
-  VOL: { GOL: .3, LAT: .82, ZAG: .86, VOL: 1, MEI: .92, PON: .74, ATA: .75 },
-  MEI: { GOL: .3, LAT: .8, ZAG: .68, VOL: .88, MEI: 1, PON: .9, ATA: .9 },
-  PON: { GOL: .3, LAT: .78, ZAG: .6, VOL: .72, MEI: .9, PON: 1, ATA: .9 },
-  ATA: { GOL: .3, LAT: .72, ZAG: .6, VOL: .72, MEI: .88, PON: .9, ATA: 1 },
+/* Perda em PONTOS de overall (não em porcentagem): posições vizinhas perdem pouco
+   (meia na ponta −2, volante de zagueiro −4), posições distantes perdem muito.
+   Goleiro na linha (ou jogador de linha no gol) continua inviável. */
+const GROUP_PENALTY = {
+  LAT: { LAT: 0, ZAG: 4, VOL: 5, MEI: 6, PON: 4, ATA: 9 },
+  ZAG: { LAT: 5, ZAG: 0, VOL: 4, MEI: 10, PON: 12, ATA: 12 },
+  VOL: { LAT: 5, ZAG: 4, VOL: 0, MEI: 3, PON: 8, ATA: 8 },
+  MEI: { LAT: 8, ZAG: 12, VOL: 3, MEI: 0, PON: 2, ATA: 3 },
+  PON: { LAT: 6, ZAG: 14, VOL: 9, MEI: 3, PON: 0, ATA: 2 },
+  ATA: { LAT: 12, ZAG: 15, VOL: 10, MEI: 4, PON: 3, ATA: 0 },
 };
-function posCompat(pos, role) {
-  let c = GROUP_COMPAT[POS_GROUP[pos]][POS_GROUP[role]];
+function posPenalty(pos, role) {
+  const g = POS_GROUP[pos], r = POS_GROUP[role];
+  if (g === r && !(POS_SIDE[pos] && POS_SIDE[role] && POS_SIDE[pos] !== POS_SIDE[role])) return 0;
+  if (g === 'GOL' || r === 'GOL') return Infinity;
+  let pen = GROUP_PENALTY[g][r];
   const a = POS_SIDE[pos], b = POS_SIDE[role];
-  if (a && b && a !== b) c *= POS_GROUP[pos] === 'PON' && POS_GROUP[role] === 'PON' ? 0.96 : 0.92;
-  return c;
+  if (a && b && a !== b) pen += g === 'PON' && r === 'PON' ? 1 : 2; // lado trocado
+  return pen;
 }
-function effOvr(p, role) { return Math.round(p.ovr * (role ? posCompat(p.pos, role) : 1)); }
+function effOvr(p, role) {
+  if (!role) return p.ovr;
+  const pen = posPenalty(p.pos, role);
+  return pen === Infinity ? Math.round(p.ovr * 0.35) : Math.max(1, p.ovr - pen);
+}
 
 /* Preço no draft em € milhões INTEIROS: cresce com o overall (nunca diminui quando o overall
    sobe). Mínimo de €1 mi. Craques são bem mais caros e jogadores medianos completam o time.
