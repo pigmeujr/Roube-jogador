@@ -16,8 +16,11 @@ function slug(s) {
 const FOREIGN_LIST = []; // clubes sul-americanos: só jogam as copas (não entram no draft nem no online)
 
 (function buildDatabase() {
-  const foreign = typeof SULA_DATA !== 'undefined' ? SULA_DATA : [];
-  if (typeof SULA_PHOTOS !== 'undefined' && typeof PLAYER_PHOTOS !== 'undefined') Object.assign(PLAYER_PHOTOS, SULA_PHOTOS);
+  const foreign = [...(typeof SULA_DATA !== 'undefined' ? SULA_DATA : []), ...(typeof MUNDIAL_DATA !== 'undefined' ? MUNDIAL_DATA : [])];
+  if (typeof PLAYER_PHOTOS !== 'undefined') {
+    if (typeof SULA_PHOTOS !== 'undefined') Object.assign(PLAYER_PHOTOS, SULA_PHOTOS);
+    if (typeof MUNDIAL_PHOTOS !== 'undefined') Object.assign(PLAYER_PHOTOS, MUNDIAL_PHOTOS);
+  }
   for (const c of [...CLUBS_DATA, ...foreign]) {
     const isForeign = foreign.includes(c);
     const club = { id: c.id, name: c.name, c1: c.c1, c2: c.c2, crest: c.crest || '', players: [] };

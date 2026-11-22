@@ -197,7 +197,7 @@ function header() {
   const nb = (to, label, icon) => `<button class="nav-btn ${UI.screen === to ? 'on' : ''}" data-act="nav" data-to="${to}">${icon}<span>${label}</span></button>`;
   return `<header class="topbar">
     <button class="brand" data-act="nav" data-to="menu" aria-label="Menu principal">${logo(30)}<span>Roube o <b>Craque</b></span></button>
-    <nav>${nb('hub', 'Brasileirão', '🏆')}${S.cup ? nb('cup', CUP_INFO[S.cup.comp].name, CUP_INFO[S.cup.comp].icon) : ''}${nb('team', 'Meu Time', '👕')}${nb('players', 'Jogadores', '📇')}${nb('history', 'Histórico', '📜')}</nav>
+    <nav>${nb('hub', 'Brasileirão', '🏆')}${(S.cups || []).length ? nb('cup', 'Copas', '🏅') : ''}${nb('team', 'Meu Time', '👕')}${nb('players', 'Jogadores', '📇')}${nb('history', 'Histórico', '📜')}</nav>
     <div class="top-status">
       ${S.fixtures ? `<span class="top-chip opt">Rodada <b>${Math.min(S.round + 1, totalRounds())}/${totalRounds()}</b></span><span class="top-chip"><b>${myPosition()}º</b> · ${record().pts} pts</span>` : ''}
       <div class="ovr-pill" title="Overall do seu time">${crest(myClub(), 22)}<b>${Math.round(prof.ovr)}</b></div>
@@ -284,7 +284,7 @@ function showHowto() {
       <li><b>Os clubes também roubam entre si:</b> nos jogos entre eles, o vencedor pode levar um jogador do perdedor. Acompanhe no "Mercado da rodada".</li>
       <li><b>Acerte a tática:</b> escolha estilo e mentalidade. O olheiro mostra como o rival costuma jogar. 🔥 Pressão alta vence 🎯 Posse, que vence 🚀 Jogo direto, que vence ⚡ Contra-ataque, que vence 🔥 Pressão alta. Quem acerta cria mais chances e sofre menos.</li>
       <li><b>Objetivo:</b> terminar em 1º lugar. Os 4 últimos são rebaixados!</li>
-      <li><b>Temporadas e copas:</b> ao fim do Brasileirão, continue na temporada seguinte com o mesmo elenco. Do 1º ao 6º lugar você joga a 🏆 Libertadores; do 7º ao 12º, a 🌎 Sul-Americana, contra River, Boca, Peñarol, Nacional e outros clubes do continente. Fase de grupos e mata-mata (pênaltis se empatar) intercalados com o Brasileirão, e o roubo vale nas copas também.</li>
+      <li><b>Temporadas e copas:</b> ao fim do Brasileirão, continue na temporada seguinte com o mesmo elenco. Todo ano tem a 🏅 Copa do Brasil (mata-mata com ida e volta). Do 1º ao 6º lugar você vai à 🏆 Libertadores; os 6 seguintes, à 🌎 Sul-Americana. Os campeões da Copa do Brasil, da Libertadores e da Sul-Americana também ganham vaga na Libertadores, e se já estavam no G-6 a vaga desce para o próximo da tabela. Quem ganha a Libertadores joga o 🌍 Mundial de Clubes contra o campeão da CONCACAF, um campeão da Ásia/África e um gigante europeu. O roubo vale em todas as copas.</li>
       <li><b>Gerencie:</b> troque titulares e reservas, mude a formação e acompanhe a evolução do overall.</li>
       <li><b>Química:</b> jogadores do mesmo clube jogando juntos dão bônus coletivo. Fora de posição o jogador perde pouco em funções parecidas (meia na ponta, volante na zaga) e muito em funções sem relação — e o craque não leva o talento junto: um atacante excelente vira um zagueiro fraco.</li>
     </ol>
@@ -505,6 +505,8 @@ function draftStart() {
   S.fixtures = buildFixtures(teams, S.format === 'double');
   S.table = {}; teams.forEach(id => { S.table[id] = { j: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] }; });
   S.roundResults = [];
+  S.season = +SEASON;
+  S.cups = [createCdb(null)]; // Copa do Brasil desde a 1ª temporada
   draft = null;
   save();
   go('hub');
@@ -747,7 +749,7 @@ function showClubSquad(id) {
   const mini = (x, note) => `<div class="sq-row"><span class="prow-ovr ${tier(PLAYERS[x].ovr)}">${PLAYERS[x].ovr}</span><span class="prow-av">${photo(PLAYERS[x])}</span><span class="prow-name"><b>${esc(PLAYERS[x].shirt)}</b><small>${note}</small></span><span class="pos-badge pos-${PLAYERS[x].pos}">${PLAYERS[x].pos}</span></div>`;
   modal(`<div class="club-view">
     <div class="cv-head">${crest(c, 56)}<div><h3>${esc(c.name)}</h3>
-      <p class="muted">${c.foreign ? `${countryName(c.country)} · ${S.cup && S.cup.teams.includes(id) ? CUP_INFO[S.cup.comp].name : 'Copa'}` : `${pos}º lugar · ${row.pts} pts · ${row.w}V ${row.d}E ${row.l}D`} · estilo ${STYLES[CLUB_STYLES[id]].icon} ${STYLES[CLUB_STYLES[id]].name}</p></div>
+      <p class="muted">${c.foreign ? `${countryName(c.country)} · disputa só as copas` : `${pos}º lugar · ${row.pts} pts · ${row.w}V ${row.d}E ${row.l}D`} · estilo ${STYLES[CLUB_STYLES[id]].icon} ${STYLES[CLUB_STYLES[id]].name}</p></div>
       <div class="cv-ovr"><span class="ovr-big ${tier(t.profile.ovr)}">${Math.round(t.profile.ovr)}</span><small>${t.profile.ovr >= original ? '▲' : '▼'} ${Math.abs(t.profile.ovr - original).toFixed(1)} desde o início</small></div></div>
     <div class="cv-grid">
       <div><h4 class="pd-h">Time titular · ${t.formation}</h4>${fieldHTML(t.lineup, t.formation, { small: true })}</div>
@@ -777,6 +779,7 @@ function standingsTable(compact = false) {
       </tr>`;
     }).join('')}</tbody></table>
     <div class="zones"><span><i class="z-lib"></i>Libertadores (1º–4º)</span><span><i class="z-pre"></i>Pré-Libertadores (5º–6º)</span><span><i class="z-sula"></i>Sul-Americana (7º–12º)</span><span><i class="z-reb"></i>Rebaixamento (${n - 3}º–${n}º)</span></div>
+    <p class="hint zones-note">Os campeões da Copa do Brasil, da Libertadores e da Sul-Americana também vão para a Libertadores. Se o campeão já estiver no G-6, a vaga extra passa para o próximo da tabela (7º, 8º…), e a Sul-Americana desce junto.</p>
   </div>`;
 }
 SCREENS.hub = () => {
@@ -887,7 +890,7 @@ SCREENS.prematch = () => {
   return `<div class="prematch">
     <div class="pm-head panel">
       <div class="pm-team">${crest(myClub(), 72)}<h3>${esc(S.teamName)}</h3><span class="ovr-big ${tier(me.ovr)}">${Math.round(me.ovr)}</span><small>${S.formation} · ${g.neutral ? 'Campo neutro' : g.home ? 'Mandante' : 'Visitante'}</small></div>
-      <div class="pm-mid"><div class="kicker">${g.comp ? cupBadge(g.comp) + ' ' + esc(g.label) : `Rodada ${S.round + 1}/${totalRounds()}`} · ${g.neutral ? '🏟️ Campo neutro' : g.home ? '🏟️ Em casa' : '✈️ Fora'}</div>${g.ko ? '<div class="ko-note">Mata-mata: empate vai para os pênaltis</div>' : ''}<div class="pm-vs">VS</div>
+      <div class="pm-mid"><div class="kicker">${g.comp ? cupBadge(g.comp) + ' ' + esc(g.label) : `Rodada ${S.round + 1}/${totalRounds()}`} · ${g.neutral ? '🏟️ Campo neutro' : g.home ? '🏟️ Em casa' : '✈️ Fora'}</div>${g.firstLeg ? `<div class="ko-note">${esc(firstLegText(g))} · empate no agregado vai para os pênaltis</div>` : g.ko ? '<div class="ko-note">Mata-mata: empate vai para os pênaltis</div>' : ''}<div class="pm-vs">VS</div>
         <div class="probs"><div style="flex:${pr.w}" class="pw">${Math.round(pr.w * 100)}%</div><div style="flex:${pr.d}" class="pd">${Math.round(pr.d * 100)}%</div><div style="flex:${pr.l}" class="pl">${Math.round(pr.l * 100)}%</div></div>
         <div class="probs-leg"><span>Vitória</span><span>Empate</span><span>Derrota</span></div>
         <p class="probs-note">Com a sua tática atual contra o estilo habitual do rival</p></div>
@@ -1078,7 +1081,7 @@ SCREENS.result = () => {
     <div class="res-banner">${win ? 'VITÓRIA!' : draw ? 'EMPATE' : 'DERROTA'}</div>
     <div class="scoreboard panel final">
       <div class="sb-team">${crest(myClub(), 64)}<span>${esc(S.teamName)}</span></div>
-      <div class="sb-center"><div class="sb-score"><span>${m.gf}</span><i>:</i><span>${m.ga}</span></div><div class="sb-clock">${m.comp ? cupBadge(m.comp) + ' ' + esc(m.stage) : `Rodada ${m.round + 1}`} · ${m.neutral ? 'Campo neutro' : m.home ? 'Em casa' : 'Fora'} · Encerrado</div>${m.pens ? `<div class="pens">Pênaltis: <b>${m.pens[0]} × ${m.pens[1]}</b> · ${m.pens[0] > m.pens[1] ? 'você avança!' : 'eliminado'}</div>` : ''}</div>
+      <div class="sb-center"><div class="sb-score"><span>${m.gf}</span><i>:</i><span>${m.ga}</span></div><div class="sb-clock">${m.comp ? cupBadge(m.comp) + ' ' + esc(m.stage) : `Rodada ${m.round + 1}`} · ${m.neutral ? 'Campo neutro' : m.home ? 'Em casa' : 'Fora'} · Encerrado</div>${m.agg ? `<div class="pens">Agregado: <b>${m.agg[0]} × ${m.agg[1]}</b></div>` : ''}${m.pens ? `<div class="pens">Pênaltis: <b>${m.pens[0]} × ${m.pens[1]}</b> · ${m.pens[0] > m.pens[1] ? 'você avança!' : 'eliminado'}</div>` : ''}</div>
       <div class="sb-team">${crest(c, 64)}<span>${esc(c.name)}</span></div>
       <div class="scorers"><ul>${goals('A').map(e => `<li>⚽ ${esc(shortName(PLAYERS[e.player].name))} ${fmtMin(e.min)}</li>`).join('')}</ul><ul class="r">${goals('B').map(e => `<li>${esc(shortName(PLAYERS[e.player].name))} ${fmtMin(e.min)} ⚽</li>`).join('')}</ul></div>
     </div>

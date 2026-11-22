@@ -1,66 +1,130 @@
 /* =========================================================================
-   COPAS SUL-AMERICANAS (modo individual) + CONTINUIDADE ENTRE TEMPORADAS
+   COPAS (modo individual) + CONTINUIDADE ENTRE TEMPORADAS
    -------------------------------------------------------------------------
-   Ao fim do Brasileirão o jogo continua na temporada seguinte com o mesmo
-   elenco (e os roubos que aconteceram). Quem terminou do 1º ao 6º joga a
-   Libertadores; do 7º ao 12º, a Sul-Americana. Cada copa tem 16 times:
-   6 brasileiros + 10 sul-americanos, 4 grupos de 4 (ida e volta), depois
-   quartas, semifinal e final em jogo único (final em campo neutro).
-   Empate no mata-mata vai para os pênaltis. Vencer no tempo normal dá
-   direito a roubo, perder no tempo normal deixa o rival roubar — igual ao
-   Brasileirão. As datas da copa são intercaladas com as rodadas da liga.
+   • Copa do Brasil (toda temporada): os 20 clubes da Série A. Primeira fase
+     em jogo único entre os 8 piores (tabela anterior), depois oitavas,
+     quartas, semifinal e final em ida e volta (empate no agregado = pênaltis).
+   • Libertadores e Sul-Americana: 16 times, 4 grupos de 4 (ida e volta),
+     quartas, semi e final em jogo único (final em campo neutro).
+   • Mundial de Clubes: o campeão da Libertadores joga o Derby das Américas
+     (contra o campeão da CONCACAF), a Copa Challenger (Ásia/África) e a final
+     contra o campeão europeu, tudo em campo neutro.
+   • Vagas para a temporada seguinte (como no Brasil):
+       Libertadores = G-6 do Brasileirão + campeão da Copa do Brasil +
+       campeão da Libertadores + campeão da Sul-Americana. Cada título abre
+       uma vaga: se o campeão já estava no G-6, a vaga desce para o 7º, 8º…
+       Sul-Americana = os 6 seguintes da tabela que não foram à Libertadores.
+   • Vencer no tempo normal dá roubo; perder deixa o rival roubar. Pênaltis
+     não dão roubo. As datas das copas são intercaladas com o Brasileirão.
    ========================================================================= */
 const CUP_INFO = {
-  LIB: { name: 'Libertadores', full: 'Copa Libertadores', icon: '🏆', cls: 'lib', foreign: ['RIV', 'BOC', 'RAC', 'EST', 'VEL', 'PEN', 'NAC', 'OLI', 'ANA', 'LDU'] },
-  SULA: { name: 'Sul-Americana', full: 'Copa Sul-Americana', icon: '🌎', cls: 'sula', foreign: ['IND', 'TAL', 'CCP', 'LIB', 'COL', 'UCH', 'JUN', 'IDV', 'UNI', 'BOL'] },
+  MUN: { name: 'Mundial', full: 'Mundial de Clubes', icon: '🌍', cls: 'mun' },
+  LIB: { name: 'Libertadores', full: 'Copa Libertadores', icon: '🏆', cls: 'lib' },
+  SULA: { name: 'Sul-Americana', full: 'Copa Sul-Americana', icon: '🌎', cls: 'sula' },
+  CDB: { name: 'Copa do Brasil', full: 'Copa do Brasil', icon: '🏅', cls: 'cdb' },
 };
-const COUNTRY = { ARG: ['Argentina', '🇦🇷'], URU: ['Uruguai', '🇺🇾'], PAR: ['Paraguai', '🇵🇾'], CHI: ['Chile', '🇨🇱'], COL: ['Colômbia', '🇨🇴'], EQU: ['Equador', '🇪🇨'], PER: ['Peru', '🇵🇪'], BOL: ['Bolívia', '🇧🇴'] };
-const CUP_MDS = 9; // 6 rodadas de grupos + quartas + semi + final
+const CUP_ORDER = ['MUN', 'LIB', 'SULA', 'CDB']; // prioridade quando duas copas caem na mesma data
+const LIB_TIER = ['RIV', 'BOC', 'RAC', 'EST', 'VEL', 'PEN', 'NAC', 'OLI', 'ANA', 'LDU'];
+const SULA_TIER = ['IND', 'TAL', 'CCP', 'LIB', 'COL', 'UCH', 'JUN', 'IDV', 'UNI', 'BOL'];
+const MUN_CONCACAF = 'CRZ', MUN_CHALLENGERS = ['HIL', 'AHL'], MUN_EUROPE = ['RMA', 'PSG', 'BAY', 'MCI', 'LIV', 'BAR', 'CHE'];
+const COUNTRY = { ARG: ['Argentina', '🇦🇷'], URU: ['Uruguai', '🇺🇾'], PAR: ['Paraguai', '🇵🇾'], CHI: ['Chile', '🇨🇱'], COL: ['Colômbia', '🇨🇴'], EQU: ['Equador', '🇪🇨'], PER: ['Peru', '🇵🇪'], BOL: ['Bolívia', '🇧🇴'],
+  MEX: ['México', '🇲🇽'], SAU: ['Arábia Saudita', '🇸🇦'], EGY: ['Egito', '🇪🇬'], ESP: ['Espanha', '🇪🇸'], FRA: ['França', '🇫🇷'], ALE: ['Alemanha', '🇩🇪'], ING: ['Inglaterra', '🏴'] };
+const G = n => ({ k: 'group', n: `Fase de grupos · ${n}ª rodada` });
+const PLANS = {
+  conti: [G(1), G(2), G(3), G(4), G(5), G(6), { k: 'ko', n: 'Quartas de final' }, { k: 'ko', n: 'Semifinal' }, { k: 'ko', n: 'Final', neutral: true }],
+  CDB: [{ k: 'ko', n: 'Primeira fase' }, { k: 'leg1', n: 'Oitavas · ida' }, { k: 'leg2', n: 'Oitavas · volta' }, { k: 'leg1', n: 'Quartas · ida' }, { k: 'leg2', n: 'Quartas · volta' },
+    { k: 'leg1', n: 'Semifinal · ida' }, { k: 'leg2', n: 'Semifinal · volta' }, { k: 'leg1', n: 'Final · ida' }, { k: 'leg2', n: 'Final · volta' }],
+  MUN: [{ k: 'ko', n: 'Derby das Américas', neutral: true }, { k: 'ko', n: 'Copa Challenger', neutral: true }, { k: 'ko', n: 'Final do Mundial', neutral: true }],
+};
 FOREIGN_LIST.forEach(c => { CLUB_STYLES[c.id] = c.style || 'posse'; });
 
+/* jogos salvos da versão anterior (uma copa só em S.cup) */
+if (S && S.cup && !S.cups) { S.cups = [S.cup]; delete S.cup; }
+
+function planOf(c) { return c.comp === 'CDB' ? PLANS.CDB : c.comp === 'MUN' ? PLANS.MUN : PLANS.conti; }
 function countryName(k) { const c = COUNTRY[k]; return c ? `${c[1]} ${c[0]}` : (k || ''); }
 function cupBadge(comp) { const i = CUP_INFO[comp]; return `<span class="cup-badge ${i.cls}">${i.icon} ${i.name}</span>`; }
-function cupStageName(md) { return md < 6 ? `Fase de grupos · ${md + 1}ª rodada` : ['Quartas de final', 'Semifinal', 'Final'][md - 6]; }
-function cupShortLabel(m) { return (m.comp === 'LIB' ? 'LIB' : 'SUL') + (m.cupMd < 6 ? ' G' + (m.cupMd + 1) : ' ' + ['QF', 'SF', 'F'][m.cupMd - 6]); }
-/* datas da copa: espalhadas pela temporada (antes da rodada indicada do Brasileirão) */
-function cupDays(R) { return [...Array(CUP_MDS).keys()].map(k => Math.max(1, Math.round((k + 1) * R / (CUP_MDS + 1)))); }
+function stageName(c, md) { return (planOf(c)[md] || {}).n || ''; }
+function cupShortLabel(m) {
+  const ab = { LIB: 'LIB', SULA: 'SUL', CDB: 'CDB', MUN: 'MUN' }[m.comp] || 'COPA';
+  return ab + ' ' + (m.short || (m.cupMd + 1));
+}
 const isBrazilian = id => id === 'ME' || !CLUBS[id].foreign;
 function clubStrength(id) { return id === 'ME' ? myProfile().ovr : bestLineup(availableOf(id), 0).profile.ovr; }
+function spreadDays(R, n, offset) { return [...Array(n).keys()].map(k => Math.min(R - 1, Math.max(1, Math.round((k + offset) * R / (n + 1))))); }
+const newRow = () => ({ j: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] });
+const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-function createCup(comp, brIds) {
-  const teams = [...brIds, ...CUP_INFO[comp].foreign];
+/* ---------- Criação das copas ---------- */
+function createConti(comp, brIds, foreignIds) {
+  const teams = [...brIds, ...foreignIds];
   const str = {}; teams.forEach(id => { str[id] = clubStrength(id); });
   const sorted = [...teams].sort((a, b) => str[b] - str[a]);
-  // sorteio por potes (cabeças de chave = mais fortes), no máximo 2 brasileiros por grupo
-  let groups = null;
-  for (let t = 0; t < 300; t++) {
-    const pots = [0, 1, 2, 3].map(p => sorted.slice(p * 4, p * 4 + 4).sort(() => Math.random() - 0.5));
+  let groups = null; // sorteio por potes, no máximo 2 brasileiros por grupo
+  for (let t = 0; t < 400; t++) {
+    const pots = [0, 1, 2, 3].map(p => shuffle(sorted.slice(p * 4, p * 4 + 4)));
     groups = [0, 1, 2, 3].map(g => pots.map(p => p[g]));
     if (groups.every(g => g.filter(isBrazilian).length <= 2)) break;
   }
   const fixtures = [[], [], [], [], [], []];
   groups.forEach(g => buildFixtures(g, true).forEach((r, i) => fixtures[i].push(...r)));
-  const table = {}; teams.forEach(id => { table[id] = { j: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] }; });
-  return { comp, season: curSeason(), teams, groups, fixtures, days: cupDays(totalRounds()), md: 0, table, results: [], champion: null };
+  const table = {}; teams.forEach(id => { table[id] = newRow(); });
+  return { comp, season: curSeason(), teams, groups, fixtures, days: spreadDays(totalRounds(), 9, 1), md: 0, table, results: [], champion: null };
 }
-function groupRank(g) {
-  const t = S.cup.table;
+/* order: os 20 clubes do melhor para o pior (tabela anterior ou força do elenco) */
+function createCdb(order) {
+  const all = order || ['ME', ...rivalClubs().map(c => c.id)].sort((a, b) => clubStrength(b) - clubStrength(a));
+  const low = all.slice(12);
+  return { comp: 'CDB', season: curSeason(), teams: [...all], seeded: all.slice(0, 12), fixtures: [[[low[0], low[7]], [low[1], low[6]], [low[2], low[5]], [low[3], low[4]]]],
+    days: spreadDays(totalRounds(), 9, 0.5), md: 0, results: [], champion: null };
+}
+function createMundial(libChampion) {
+  const R = totalRounds();
+  const chall = MUN_CHALLENGERS[Math.floor(Math.random() * MUN_CHALLENGERS.length)];
+  const euro = MUN_EUROPE[Math.floor(Math.random() * MUN_EUROPE.length)];
+  const days = [3, 2, 1].map(k => Math.min(R - 1, Math.max(S.round, R - k)));
+  return { comp: 'MUN', season: curSeason(), teams: [libChampion, MUN_CONCACAF, chall, euro], chall, euro, fixtures: [[[libChampion, MUN_CONCACAF]]], days, md: 0, results: [], champion: null };
+}
+
+/* ---------- Resultados e chaveamento ---------- */
+function groupRank(c, g) {
+  const t = c.table;
   return [...g].sort((a, b) => t[b].pts - t[a].pts || t[b].w - t[a].w || (t[b].gf - t[b].ga) - (t[a].gf - t[a].ga) || t[b].gf - t[a].gf || teamName(a).localeCompare(teamName(b)));
 }
-function cupDue() { return !!(S && S.cup && !S.cup.champion && S.cup.md < CUP_MDS && S.round >= S.cup.days[S.cup.md]); }
-function myCupGame() {
-  const g = (S.cup.fixtures[S.cup.md] || []).find(x => x[0] === 'ME' || x[1] === 'ME');
-  return g ? { home: g[0] === 'ME', opp: g[0] === 'ME' ? g[1] : g[0] } : null;
+const koWinner = ([h, a, hg, ag, , pens]) => hg > ag || (hg === ag && pens && pens[0] > pens[1]) ? h : a;
+/* r1 = ida [h, a, hg, ag]; r2 = volta [a, h, ...]. Agregado; empate = pênaltis da volta */
+function legTotals(r1, r2) { return { [r1[0]]: r1[2] + (r2 ? r2[3] : 0), [r1[1]]: r1[3] + (r2 ? r2[2] : 0) }; }
+function legWinner(r1, r2) {
+  const t = legTotals(r1, r2), h = r1[0], a = r1[1];
+  if (t[h] !== t[a]) return t[h] > t[a] ? h : a;
+  return r2[5] && r2[5][0] > r2[5][1] ? r2[0] : r2[1];
 }
-/* Próximo jogo do usuário: a data da copa vem antes da rodada do Brasileirão */
-function nextFixture() {
-  if (cupDue()) {
-    const g = myCupGame();
-    return g ? { ...g, comp: S.cup.comp, label: cupStageName(S.cup.md), ko: S.cup.md >= 6, neutral: S.cup.md === 8 } : null;
+function stageWinners(c, md) {
+  const kind = planOf(c)[md].k;
+  return kind === 'leg2' ? c.results[md].map((r2, i) => legWinner(c.results[md - 1][i], r2)) : c.results[md].map(koWinner);
+}
+const isDecider = (c, md) => ['ko', 'leg2'].includes(planOf(c)[md].k);
+const pairUp = w => w.reduce((acc, id, i) => (i % 2 ? acc[acc.length - 1].push(id) : acc.push([id]), acc), []);
+function cupAdvance(c) {
+  const plan = planOf(c);
+  c.md++;
+  if (c.md >= plan.length) {
+    c.champion = stageWinners(c, plan.length - 1)[0];
+    if (c.comp === 'LIB' && !S.cups.some(x => x.comp === 'MUN' && x.season === c.season)) S.cups.push(createMundial(c.champion));
+    return;
   }
-  return myGame();
+  const kind = plan[c.md].k;
+  if (kind === 'group') return; // rodadas de grupo já foram sorteadas na criação
+  if (kind === 'leg2') { c.fixtures[c.md] = c.fixtures[c.md - 1].map(([h, a]) => [a, h]); return; }
+  if (c.comp === 'MUN') { c.fixtures[c.md] = [[stageWinners(c, c.md - 1)[0], c.md === 1 ? c.chall : c.euro]]; return; }
+  if (c.comp === 'CDB' && c.md === 1) { c.fixtures[1] = pairUp(shuffle([...c.seeded, ...stageWinners(c, 0)])); return; }
+  if (c.md === 6 && c.groups) { // continentais: A1×B2, B1×A2, C1×D2, D1×C2 (mando do 1º colocado)
+    const r = c.groups.map(g => groupRank(c, g));
+    c.fixtures[6] = [[r[0][0], r[1][1]], [r[1][0], r[0][1]], [r[2][0], r[3][1]], [r[3][0], r[2][1]]]; return;
+  }
+  const w = stageWinners(c, c.md - 1);
+  c.fixtures[c.md] = c.groups && c.md === 7 ? [[w[0], w[2]], [w[1], w[3]]] : pairUp(w);
 }
-function homeBoosts(g) { return g.neutral ? [0, 0] : g.home ? [HOME_BOOST, 0] : [0, HOME_BOOST]; }
 function penaltyShootout(ovrA, ovrB) {
   const pa = 0.75 + (ovrA - ovrB) * 0.004, pb = 0.75 + (ovrB - ovrA) * 0.004;
   let a = 0, b = 0;
@@ -68,216 +132,300 @@ function penaltyShootout(ovrA, ovrB) {
   while (a === b) { a += Math.random() < pa ? 1 : 0; b += Math.random() < pb ? 1 : 0; }
   return [a, b];
 }
-const koWinner = ([h, a, hg, ag, , pens]) => hg > ag || (hg === ag && pens && pens[0] > pens[1]) ? h : a;
-function myCupOut() {
-  const cup = S && S.cup; if (!cup) return false;
-  if (cup.champion) return cup.champion !== 'ME';
-  if (cup.md >= 6) return !(cup.fixtures[cup.md] || []).some(g => g.includes('ME'));
+/* Precisa de pênaltis? (jogo único empatado, ou volta com agregado empatado) */
+function needsPens(c, md, i, hg, ag) {
+  const kind = planOf(c)[md].k;
+  if (kind === 'ko') return hg === ag;
+  if (kind === 'leg2') { const r1 = c.results[md - 1][i]; return r1[3] + hg === r1[2] + ag; }
   return false;
 }
-/* Jogos da copa entre os outros clubes */
-function simCupGames(md) {
-  const cup = S.cup, out = [];
-  for (const [h, a] of cup.fixtures[md]) {
-    if (h === 'ME' || a === 'ME') continue;
+function homeBoostFor(c, md) { return planOf(c)[md].neutral ? 0 : HOME_BOOST; }
+function simCupGames(c, md) {
+  const out = [];
+  c.fixtures[md].forEach(([h, a], i) => {
+    if (h === 'ME' || a === 'ME') return;
     const th = opponentTeam(h), ta = opponentTeam(a);
     const d = th.profile.ovr - ta.profile.ovr;
-    const sim = simulateMatch({ lineup: th.lineup, formation: th.formation, boost: aiBoost() + (md === 8 ? 0 : HOME_BOOST), tactic: aiTactic(CLUB_STYLES[h], d, true) },
+    const sim = simulateMatch({ lineup: th.lineup, formation: th.formation, boost: aiBoost() + homeBoostFor(c, md), tactic: aiTactic(CLUB_STYLES[h], d, true) },
       { lineup: ta.lineup, formation: ta.formation, boost: aiBoost(), tactic: aiTactic(CLUB_STYLES[a], -d, false) });
-    let pens = null;
-    if (md < 6) applyResult(h, a, sim.ga, sim.gb, cup.table);
-    else if (sim.ga === sim.gb) pens = penaltyShootout(th.profile.ovr, ta.profile.ovr);
-    addLeagueStats(sim.events, h, a, 'cupStats');
+    const pens = needsPens(c, md, i, sim.ga, sim.gb) ? penaltyShootout(th.profile.ovr, ta.profile.ovr) : null;
+    if (c.table) applyResult(h, a, sim.ga, sim.gb, c.table);
+    addLeagueStats(sim.events, h, a, 'cupStats_' + c.comp);
     const steal = sim.ga > sim.gb ? aiSteal(h, a, S.round) : sim.gb > sim.ga ? aiSteal(a, h, S.round) : null;
-    out.push([h, a, sim.ga, sim.gb, steal, pens]);
-  }
+    out[i] = [h, a, sim.ga, sim.gb, steal, pens];
+  });
   return out;
 }
-/* Avança a copa: monta o chaveamento do mata-mata conforme as fases terminam */
-function cupAdvance() {
-  const cup = S.cup;
-  cup.md++;
-  if (cup.md === 6) {
-    const r = cup.groups.map(groupRank); // A1×B2, B1×A2, C1×D2, D1×C2 (1º colocado manda o jogo)
-    cup.fixtures[6] = [[r[0][0], r[1][1]], [r[1][0], r[0][1]], [r[2][0], r[3][1]], [r[3][0], r[2][1]]];
-  } else if (cup.md === 7 || cup.md === 8) {
-    const w = cup.results[cup.md - 1].map(koWinner);
-    cup.fixtures[cup.md] = cup.md === 7 ? [[w[0], w[2]], [w[1], w[3]]] : [[w[0], w[1]]];
-  } else if (cup.md === CUP_MDS) {
-    cup.champion = koWinner(cup.results[8][0]);
-  }
-  // eliminado: a copa segue sem você até o fim (sem precisar clicar em cada data)
-  while (!cup.champion && cup.md < CUP_MDS && myCupOut()) { cup.results[cup.md] = simCupGames(cup.md); cupAdvance(); }
+
+/* ---------- Calendário ---------- */
+const cupList = () => (S && S.cups ? [...S.cups].sort((a, b) => CUP_ORDER.indexOf(a.comp) - CUP_ORDER.indexOf(b.comp)) : []);
+const compDue = c => !c.champion && c.md < planOf(c).length && S.round >= c.days[c.md];
+function myGameIn(c) {
+  const g = (c.fixtures[c.md] || []).find(x => x[0] === 'ME' || x[1] === 'ME');
+  return g ? { home: g[0] === 'ME', opp: g[0] === 'ME' ? g[1] : g[0], idx: c.fixtures[c.md].indexOf(g) } : null;
 }
-function cupStatusText() {
-  const cup = S.cup; if (!cup) return '';
-  const info = CUP_INFO[cup.comp];
-  if (cup.champion === 'ME') return `🏆 Campeão da ${info.full}!`;
-  if (cup.champion) {
-    const f = cup.results[8] && cup.results[8][0];
-    if (f && f.includes('ME')) return `🥈 Vice-campeão da ${info.name} (campeão: ${teamName(cup.champion)})`;
+/* Datas das copas em que você não joga (eliminado / copa sem você) são simuladas sozinhas */
+function autoSimCups() {
+  if (!S || !S.cups) return;
+  let moved = true;
+  while (moved) {
+    moved = false;
+    for (const c of cupList()) {
+      while (compDue(c) && !myGameIn(c)) { c.results[c.md] = simCupGames(c, c.md); cupAdvance(c); moved = true; }
+    }
   }
-  const elim = myElimination();
-  if (elim) return `Eliminado ${elim}${cup.champion ? ` · campeão: ${teamName(cup.champion)}` : ''}`;
-  if (cup.md < 6) { const g = cup.groups.find(x => x.includes('ME')); return `Grupo ${'ABCD'[cup.groups.indexOf(g)]} · ${groupRank(g).indexOf('ME') + 1}º lugar`; }
-  return `Na ${cupStageName(cup.md).toLowerCase()}`;
 }
-function myElimination() {
-  const cup = S.cup;
-  if (cup.md >= 6 && !(cup.fixtures[6] || []).some(g => g.includes('ME'))) return 'na fase de grupos';
-  for (const md of [6, 7, 8]) {
-    const r = (cup.results[md] || []).find(g => g.includes('ME'));
-    if (r && koWinner(r) !== 'ME') return md === 8 ? 'na final' : md === 7 ? 'na semifinal' : 'nas quartas de final';
+function dueCup() { autoSimCups(); return cupList().find(compDue) || null; }
+function cupDue() { return !!(S && S.cups && dueCup()); }
+function nextFixture() {
+  const c = S.cups ? dueCup() : null;
+  if (c) {
+    const g = myGameIn(c), st = planOf(c)[c.md];
+    const first = st.k === 'leg2' ? c.results[c.md - 1][g.idx] : null;
+    return { ...g, comp: c.comp, cup: c, label: st.n, ko: isDecider(c, c.md), neutral: !!st.neutral, firstLeg: first };
   }
-  return '';
+  return myGame();
+}
+function homeBoosts(g) { return g.neutral ? [0, 0] : g.home ? [HOME_BOOST, 0] : [0, HOME_BOOST]; }
+function firstLegText(g) {
+  if (!g.firstLeg) return '';
+  const t = legTotals(g.firstLeg); // placar da ida do ponto de vista de cada time
+  return `Ida: ${teamName('ME')} ${t.ME} × ${t[g.opp]} ${teamName(g.opp)}`;
 }
 
+/* ---------- Seu jogo de copa ---------- */
 function playCupMatch() {
-  const cup = S.cup, md = cup.md, g = nextFixture();
-  if (!g) { // sem jogo seu nesta data
-    cup.results[md] = simCupGames(md); cupAdvance(); save(); render();
-    toast(`${CUP_INFO[cup.comp].name}: ${cupStageName(md)} simulada.`); return;
-  }
+  const c = dueCup(); if (!c) return;
+  const md = c.md, g = nextFixture(), st = planOf(c)[md];
   const id = g.opp, opp = opponentTeam(id);
   const [mb, ob] = homeBoosts(g);
-  const myT = { ...myTactic() }, oppT = oppTacticFor(`c${cup.season}-${md}`, id, g.home);
+  const myT = { ...myTactic() }, oppT = oppTacticFor(`${c.comp}${c.season}-${md}`, id, g.home);
   const sim = simulateMatch({ lineup: S.lineup, formation: S.formation, boost: mb, tactic: myT }, { lineup: opp.lineup, formation: opp.formation, boost: aiBoost() + ob, tactic: oppT });
   const m = {
-    comp: cup.comp, cupMd: md, stage: cupStageName(md), neutral: !!g.neutral,
-    round: S.round, club: id, home: g.home, gf: sim.ga, ga: sim.gb, added: sim.added, events: sim.events, stats: sim.stats,
+    comp: c.comp, cupSeason: c.season, cupMd: md, stage: st.n, short: st.k === 'group' ? 'G' + (md + 1) : ({ 'Primeira fase': '1ªF', Oitavas: 'OIT', Quartas: 'QF', 'Quartas de final': 'QF', Semifinal: 'SF', Final: 'F', 'Derby das Américas': 'DER', 'Copa Challenger': 'CHA', 'Final do Mundial': 'F' }[st.n.split(' · ')[0]] || '') + (st.k === 'leg1' ? '-i' : st.k === 'leg2' ? '-v' : ''),
+    neutral: !!st.neutral, round: S.round, club: id, home: g.home, gf: sim.ga, ga: sim.gb, added: sim.added, events: sim.events, stats: sim.stats,
     myTactic: myT, oppTactic: oppT, tactic: sim.tactic,
     myOvr: +teamProfile(S.lineup, S.formation).ovr.toFixed(1), oppOvr: +opp.profile.ovr.toFixed(1),
     formation: S.formation, lineup: [...S.lineup], oppFormation: opp.formation, oppLineup: opp.lineup, stolen: null, lostPlayer: null, compPlayer: null,
   };
-  if (g.ko && m.gf === m.ga) m.pens = penaltyShootout(myProfile().ovr, opp.profile.ovr);
-  S.results.push(m);
   const h = g.home ? 'ME' : id, a = g.home ? id : 'ME', hg = g.home ? m.gf : m.ga, ag = g.home ? m.ga : m.gf;
-  if (md < 6) applyResult(h, a, hg, ag, cup.table);
-  addLeagueStats(sim.events, 'ME', id, 'cupStats');
-  const mine = [h, a, hg, ag, null, m.pens ? (g.home ? m.pens : [m.pens[1], m.pens[0]]) : null];
-  const others = simCupGames(md);
-  cup.results[md] = cup.fixtures[md].map(([x, y]) => (x === 'ME' || y === 'ME') ? mine : others.find(o => o[0] === x && o[1] === y));
+  let pens = null;
+  if (needsPens(c, md, g.idx, hg, ag)) { m.pens = penaltyShootout(myProfile().ovr, opp.profile.ovr); pens = g.home ? m.pens : [m.pens[1], m.pens[0]]; }
+  if (g.firstLeg) { const t = legTotals(g.firstLeg); m.agg = [t.ME + m.gf, t[id] + m.ga]; }
+  S.results.push(m);
+  if (c.table) applyResult(h, a, hg, ag, c.table);
+  addLeagueStats(sim.events, 'ME', id, 'cupStats_' + c.comp);
+  const mine = [h, a, hg, ag, null, pens];
+  const others = simCupGames(c, md);
+  c.results[md] = c.fixtures[md].map((f, i) => i === g.idx ? mine : others[i]);
   if (m.gf > m.ga) S.pendingSteal = { club: id, idx: S.results.length - 1 };
-  else if (m.gf < m.ga) { const st = rivalSteals(id, S.round); if (st && st.skipped) m.rivalSkipped = true; else if (st) { m.lostPlayer = st.id; m.compPlayer = st.comp; } }
-  cupAdvance();
-  m.cupNote = cupNoteAfter(md);
+  else if (m.gf < m.ga) { const r = rivalSteals(id, S.round); if (r && r.skipped) m.rivalSkipped = true; else if (r) { m.lostPlayer = r.id; m.compPlayer = r.comp; } }
+  cupAdvance(c);
+  m.cupNote = cupNoteAfter(c, md);
   save();
   go('match', { matchIdx: S.results.length - 1 });
 }
-function cupNoteAfter(md) {
-  const cup = S.cup, info = CUP_INFO[cup.comp];
-  if (cup.champion === 'ME') return `<b>CAMPEÃO DA ${info.full.toUpperCase()}!</b> 🏆`;
-  if (md < 5) { const g = cup.groups.find(x => x.includes('ME')); return `Grupo ${'ABCD'[cup.groups.indexOf(g)]}: você está em <b>${groupRank(g).indexOf('ME') + 1}º lugar</b>.`; }
-  const elim = myElimination();
-  if (elim) return `Fim da linha: eliminado ${elim}.${cup.champion ? ` Campeão: ${esc(teamName(cup.champion))}.` : ''}`;
-  return `Classificado! Próxima fase: <b>${cupStageName(cup.md)}</b>.`;
+function myElimination(c) {
+  const plan = planOf(c);
+  if (c.groups && c.md >= 6 && !(c.fixtures[6] || []).some(g => g.includes('ME'))) return 'na fase de grupos';
+  for (let md = 0; md < plan.length; md++) {
+    if (!isDecider(c, md) || !c.results[md]) continue;
+    const i = (c.fixtures[md] || []).findIndex(g => g.includes('ME'));
+    if (i < 0) continue;
+    const w = plan[md].k === 'leg2' ? legWinner(c.results[md - 1][i], c.results[md][i]) : koWinner(c.results[md][i]);
+    if (w !== 'ME') return { 'Primeira fase': 'na primeira fase', 'Quartas de final': 'nas quartas de final', Semifinal: 'na semifinal', Final: 'na final', 'Derby das Américas': 'no Derby das Américas', 'Copa Challenger': 'na Copa Challenger', 'Final do Mundial': 'na final' }[plan[md].n.split(' · ')[0]]
+      || ('nas ' + plan[md].n.split(' · ')[0].toLowerCase());
+  }
+  return '';
+}
+function cupNoteAfter(c, md) {
+  const info = CUP_INFO[c.comp], st = planOf(c)[md];
+  if (c.champion === 'ME') return `<b>CAMPEÃO DA ${info.full.toUpperCase()}!</b> 🏆`;
+  if (st.k === 'group' && md < 5) { const g = c.groups.find(x => x.includes('ME')); return `Grupo ${'ABCD'[c.groups.indexOf(g)]}: você está em <b>${groupRank(c, g).indexOf('ME') + 1}º lugar</b>.`; }
+  if (st.k === 'leg1') return 'Jogo de ida encerrado. A decisão fica para a volta.';
+  const elim = myElimination(c);
+  if (elim) return `Fim da linha: eliminado ${elim}.${c.champion ? ` Campeão: ${esc(teamName(c.champion))}.` : ''}`;
+  return `Classificado! Próxima fase: <b>${stageName(c, c.md).split(' · ')[0]}</b>.`;
+}
+function cupStatusText(c) {
+  const info = CUP_INFO[c.comp];
+  const inIt = c.teams.includes('ME');
+  if (c.champion === 'ME') return `🏆 Campeão da ${info.full}!`;
+  if (!inIt) return c.champion ? `Campeão: ${teamName(c.champion)}` : `Em andamento · ${stageName(c, c.md)}`;
+  const elim = myElimination(c);
+  if (elim) return `Eliminado ${elim}${c.champion ? ` · campeão: ${teamName(c.champion)}` : ''}`;
+  if (c.champion) return `Campeão: ${teamName(c.champion)}`;
+  if (c.groups && c.md < 6) { const g = c.groups.find(x => x.includes('ME')); return `Grupo ${'ABCD'[c.groups.indexOf(g)]} · ${groupRank(c, g).indexOf('ME') + 1}º lugar`; }
+  return `Vivo na disputa · ${stageName(c, c.md).split(' · ')[0]}`;
 }
 
 /* ---------- Telas ---------- */
 function cupNextCard(me) {
-  const cup = S.cup, info = CUP_INFO[cup.comp], g = nextFixture();
-  if (!g) return `<div class="panel next-card cup-next ${info.cls}"><div class="cup-ic">${info.icon}</div><div class="next-info"><div class="kicker">${info.full} · ${cupStageName(cup.md)}</div><h3>Seu time não joga nesta fase</h3><p class="muted">Os jogos da copa serão simulados.</p></div><button class="btn primary big" data-act="play">Simular →</button></div>`;
-  const c = CLUBS[g.opp], opp = opponentTeam(g.opp), scout = scoutTactic(g.opp, g.home);
+  const g = nextFixture(); if (!g || !g.comp) return '';
+  const c = CLUBS[g.opp], info = CUP_INFO[g.comp], opp = opponentTeam(g.opp), scout = scoutTactic(g.opp, g.home);
   const [mb, ob] = homeBoosts(g);
   const pr = winProbs({ ...me, ...bump(me, mb) }, { ...opp.profile, ...bump(opp.profile, ob) }, myTactic(), scout);
   return `<div class="panel next-card hero cup-next ${info.cls}">
     <div class="hero-vs">${crest(g.home ? myClub() : c, 72)}<b>×</b>${crest(g.home ? c : myClub(), 72)}</div>
-    <div class="next-info"><div class="kicker">${info.icon} ${info.full} ${cup.season} · ${g.label}</div>
+    <div class="next-info"><div class="kicker">${info.icon} ${info.full} ${g.cup.season} · ${g.label}</div>
       <h3>${esc(teamName(g.home ? 'ME' : g.opp))} <span class="muted">×</span> ${esc(teamName(g.home ? g.opp : 'ME'))}</h3>
       <div class="hero-meta">
         <span class="tchip">${g.neutral ? '🏟️ Campo neutro' : g.home ? '🏟️ Em casa' : '✈️ Fora de casa'}</span>
         ${c.foreign ? `<span class="tchip">${countryName(c.country)}</span>` : ''}
         <span class="tchip">OVR ${Math.round(me.ovr)} × ${Math.round(opp.profile.ovr)}</span>
         <span class="tchip">Vitória ${Math.round(pr.w * 100)}%</span>
-        ${g.ko ? '<span class="tchip">Mata-mata · pênaltis se empatar</span>' : ''}
+        ${g.firstLeg ? `<span class="tchip">${esc(firstLegText(g))}</span>` : g.ko ? '<span class="tchip">Mata-mata · pênaltis se empatar</span>' : ''}
       </div></div>
     <button class="btn primary big" data-act="nav" data-to="prematch">Pré-jogo →</button>
   </div>`;
 }
 function cupMiniPanel() {
-  if (!S.cup) return '';
-  const info = CUP_INFO[S.cup.comp];
-  const next = !S.cup.champion && S.cup.md < CUP_MDS ? `Próxima data: ${cupStageName(S.cup.md)} (antes da rodada ${S.cup.days[S.cup.md] + 1})` : 'Copa encerrada';
-  return `<button class="panel cup-mini ${info.cls}" data-act="nav" data-to="cup"><span class="cup-ic">${info.icon}</span><span><b>${info.full} ${S.cup.season}</b><small>${esc(cupStatusText())}</small><small class="muted">${next}</small></span><span class="cm-go">Ver →</span></button>`;
+  const list = cupList().filter(c => c.teams.includes('ME') || c.comp === 'MUN');
+  if (!list.length) return '';
+  return list.map(c => {
+    const info = CUP_INFO[c.comp];
+    const next = !c.champion && c.md < planOf(c).length && c.teams.includes('ME') && !myElimination(c) ? `Próxima data: ${stageName(c, c.md)} (antes da rodada ${c.days[c.md] + 1})` : '';
+    return `<button class="panel cup-mini ${info.cls}" data-act="cup-tab" data-v="${c.comp}"><span class="cup-ic">${info.icon}</span><span><b>${info.full} ${c.season}</b><small>${esc(cupStatusText(c))}</small>${next ? `<small class="muted">${next}</small>` : ''}</span><span class="cm-go">Ver →</span></button>`;
+  }).join('');
 }
-function cupKoGame(r, fx) {
-  const [h, a] = r || fx;
-  const w = r ? koWinner(r) : null;
-  const side = (id, goals, pen) => `<div class="kg-t ${w === id ? 'win' : w ? 'lose' : ''} ${id === 'ME' ? 'me' : ''}" data-act="club-view" data-id="${id}">${crest(teamCrestObj(id), 18)}<span>${esc(teamName(id))}</span><b>${r ? goals : ''}${r && pen != null ? ` <small>(${pen})</small>` : ''}</b></div>`;
-  return `<div class="ko-game">${side(h, r && r[2], r && r[5] ? r[5][0] : null)}${side(a, r && r[3], r && r[5] ? r[5][1] : null)}</div>`;
+function teamLine(id, goals, pen, cls, extra = '') {
+  return `<div class="kg-t ${cls} ${id === 'ME' ? 'me' : ''}" data-act="club-view" data-id="${id}" title="${esc(teamName(id))}">${crest(teamCrestObj(id), 18)}<span>${esc(teamName(id))}</span><b>${goals}${pen != null ? ` <small>(${pen})</small>` : ''}${extra}</b></div>`;
 }
-SCREENS.cup = () => {
-  if (!S.cup) { setTimeout(() => go('hub')); return ''; }
-  const cup = S.cup, info = CUP_INFO[cup.comp], t = cup.table;
-  const groups = cup.groups.map((g, gi) => `<section class="panel cup-group"><h3 class="panel-title">Grupo ${'ABCD'[gi]}</h3>
+/* Um confronto do mata-mata: jogo único ou ida e volta (mostra o agregado) */
+function tieHTML(c, md, i) {
+  const kind = planOf(c)[md].k, f = c.fixtures[md][i];
+  if (kind === 'leg1') {
+    const r1 = (c.results[md] || [])[i], r2 = (c.results[md + 1] || [])[i];
+    const t = r1 ? legTotals(r1, r2) : null;
+    const w = r1 && r2 ? legWinner(r1, r2) : null;
+    const legs = id => r1 ? ` <small class="legs">${r1[0] === id ? r1[2] : r1[3]}${r2 ? '+' + (r2[0] === id ? r2[2] : r2[3]) : ''}</small>` : '';
+    const pen = id => r2 && r2[5] ? (r2[0] === id ? r2[5][0] : r2[5][1]) : null;
+    return `<div class="ko-game">${[f[0], f[1]].map(id => teamLine(id, t ? t[id] : '', pen(id), w ? (w === id ? 'win' : 'lose') : '', legs(id))).join('')}</div>`;
+  }
+  const r = (c.results[md] || [])[i], w = r ? koWinner(r) : null;
+  return `<div class="ko-game">${teamLine(f[0], r ? r[2] : '', r && r[5] ? r[5][0] : null, w ? (w === f[0] ? 'win' : 'lose') : '')}${teamLine(f[1], r ? r[3] : '', r && r[5] ? r[5][1] : null, w ? (w === f[1] ? 'win' : 'lose') : '')}</div>`;
+}
+function bracketHTML(c) {
+  const plan = planOf(c), cols = [];
+  plan.forEach((st, md) => {
+    if (st.k === 'group' || st.k === 'leg2') return;
+    const n = { Primeira: 4, Oitavas: 8, Quartas: 4, Semifinal: 2 }[st.n.split(' ')[0]] || 1;
+    const games = c.fixtures[md] ? c.fixtures[md].map((f, i) => tieHTML(c, md, i)) : [...Array(n)].map(() => '<div class="ko-game"><div class="kg-t bye"><span>a definir</span></div><div class="kg-t bye"><span>a definir</span></div></div>');
+    cols.push(`<div class="br-col"><div class="br-h">${st.n.split(' · ')[0]}${st.k === 'leg1' ? ' <small>ida e volta</small>' : ''}</div>${games.join('')}</div>`);
+  });
+  if (c.champion) cols.push(`<div class="br-col"><div class="br-h">Campeão</div><div class="ko-game champ">${crest(teamCrestObj(c.champion), 40)}<b>${esc(teamName(c.champion))}</b></div></div>`);
+  return `<div class="bracket">${cols.join('')}</div>`;
+}
+function groupsHTML(c) {
+  return `<div class="cup-groups">${c.groups.map((g, gi) => `<section class="panel cup-group"><h3 class="panel-title">Grupo ${'ABCD'[gi]}</h3>
     <table class="league compact"><thead><tr><th>#</th><th class="tl">Clube</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr></thead><tbody>
-    ${groupRank(g).map((id, i) => { const r = t[id]; return `<tr class="${id === 'ME' ? 'me' : ''} ${i < 2 ? 'z-sula' : ''} clickable-row" data-act="club-view" data-id="${id}"><td><span class="pos">${i + 1}</span></td>
+    ${groupRank(c, g).map((id, i) => { const r = c.table[id]; return `<tr class="${id === 'ME' ? 'me' : ''} ${i < 2 ? 'z-sula' : ''} clickable-row" data-act="club-view" data-id="${id}"><td><span class="pos">${i + 1}</span></td>
       <td class="tl"><span class="tclub">${crest(teamCrestObj(id), 18)}<b>${esc(teamName(id))}</b>${id !== 'ME' && CLUBS[id].foreign ? `<small class="flag">${(COUNTRY[CLUBS[id].country] || [])[1] || ''}</small>` : ''}</span></td>
       <td><b>${r.pts}</b></td><td>${r.j}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td></tr>`; }).join('')}
-    </tbody></table></section>`).join('');
-  const koCols = [6, 7, 8].map(md => {
-    const fx = cup.fixtures[md], res = cup.results[md];
-    const games = fx ? fx.map((f, i) => cupKoGame(res && res[i], f)) : [...Array(md === 6 ? 4 : md === 7 ? 2 : 1)].map(() => '<div class="ko-game"><div class="kg-t bye"><span>a definir</span></div><div class="kg-t bye"><span>a definir</span></div></div>');
-    return `<div class="br-col"><div class="br-h">${cupStageName(md)}</div>${games.join('')}</div>`;
-  }).join('') + (cup.champion ? `<div class="br-col"><div class="br-h">Campeão</div><div class="ko-game champ">${crest(teamCrestObj(cup.champion), 40)}<b>${esc(teamName(cup.champion))}</b></div></div>` : '');
-  const lastMd = cup.results.length - 1;
-  const last = lastMd >= 0 ? cup.results[lastMd] : null;
-  return `<div class="page-head"><div><h2>${info.icon} ${info.full} ${cup.season}</h2><p class="muted">${esc(cupStatusText())} · 16 clubes · grupos com ida e volta, mata-mata em jogo único</p></div></div>
-  ${cupDue() ? cupNextCard(myProfile()) : ''}
-  <div class="cup-groups">${groups}</div>
-  <section class="panel"><h3 class="panel-title">Mata-mata</h3><div class="bracket">${koCols}</div>
-    <p class="hint">Os 2 primeiros de cada grupo avançam. Quartas: 1º de um grupo × 2º do outro, com mando do 1º colocado. Final em campo neutro.</p></section>
+    </tbody></table></section>`).join('')}</div>`;
+}
+const CUP_DESC = {
+  LIB: '16 clubes · grupos com ida e volta, mata-mata em jogo único, final em campo neutro',
+  SULA: '16 clubes · grupos com ida e volta, mata-mata em jogo único, final em campo neutro',
+  CDB: '20 clubes da Série A · primeira fase em jogo único, depois ida e volta até a final · o campeão vai para a Libertadores',
+  MUN: 'Campeão da Libertadores × campeão da CONCACAF (Derby das Américas), depois Copa Challenger e final contra o campeão europeu',
+};
+SCREENS.cup = () => {
+  const list = cupList();
+  if (!list.length) { setTimeout(() => go('hub')); return ''; }
+  autoSimCups();
+  const c = list.find(x => x.comp === UI.cupTab) || list.find(x => x.teams.includes('ME') && !x.champion) || list[0];
+  UI.cupTab = c.comp;
+  const info = CUP_INFO[c.comp];
+  const lastMd = c.results.length - 1, last = lastMd >= 0 ? c.results[lastMd] : null;
+  return `<div class="page-head"><div><h2>${info.icon} ${info.full} ${c.season}</h2><p class="muted">${esc(cupStatusText(c))} · ${CUP_DESC[c.comp]}</p></div></div>
+  <div class="chips cup-tabs">${list.map(x => `<button class="chip ${x === c ? 'on' : ''}" data-act="cup-tab" data-v="${x.comp}">${CUP_INFO[x.comp].icon} ${CUP_INFO[x.comp].name}</button>`).join('')}</div>
+  ${(() => { const g = nextFixture(); return g && g.comp === c.comp ? cupNextCard(myProfile()) : ''; })()}
+  ${c.groups ? groupsHTML(c) : ''}
+  <section class="panel"><h3 class="panel-title">${c.groups ? 'Mata-mata' : 'Chaveamento'}</h3>${bracketHTML(c)}
+    ${c.groups ? '<p class="hint">Os 2 primeiros de cada grupo avançam. Quartas: 1º de um grupo × 2º do outro, com mando do 1º colocado.</p>' : c.comp === 'CDB' ? '<p class="hint">Ida e volta: soma dos placares (os números pequenos são ida + volta). Empate no agregado vai para os pênaltis.</p>' : ''}</section>
   <div class="hub-grid">
-    ${last && lastMd < 6 ? `<section class="panel"><h3 class="panel-title">Resultados · ${cupStageName(lastMd)}</h3><div class="round-res">${last.map(([h, a, hg, ag]) => `<div class="rr ${h === 'ME' || a === 'ME' ? 'me' : ''}"><span class="rr-t">${esc(teamName(h))}</span>${crest(teamCrestObj(h), 16)}<b>${hg} × ${ag}</b>${crest(teamCrestObj(a), 16)}<span class="rr-t r">${esc(teamName(a))}</span></div>`).join('')}</div></section>` : ''}
-    ${leadersTable('g', `Artilharia da ${info.name}`, '⚽', 10, 'cupStats')}
+    ${last ? `<section class="panel"><h3 class="panel-title">Últimos resultados · ${stageName(c, lastMd)}</h3><div class="round-res">${last.map(([h, a, hg, ag, , p]) => `<div class="rr ${h === 'ME' || a === 'ME' ? 'me' : ''}"><span class="rr-t">${esc(teamName(h))}</span>${crest(teamCrestObj(h), 16)}<b>${hg} × ${ag}${p ? ` <small>(${p[0]}×${p[1]} pên.)</small>` : ''}</b>${crest(teamCrestObj(a), 16)}<span class="rr-t r">${esc(teamName(a))}</span></div>`).join('')}</div></section>` : ''}
+    ${leadersTable('g', `Artilharia · ${info.name}`, '⚽', 10, 'cupStats_' + c.comp)}
   </div>`;
 };
 
-/* ---------- Fim de temporada → próxima ---------- */
-function nextSeasonQualif() {
-  const st = standings().map(r => r.id), pos = st.indexOf('ME') + 1;
-  if (pos <= 6) return { comp: 'LIB', pos };
-  if (pos <= 12) return { comp: 'SULA', pos };
-  return { comp: null, pos };
+/* ---------- Vagas e próxima temporada ---------- */
+function computeQualification() {
+  const st = standings().map(r => r.id);
+  const champ = k => { const c = (S.cups || []).find(x => x.comp === k && x.season === curSeason()); return c ? c.champion : null; };
+  const libC = champ('LIB'), sulaC = champ('SULA'), cdbC = champ('CDB');
+  const lib = [], why = {};
+  const add = (id, reason) => { if (!lib.includes(id)) { lib.push(id); why[id] = reason; } };
+  const titles = [];
+  if (libC && isBrazilian(libC)) titles.push([libC, 'campeão da Libertadores']);
+  if (sulaC && isBrazilian(sulaC)) titles.push([sulaC, 'campeão da Sul-Americana']);
+  if (cdbC) titles.push([cdbC, 'campeão da Copa do Brasil']);
+  titles.forEach(([id, r]) => add(id, r));
+  const slots = 6 + lib.length; // cada título abre uma vaga a mais na tabela
+  for (let i = 0; i < st.length && lib.length < slots; i++) add(st[i], `${i + 1}º no Brasileirão`);
+  const sula = [];
+  for (let i = 0; i < st.length && sula.length < 6; i++) if (!lib.includes(st[i])) { sula.push(st[i]); why[st[i]] = `${i + 1}º no Brasileirão`; }
+  const foreignChamps = [libC, sulaC].filter(id => id && !isBrazilian(id));
+  return { lib, sula, why, foreignChamps, libC, sulaC, cdbC, order: st };
 }
 function nextSeasonPanel() {
-  const q = nextSeasonQualif(), n = curSeason() + 1;
-  const cupLine = S.cup ? `<p>${cupBadge(S.cup.comp)} ${esc(cupStatusText())}</p>` : '';
-  const qLine = q.comp ? `<p>Seu ${q.pos}º lugar garante vaga na <b>${CUP_INFO[q.comp].full} ${n}</b> ${CUP_INFO[q.comp].icon}, contra River, Boca, Peñarol e outros gigantes do continente (e mais 5 brasileiros).</p>`
-    : q.pos > 16 ? `<p>Seu time terminou na zona de rebaixamento. Como o jogo não tem Série B, você ganha uma nova chance na Série A em ${n}, mas sem copa.</p>`
-      : `<p>Fora das vagas das copas (1º–6º Libertadores, 7º–12º Sul-Americana). Em ${n} você joga só o Brasileirão.</p>`;
-  return `<section class="panel next-season"><h3 class="panel-title">▶ Temporada ${n}</h3>${cupLine}${qLine}
-    <p class="hint">O seu elenco continua o mesmo (inclusive os jogadores roubados), e os outros clubes seguem com os elencos de agora.</p></section>`;
+  const q = computeQualification(), n = curSeason() + 1;
+  const list = ids => ids.map(id => `<span class="q-team ${id === 'ME' ? 'me' : ''}">${crest(teamCrestObj(id), 16)} ${esc(teamName(id))} <small>${esc(q.why[id])}</small></span>`).join('');
+  const meIn = q.lib.includes('ME') ? 'LIB' : q.sula.includes('ME') ? 'SULA' : null;
+  const pos = q.order.indexOf('ME') + 1;
+  return `<section class="panel next-season"><h3 class="panel-title">▶ Vagas para ${n}</h3>
+    ${cupList().filter(c => c.season === curSeason() && (c.teams.includes('ME') || c.comp === 'MUN')).map(c => `<p>${cupBadge(c.comp)} ${esc(cupStatusText(c))}</p>`).join('')}
+    <p>${meIn ? `<b>Você vai jogar a ${CUP_INFO[meIn].full} ${n}!</b>` : pos > 16 ? `Seu time ficou na zona de rebaixamento. Como o jogo não tem Série B, ele ganha uma nova chance na Série A em ${n}, mas sem copa continental.` : `Desta vez você ficou fora das copas continentais. Em ${n} você joga o Brasileirão e a Copa do Brasil.`}</p>
+    <h4 class="pd-h">🏆 Libertadores ${n} (${q.lib.length} brasileiros)</h4><div class="q-list">${list(q.lib)}</div>
+    <h4 class="pd-h">🌎 Sul-Americana ${n}</h4><div class="q-list">${list(q.sula)}</div>
+    ${q.lib.length > 6 ? `<p class="hint">Como ${q.lib.length - 6} título${q.lib.length - 6 > 1 ? 's' : ''} abri${q.lib.length - 6 > 1 ? 'ram' : 'u'} vaga, a Libertadores foi até o ${q.order.indexOf(q.lib.filter(id => q.why[id].includes('Brasileirão')).slice(-1)[0]) + 1}º colocado.</p>` : ''}
+    <p class="hint">O seu elenco continua o mesmo (inclusive os roubados), e os outros clubes seguem com os elencos de agora. A Copa do Brasil é disputada todo ano.</p></section>`;
 }
 function pastSeasonsPanel() {
   const past = S.past || [];
   if (!past.length) return '';
-  return `<section class="panel"><h3 class="panel-title">📚 Suas temporadas</h3><div class="past-list">${past.map(p => `<div class="past-row">
-    <b>${p.season}</b><span>Brasileirão: ${p.pos}º · ${p.pts} pts · ${p.w}V ${p.d}E ${p.l}D</span>${p.cup ? `<span>${cupBadge(p.cup.comp)} ${esc(p.cup.text)}</span>` : ''}</div>`).join('')}</div></section>`;
+  return `<section class="panel"><h3 class="panel-title">📚 Suas temporadas</h3>${(() => { const t = trophyCount(); const items = [['BR', '🇧🇷 Brasileirão'], ['CDB', '🏅 Copa do Brasil'], ['LIB', '🏆 Libertadores'], ['SULA', '🌎 Sul-Americana'], ['MUN', '🌍 Mundial']].filter(([k]) => t[k]); return items.length ? `<p class="trophies">Títulos: ${items.map(([k, l]) => `<b>${t[k]}× ${l}</b>`).join(' · ')}</p>` : ''; })()}<div class="past-list">${past.map(p => `<div class="past-row">
+    <b>${p.season}</b><span>Brasileirão: ${p.pos}º · ${p.pts} pts · ${p.w}V ${p.d}E ${p.l}D</span>${(p.cups || (p.cup ? [p.cup] : [])).map(x => `<span>${cupBadge(x.comp)} ${esc(x.text)}</span>`).join('')}</div>`).join('')}</div></section>`;
+}
+function trophyCount() {
+  const t = {}; (S.past || []).forEach(p => { if (p.pos === 1) t.BR = (t.BR || 0) + 1; (p.cups || []).forEach(x => { if (x.champion) t[x.comp] = (t[x.comp] || 0) + 1; }); });
+  return t;
 }
 function startNextSeason() {
-  const st = standings().map(r => r.id), r = record(), pos = st.indexOf('ME') + 1;
-  (S.past = S.past || []).push({ season: curSeason(), pos, pts: r.pts, w: r.w, d: r.d, l: r.l, cup: S.cup ? { comp: S.cup.comp, text: cupStatusText(), champion: S.cup.champion === 'ME' } : null });
+  autoSimCups();
+  const q = computeQualification(), r = record(), pos = q.order.indexOf('ME') + 1;
+  const mine = cupList().filter(c => c.season === curSeason() && (c.teams.includes('ME') || c.comp === 'MUN'));
+  (S.past = S.past || []).push({ season: curSeason(), pos, pts: r.pts, w: r.w, d: r.d, l: r.l, cups: mine.map(c => ({ comp: c.comp, text: cupStatusText(c), champion: c.champion === 'ME' })) });
   S.season = curSeason() + 1;
   const teams = Object.keys(S.table);
   S.fixtures = buildFixtures(teams, S.format === 'double');
-  S.table = {}; teams.forEach(id => { S.table[id] = { j: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] }; });
-  Object.assign(S, { round: 0, results: [], roundResults: [], leagueStats: {}, cupStats: {}, acquired: [], lost: [], aiTransfers: [], oppTactics: {}, pendingSteal: null, phase: 'tournament' });
-  S.lineup = S.lineup.map(x => x || null);
+  S.table = {}; teams.forEach(id => { S.table[id] = newRow(); });
+  Object.assign(S, { round: 0, results: [], roundResults: [], leagueStats: {}, acquired: [], lost: [], aiTransfers: [], oppTactics: {}, pendingSteal: null, phase: 'tournament' });
+  Object.keys(S).filter(k => k.startsWith('cupStats')).forEach(k => delete S[k]);
   S.initial = [...S.lineup];
   S.startOvr = +myProfile().ovr.toFixed(1);
-  const lib = st.slice(0, 6), sula = st.slice(6, 12);
-  S.cup = lib.includes('ME') ? createCup('LIB', lib) : sula.includes('ME') ? createCup('SULA', sula) : null;
+  // estrangeiros: campeões continentais estrangeiros vão à Libertadores; o resto completa por nível
+  const libForeignN = 16 - Math.min(q.lib.length, 9);
+  const libForeign = [...new Set([...q.foreignChamps, ...LIB_TIER, ...SULA_TIER])].slice(0, libForeignN);
+  const rest = [...LIB_TIER, ...SULA_TIER].filter(id => !libForeign.includes(id));
+  const sulaForeign = rest.sort((a, b) => clubStrength(b) - clubStrength(a)).slice(0, 10);
+  S.cups = [createCdb(q.order)];
+  S.cups.push(createConti('LIB', q.lib.slice(0, 9), libForeign));
+  S.cups.push(createConti('SULA', q.sula, sulaForeign));
   save();
 }
 
 Object.assign(ACTIONS, {
+  'cup-tab': d => { UI.cupTab = d.v; if (UI.screen === 'cup') { const y = window.scrollY; render(); window.scrollTo(0, y); } else go('cup'); },
   'next-season-ask': () => {
-    const q = nextSeasonQualif(), n = curSeason() + 1;
-    confirmModal(`Começar a temporada ${n}?`, `Seu elenco continua o mesmo e a tabela zera.${q.comp ? ` Você vai disputar também a <b>${CUP_INFO[q.comp].full}</b>.` : ''} O resumo desta temporada fica guardado no histórico.`, 'next-season-go', `▶ Temporada ${n}`);
+    const q = computeQualification(), n = curSeason() + 1;
+    const meIn = q.lib.includes('ME') ? 'LIB' : q.sula.includes('ME') ? 'SULA' : null;
+    confirmModal(`Começar a temporada ${n}?`, `Seu elenco continua o mesmo e a tabela zera. Você vai disputar o Brasileirão, a Copa do Brasil${meIn ? ` e a <b>${CUP_INFO[meIn].full}</b>` : ''}. O resumo desta temporada fica guardado.`, 'next-season-go', `▶ Temporada ${n}`);
   },
   'next-season-go': () => {
     closeModal(); startNextSeason(); go('hub');
-    toast(S.cup ? `Temporada ${S.season}: Brasileirão + ${CUP_INFO[S.cup.comp].full}!` : `Temporada ${S.season} começou!`);
+    const mine = S.cups.filter(c => c.teams.includes('ME') && c.comp !== 'CDB');
+    toast(`Temporada ${S.season}: Brasileirão + Copa do Brasil${mine.length ? ' + ' + CUP_INFO[mine[0].comp].full : ''}!`);
   },
 });
