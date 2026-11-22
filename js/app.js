@@ -77,7 +77,7 @@ function teamCrestObj(id) { return id === 'ME' ? myClub() : CLUBS[id]; }
 /* Clube que você comanda: um dos 20 do Brasileirão (você usa o nome, escudo e cores dele;
    o elenco é o que você montar). Jogos salvos antigos, sem clube, usam o time genérico. */
 function rivalClubs() { const cid = myClubId(); return CLUB_LIST.filter(c => c.id !== cid); }
-function myClubId() { return draft ? draft.clubId : S ? S.clubId : null; }
+function myClubId() { return draft && (!draft.online || UI.screen === 'draft') ? draft.clubId : S ? S.clubId : null; }
 function myClub() {
   const cid = myClubId();
   if (cid && CLUBS[cid]) { const c = CLUBS[cid]; return { id: c.id, name: c.name, c1: c.c1, c2: c.c2, crest: c.crest, short: c.id }; }
@@ -227,7 +227,7 @@ function render() {
   post = null;
   const body = SCREENS[UI.screen]();
   const anim = render.last !== UI.screen; render.last = UI.screen; // anima só quando troca de tela
-  $app.innerHTML = (['menu', 'draft', 'match'].includes(UI.screen) ? '' : header()) + `<main class="screen screen-${UI.screen} ${anim ? 'anim' : ''}">${body}</main>`;
+  $app.innerHTML = (['menu', 'draft', 'match', 'online', 'oroom', 'myteams'].includes(UI.screen) ? '' : header()) + `<main class="screen screen-${UI.screen} ${anim ? 'anim' : ''}">${body}</main>`;
   if (post) post();
 }
 
@@ -245,10 +245,12 @@ SCREENS.menu = () => {
       <h1 class="menu-title">ROUBE O <span>CRAQUE</span></h1>
       <p class="menu-sub">Monte seu time com 11 atletas e dispute o Brasileirão em pontos corridos. Vença e roube o craque que quiser do rival. Perca e é ele quem rouba de você.</p>
       <div class="menu-btns">
+        <div class="menu-label">🏆 Modo Individual</div>
         ${S ? `<button class="btn primary big" data-act="continue">Continuar jogo<small>${S.phase === 'done' ? 'Brasileirão encerrado' : `${esc(S.teamName)} · Rodada ${Math.min(S.round + 1, totalRounds())}/${totalRounds()} · ${myPosition()}º lugar`}</small></button>` : ''}
         <button class="btn ${S ? 'outline' : 'primary'} big" data-act="new">Iniciar torneio</button>
-        <button class="btn ghost" data-act="nav" data-to="players">📇 Ver todos os jogadores e overalls</button>
-        <div class="menu-row"><button class="btn ghost" data-act="settings">⚙️ Configurações</button><button class="btn ghost" data-act="howto">❓ Como jogar</button></div>
+        <button class="btn gold big" data-act="nav" data-to="online">🌐 Modo Online<small>Jogue contra amigos pela internet</small></button>
+        <div class="menu-row"><button class="btn ghost" data-act="nav" data-to="myteams">👕 Meu Elenco</button><button class="btn ghost" data-act="settings">⚙️ Configurações</button></div>
+        <div class="menu-row"><button class="btn ghost" data-act="nav" data-to="players">📇 Jogadores</button><button class="btn ghost" data-act="howto">❓ Como jogar</button></div>
       </div>
       ${best ? `<div class="menu-best">🏅 Melhor campanha: <b>${best.pos ? best.pos + 'º lugar · ' : ''}${best.pts} pts</b> · ${best.w}V ${best.d}E ${best.l}D · ${esc(best.title)}</div>` : ''}
     </div>
@@ -294,7 +296,7 @@ function startDraft() {
   go('draft');
 }
 const EPS = 1e-6;
-function draftBudget() { return DIFF[draft.difficulty].budget; }
+function draftBudget() { return draft.budget || DIFF[draft.difficulty].budget; }
 function spentOf(slots) { return slots.reduce((s, id) => s + (id ? playerCost(PLAYERS[id]) : 0), 0); }
 function draftUsed(exceptSlot = -1) { return draft.slots.reduce((s, id, i) => s + (id && i !== exceptSlot ? playerCost(PLAYERS[id]) : 0), 0); }
 /* Jogadores de cada posição do mais barato ao mais caro */
@@ -355,7 +357,7 @@ function clubPickerHTML() {
   const list = CLUB_LIST.map(c => ({ c, ovr: bestLineup(c.players, 0).profile.base })).sort((a, b) => a.c.name.localeCompare(b.c.name));
   return `<div class="draft">
     <div class="page-head">
-      <button class="btn ghost sm" data-act="${d.clubId ? 'draft-pick-cancel' : 'nav'}" data-to="menu">← ${d.clubId ? 'Voltar' : 'Menu'}</button>
+      <button class="btn ghost sm" data-act="${d.clubId ? 'draft-pick-cancel' : 'nav'}" data-to="${d.online ? 'oroom' : 'menu'}">← ${d.clubId ? 'Voltar' : 'Menu'}</button>
       <div><h2>Escolha o seu clube</h2><p class="muted">Você assume o nome e o escudo do clube e disputa o Brasileirão com 20 times. O elenco é você quem monta: o time original sai da disputa e os jogadores dele ficam disponíveis no mercado como qualquer outro.</p></div>
     </div>
     <div class="club-pick-grid">${list.map(({ c, ovr }) => `
@@ -373,7 +375,7 @@ SCREENS.draft = () => {
   post = renderPool;
   return `<div class="draft">
     <div class="page-head">
-      <button class="btn ghost sm" data-act="nav" data-to="menu">← Menu</button>
+      <button class="btn ghost sm" data-act="nav" data-to="${d.online ? 'oroom' : 'menu'}">← ${d.online ? 'Sala' : 'Menu'}</button>
       <div><h2>Monte seu elenco inicial</h2><p class="muted">Toque em uma vaga do campo e escolha o atleta. ${DIFF[d.difficulty].label} · máx. ${CLUB_CAP} por clube.</p></div>
     </div>
     <div class="draft-grid">
@@ -390,7 +392,7 @@ SCREENS.draft = () => {
           <button class="btn ghost sm" data-act="draft-clear">Limpar</button>
           ${d.sel != null && d.slots[d.sel] ? `<button class="btn ghost sm" data-act="draft-remove">Remover da vaga</button>` : ''}
         </div>
-        <button class="btn primary big block" data-act="draft-start" ${filled < 11 ? 'disabled' : ''}>${filled < 11 ? `Escale mais ${11 - filled} atleta${11 - filled > 1 ? 's' : ''}` : 'Iniciar torneio →'}</button>
+        <button class="btn primary big block" data-act="draft-start" ${filled < 11 ? 'disabled' : ''}>${filled < 11 ? `Escale mais ${11 - filled} atleta${11 - filled > 1 ? 's' : ''}` : d.online ? 'Confirmar elenco (secreto) →' : 'Iniciar torneio →'}</button>
       </section>
       <section class="panel pool">
         <div class="pool-head">
@@ -485,6 +487,7 @@ function fillRandom(d) {
 }
 function draftStart() {
   const d = draft;
+  if (d.online) return onSubmitDraft();
   if (d.slots.some(x => !x)) { toast('Escale os 11 jogadores antes de começar.'); return; }
   if (spentOf(d.slots) > draftBudget() + EPS) { toast('O elenco ultrapassa o orçamento.'); return; }
   if (!d.clubId) { d.pickingClub = true; render(); return; }

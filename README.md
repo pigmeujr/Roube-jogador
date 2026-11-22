@@ -23,6 +23,28 @@ Basta abrir o `index.html` em qualquer navegador moderno (não precisa instalar 
 - **Fim do campeonato:** classificação final, artilharia e líderes de assistência.
 - Progresso salvo automaticamente no navegador.
 
+## Modo Online (com amigos)
+
+Salas privadas com código de convite, draft secreto, partidas simuladas no servidor e roubo de
+jogadores entre os participantes. Usa [Supabase](https://supabase.com) (login anônimo com apelido,
+Postgres com RLS, Realtime e a Edge Function `game`).
+
+- **Para jogar com amigos pela internet**, publique o site (ex.: GitHub Pages: Settings → Pages → branch `main`)
+  e mande o link + o código da sala. Abrir o `index.html` direto do computador também funciona, mas o link
+  de convite só serve quando o jogo está publicado.
+- **Configuração** (já feita neste repositório): `js/online-config.js` tem a URL e a *publishable key* do projeto.
+  Nunca coloque a *secret key* no código.
+- **Publicar mudanças no servidor** (precisa do Node.js):
+  ```
+  node tools/build-core.mjs                       # copia jogadores + simulação para o servidor
+  npx supabase db push --remote                   # aplica supabase/migrations
+  npx supabase functions deploy game --no-verify-jwt --use-api
+  ```
+- **Testar dois jogadores no mesmo computador:** abra duas abas com `?perfil=1` e `?perfil=2` no endereço.
+- Segurança: os navegadores só leem os dados (RLS). Criar sala, confirmar elenco, simular partida e roubar
+  passam pela função no servidor, que valida as regras; o elenco do adversário fica secreto até os dois
+  confirmarem e a tática fica secreta até o jogo.
+
 ## Estrutura
 
 | Arquivo | Conteúdo |
@@ -33,6 +55,11 @@ Basta abrir o `index.html` em qualquer navegador moderno (não precisa instalar 
 | `js/photos.js` | Fotos dos jogadores |
 | `js/engine.js` | Formações, força dos times, tática e simulação das partidas |
 | `js/app.js` | Telas e regras do jogo (draft, liga, roubos, histórico) |
+| `js/online.js` | Modo online: salas, lobby, draft secreto, partidas, roubo, ranking |
+| `js/online-config.js` | URL e chave pública do Supabase |
+| `supabase/migrations/` | Banco do modo online (tabelas, RLS, ranking) |
+| `supabase/functions/game/` | Servidor: regras, simulação das partidas e roubos |
+| `tools/build-core.mjs` | Gera o motor do servidor a partir de `data.js` + `engine.js` |
 
 ## Dados
 
