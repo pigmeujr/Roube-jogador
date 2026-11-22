@@ -174,7 +174,7 @@ SCREENS.online = () => {
         ${onNewFormat() !== 'knockout' ? `<div class="set-group"><label>${onNewFormat() === 'groups' ? 'Jogos na fase de grupos' : 'Turnos'}</label>
           <div class="seg">${[[1, 'Turno único'], [2, 'Ida e volta']].map(([v, l]) => `<button class="${(ON.newLegs || 1) === v ? 'on' : ''}" data-act="on-legs" data-v="${v}">${l}</button>`).join('')}</div></div>` : ''}
         <div class="set-group"><label>Orçamento de cada participante</label>
-          <div class="seg">${[[145, 'Fácil'], [110, 'Normal'], [95, 'Difícil']].map(([b, l]) => `<button class="${(ON.newBudget || 110) === b ? 'on' : ''}" data-act="on-budget" data-v="${b}">${l} · €${b} mi</button>`).join('')}</div></div>
+          <div class="seg">${[[170, 'Fácil'], [135, 'Normal'], [115, 'Difícil']].map(([b, l]) => `<button class="${(ON.newBudget || 135) === b ? 'on' : ''}" data-act="on-budget" data-v="${b}">${l} · €${b} mi</button>`).join('')}</div></div>
         <div class="set-group"><label>Tempo para cada escolha no draft</label>
           <div class="seg">${[30, 60, 90].map(s => `<button class="${(ON.newSecs || 60) === s ? 'on' : ''}" data-act="on-pick-secs" data-v="${s}">${s} s</button>`).join('')}</div></div>
         <button class="btn primary big block" data-act="on-create">Criar sala</button>
@@ -670,7 +670,7 @@ Object.assign(ACTIONS, {
   'on-format': d => { ON.newFormat = d.v; if (d.v === 'groups' && onNewPlayers() < 4) ON.newPlayers = 4; render(); },
   'on-players': d => { ON.newPlayers = +d.v; render(); },
   'on-legs': d => { ON.newLegs = +d.v; render(); },
-  'on-create': async () => { const r = await onAct('create_room', { budget: ON.newBudget || 110, pick_seconds: ON.newSecs || 60, format: onNewFormat(), max_players: onNewPlayers(), legs: ON.newLegs || 1 }, 'Sala criada! Mande o código para seu amigo.'); if (r) onOpenRoom(r.room_id); },
+  'on-create': async () => { const r = await onAct('create_room', { budget: ON.newBudget || 135, pick_seconds: ON.newSecs || 60, format: onNewFormat(), max_players: onNewPlayers(), legs: ON.newLegs || 1 }, 'Sala criada! Mande o código para seu amigo.'); if (r) onOpenRoom(r.room_id); },
   'on-join': async () => {
     const code = ((document.getElementById('on-code') || {}).value || '').trim().toUpperCase();
     if (code.length !== 6) { toast('O código tem 6 caracteres.'); return; }

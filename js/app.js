@@ -10,9 +10,9 @@ const store = {
 };
 
 const DIFF = {
-  facil: { label: 'Fácil', budget: 145, boost: -3.5, desc: 'Orçamento maior e adversários mais fracos.' },
-  normal: { label: 'Normal', budget: 110, boost: -2.3, desc: 'A experiência equilibrada: brigar pelo G-6 e sonhar com o título.' },
-  dificil: { label: 'Difícil', budget: 95, boost: -0.8, desc: 'Menos dinheiro e rivais na força máxima. A tática certa faz toda a diferença.' },
+  facil: { label: 'Fácil', budget: 170, boost: -3.5, desc: 'Orçamento maior e adversários mais fracos.' },
+  normal: { label: 'Normal', budget: 135, boost: -2.3, desc: 'A experiência equilibrada: brigar pelo G-6 e sonhar com o título.' },
+  dificil: { label: 'Difícil', budget: 115, boost: -0.8, desc: 'Menos dinheiro e rivais na força máxima. A tática certa faz toda a diferença.' },
 };
 /* Valores inteiros aparecem sem casas decimais (preços do jogo); o valor do Transfermarkt pode ter decimais */
 const fmtNum = v => Number.isInteger(Math.round(v * 10) / 10) ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');

@@ -101,7 +101,7 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
 
   async create_room(uid, b) {
     const nickname = await nickOf(uid);
-    const budget = [145, 110, 95].includes(+b.budget) ? +b.budget : 110;
+    const budget = [170, 135, 115].includes(+b.budget) ? +b.budget : 135;
     let code = '';
     for (let i = 0; i < 10; i++) {
       code = Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
