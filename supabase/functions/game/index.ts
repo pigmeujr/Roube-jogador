@@ -9,7 +9,7 @@ import { PLAYERS, CLUBS, FORMATIONS, STYLES, MENTALITIES, teamProfile, simulateM
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-region',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const CLUB_CAP = 3;
@@ -57,8 +57,7 @@ async function getPlayers(roomId: string) {
   return (await q(admin.from('room_players').select('*').eq('room_id', roomId).order('seat'))) as any[];
 }
 async function requireMember(roomId: string, uid: string) {
-  const room = await getRoom(roomId);
-  const players = await getPlayers(roomId);
+  const [room, players] = await Promise.all([getRoom(roomId), getPlayers(roomId)]);
   const me = players.find((p) => p.user_id === uid);
   if (!me) fail('Você não está nesta sala.');
   return { room, players, me };

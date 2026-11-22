@@ -675,3 +675,8 @@ table.league { width: 100%; border-collapse: collapse; font-size: 13px; }
 .dt-timer.mine { border-color: var(--green); color: #6dffa6; }
 .dt-timer.warn { border-color: var(--red); color: #ff8a95; animation: blink 1s infinite; }
 .auto-tag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: rgba(255, 179, 107, .18); color: #ffb36b; }
+/* Modo online: indicador de "processando" enquanto o servidor confirma */
+body.on-busy { cursor: progress; }
+body.on-busy .screen-oroom button, body.on-busy .screen-online button { pointer-events: none; }
+body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px; width: 40%; background: linear-gradient(90deg, transparent, var(--yellow), transparent); animation: busybar 1s linear infinite; z-index: 300; }
+@keyframes busybar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }

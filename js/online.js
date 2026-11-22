@@ -44,7 +44,7 @@ async function onInit() {
 
 /* Chama a função do servidor */
 async function onCall(action, payload = {}) {
-  const { data, error } = await ON.client.functions.invoke('game', { body: { action, ...payload } });
+  const { data, error } = await ON.client.functions.invoke('game', { body: { action, ...payload }, headers: { 'x-region': (window.ONLINE_CONFIG && ONLINE_CONFIG.functionRegion) || 'us-east-2' } });
   if (error) {
     let msg = 'Falha de comunicação com o servidor.';
     try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (_) { }
@@ -55,27 +55,26 @@ async function onCall(action, payload = {}) {
 }
 async function onAct(action, payload, okMsg) {
   if (ON.busy) return null;
-  ON.busy = true;
+  ON.busy = true; document.body.classList.add('on-busy');
   try { const r = await onCall(action, payload); if (okMsg) toast(okMsg); return r || {}; }
   catch (e) { toast(e.message); return null; }
-  finally { ON.busy = false; }
+  finally { ON.busy = false; document.body.classList.remove('on-busy'); }
 }
 
 /* ---------- sala: carregar e sincronizar (Realtime) ---------- */
 async function onLoadRoom(roomId) {
   const c = ON.client;
-  const { data: picks } = await c.from('draft_picks').select('*').eq('room_id', roomId).order('pick_no');
-  ON.picks = picks || [];
-  const [room, players, squads, matches, transfers, tactic] = await Promise.all([
+  const [room, players, squads, matches, transfers, tactic, picks] = await Promise.all([
     c.from('rooms').select('*').eq('id', roomId).maybeSingle(),
     c.from('room_players').select('*').eq('room_id', roomId).order('seat'),
     c.from('squads').select('*').eq('room_id', roomId),
     c.from('matches').select('*').eq('room_id', roomId).order('created_at'),
     c.from('transfers').select('*').eq('room_id', roomId).order('created_at'),
     c.from('tactics').select('tactic').eq('room_id', roomId).eq('user_id', ON.user.id).maybeSingle(),
+    c.from('draft_picks').select('*').eq('room_id', roomId).order('pick_no'),
   ]);
   if (!room.data) { ON.room = null; return false; }
-  ON.room = room.data; ON.players = players.data || [];
+  ON.room = room.data; ON.players = players.data || []; ON.picks = picks.data || [];
   ON.squads = Object.fromEntries((squads.data || []).map(s => [s.user_id, s]));
   const prevIds = new Set(ON.matches.map(m => m.id));
   ON.matches = matches.data || []; ON.transfers = transfers.data || [];
@@ -573,18 +572,22 @@ Object.assign(ACTIONS, {
   'on-back': () => { onForgetRoom(); ON.ranking = null; ON.myRooms = null; go('online'); },
   'on-copy': async () => { try { await navigator.clipboard.writeText(ON.room.code); toast('Código copiado: ' + ON.room.code); } catch (_) { toast('Código: ' + ON.room.code); } },
   'on-copy-link': async () => { try { await navigator.clipboard.writeText(onShare()); toast('Link copiado!'); } catch (_) { toast(onShare()); } },
-  'on-ready': async d => { await onAct('set_ready', { room_id: ON.roomId, ready: d.v === '1' }); onRefresh(true); },
+  'on-ready': async d => { const me = onMe(); if (me) { me.ready = d.v === '1'; onRenderKeepScroll(); } const r = await onAct('set_ready', { room_id: ON.roomId, ready: d.v === '1' }); if (!r) onRefresh(true); },
   'on-start': async () => { await onAct('start', { room_id: ON.roomId }, 'Partida iniciada! Montem seus elencos.'); onRefresh(true); },
   'on-leave': () => confirmModal('Sair da sala?', ON.room && ON.room.status !== 'lobby' ? 'A partida fica pausada. Você pode voltar depois com o mesmo código.' : 'Você sai da sala de espera.', 'on-leave-go', 'Sair'),
   'on-leave-go': async () => { closeModal(); const r = await onAct('leave_room', { room_id: ON.roomId }); if (r) { onForgetRoom(); ON.ranking = null; ON.myRooms = null; go('online'); } },
   'on-close': () => confirmModal('Encerrar a sala?', 'A sala fecha para todos. O histórico das partidas continua no ranking.', 'on-close-go', 'Encerrar'),
   'on-close-go': async () => { closeModal(); const r = await onAct('close_room', { room_id: ON.roomId }); if (r) { onForgetRoom(); go('online'); } },
   'on-draft': () => onStartDraft(),
-  'on-club': async d => { await onAct('set_club', { room_id: ON.roomId, club_id: d.v }); onRefresh(true); },
+  'on-club': async d => { const me = onMe(); const prev = me && me.club_id; if (me) { me.club_id = d.v; onRenderKeepScroll(); } const r = await onAct('set_club', { room_id: ON.roomId, club_id: d.v }); if (!r && me) { me.club_id = prev; onRefresh(true); } },
   'on-pick': async d => {
-    const p = PLAYERS[d.id];
+    if (ON.busy) return;
+    const p = PLAYERS[d.id], k = ON.room.draft_pick, turn = onDraftTurn(k);
+    // resposta imediata: a escolha aparece na hora; o servidor confirma em seguida
+    ON.picks = [...ON.picks, { room_id: ON.roomId, pick_no: k, user_id: ON.user.id, slot: turn.slot, player_id: d.id, auto: false }];
+    ON.room = { ...ON.room, draft_pick: k + 1 }; ON.draftQ = ''; onRenderKeepScroll();
     const r = await onAct('draft_pick', { room_id: ON.roomId, player_id: d.id }, `Você escolheu ${p.shirt}!`);
-    if (r) { ON.draftQ = ''; onRefresh(true); }
+    if (!r) onRefresh(true); // recusado: volta ao estado do servidor
   },
   'ol-slot': d => onEditSwap({ t: 's', i: +d.i }),
   'ol-bench': d => onEditSwap({ t: 'b', i: +d.i }),
@@ -592,7 +595,9 @@ Object.assign(ACTIONS, {
   'ol-ment': d => { ON.edit.tactic.mentality = d.v; ON.edit.dirty = true; onRenderKeepScroll(); },
   'on-ready-match': async () => {
     const e = ON.edit;
+    const me = onMe(); if (me) { me.lineup_ready = true; onRenderKeepScroll(); }
     const r = await onAct('ready_match', { room_id: ON.roomId, formation: e.formation, lineup: e.lineup, bench: e.bench, tactic: e.tactic });
+    if (!r && me) { me.lineup_ready = false; onRefresh(true); }
     if (!r) return;
     e.dirty = false;
     toast(r.waiting ? 'Escalação confirmada! Aguardando o adversário.' : 'Partida simulada!');
