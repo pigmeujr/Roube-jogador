@@ -109,7 +109,10 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
       if (!exists) break;
     }
     const pick_seconds = [30, 60, 90].includes(+b.pick_seconds) ? +b.pick_seconds : 60;
-    const room = await q(admin.from('rooms').insert({ code, host: uid, budget, max_players: 2, pick_seconds }).select().single()) as any;
+    const format = ['league', 'knockout', 'groups'].includes(b.format) ? b.format : 'league';
+    const legs = +b.legs === 2 ? 2 : 1;
+    const max_players = Math.max(format === 'groups' ? 4 : 2, Math.min(8, Math.round(+b.max_players || 2)));
+    const room = await q(admin.from('rooms').insert({ code, host: uid, budget, max_players, pick_seconds, format, legs }).select().single()) as any;
     await q(admin.from('room_players').insert({ room_id: room.id, user_id: uid, nickname, seat: 0 }));
     return { room_id: room.id, code };
   },
@@ -147,6 +150,7 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     if (room.status !== 'lobby') fail('A partida já começou.');
     const act = active(players);
     if (act.length < 2) fail('Espere um amigo entrar na sala.');
+    if (room.format === 'groups' && act.length < 4) fail('Grupos + mata-mata precisa de pelo menos 4 participantes.');
     if (act.some((p) => !p.ready && p.user_id !== room.host)) fail('Todos precisam marcar "Pronto".');
     // quem não escolheu escudo recebe um livre, sem repetir
     const used = new Set(act.map((p) => p.club_id).filter(Boolean));
@@ -267,7 +271,9 @@ async function savePick(room: any, ctx: any, pid: string, auto: boolean) {
       await q(admin.from('tactics').upsert({ room_id: room.id, user_id: u, tactic: { style: 'posse', mentality: 'equilibrada' } }));
       await q(admin.from('room_players').update({ squad_confirmed: true }).eq('room_id', room.id).eq('user_id', u));
     }
-    await touchRoom(room.id, { draft_pick: next, pick_deadline: null, status: 'lineups', draft_done: true, round: 1 });
+    // monta o calendário do formato escolhido (pontos corridos, mata-mata ou grupos)
+    const schedule = buildSchedule(room.format || 'league', room.legs || 1, order);
+    await touchRoom(room.id, { draft_pick: next, pick_deadline: null, status: 'lineups', draft_done: true, round: 1, schedule });
     return { pick: k, done: true, player_id: pid, auto };
   }
 }
@@ -296,9 +302,11 @@ Object.assign(ACTIONS, {
     if (b.formation) await ACTIONS.set_lineup(uid, b);
     const { room, players } = await requireMember(b.room_id, uid);
     if (room.status !== 'lineups') fail('A rodada não está aberta.');
+    // só quem tem jogo nesta rodada confirma (folga ou eliminado não joga)
+    const playing = new Set(roundGames(room).flatMap((g: any) => [g.h, g.a]));
+    if (!playing.has(uid)) fail('Você não joga nesta rodada.');
     await q(admin.from('room_players').update({ lineup_ready: true }).eq('room_id', room.id).eq('user_id', uid));
-    const act = active(players).map((p) => (p.user_id === uid ? { ...p, lineup_ready: true } : p));
-    if (act.length < 2) { await touchRoom(room.id); return { waiting: true }; }
+    const act = players.filter((p) => playing.has(p.user_id)).map((p) => (p.user_id === uid ? { ...p, lineup_ready: true } : p));
     if (!act.every((p) => p.lineup_ready)) { await touchRoom(room.id); return { waiting: true }; }
     // trava a rodada antes de simular (evita simulação dupla se os dois confirmarem juntos)
     const { data: locked } = await admin.from('rooms').update({ status: 'result', updated_at: new Date().toISOString() })
@@ -371,44 +379,105 @@ function minCost(roles: string[], taken: Set<string>) {
   return total;
 }
 
-// Pareamento por rodada (método do círculo): com 2 jogadores é sempre um contra o outro,
-// alternando o mando. Já funciona para mais participantes no futuro.
-function pairings(players: any[], round: number) {
-  const list = [...players].sort((a, b) => a.seat - b.seat).map((p) => p.user_id);
-  if (list.length % 2) list.push('BYE');
-  const n = list.length;
-  let arr = [...list];
-  const r = (round - 1) % (n - 1);
-  for (let i = 0; i < r; i++) arr = [arr[0], arr[n - 1], ...arr.slice(1, n - 1)];
-  const games: [string, string][] = [];
-  for (let i = 0; i < n / 2; i++) {
-    const a = arr[i], b = arr[n - 1 - i];
-    if (a === 'BYE' || b === 'BYE') continue;
-    games.push(round % 2 ? [a, b] : [b, a]);
+// =========================================================================
+// COMPETIÇÃO: pontos corridos, mata-mata e grupos + mata-mata
+// O calendário fica em rooms.schedule = { rounds: [{ stage, label, games: [{h, a, g?}] }], groups?, champion? }.
+// Rodadas de mata-mata são criadas conforme as fases terminam.
+// =========================================================================
+const shuffle = <T>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
+
+function roundRobin(ids: string[], legs: number): [string, string][][] {
+  const list = [...ids]; if (list.length % 2) list.push('BYE');
+  const n = list.length; let arr = [...list];
+  const rounds: [string, string][][] = [];
+  for (let r = 0; r < n - 1; r++) {
+    const g: [string, string][] = [];
+    for (let i = 0; i < n / 2; i++) { const a = arr[i], b = arr[n - 1 - i]; if (a !== 'BYE' && b !== 'BYE') g.push(r % 2 ? [a, b] : [b, a]); }
+    rounds.push(g);
+    arr = [arr[0], arr[n - 1], ...arr.slice(1, n - 1)];
   }
-  return games;
+  if (legs === 2) rounds.push(...rounds.map((g) => g.map(([h, a]) => [a, h] as [string, string])));
+  return rounds;
+}
+function koLabel(teams: number) { return teams <= 2 ? 'Final' : teams <= 4 ? 'Semifinal' : teams <= 8 ? 'Quartas de final' : 'Oitavas de final'; }
+// 1ª fase do mata-mata: chave em potência de 2; quem sobra passa direto (folga)
+function firstKoRound(ids: string[]) {
+  let P = 1; while (P < ids.length) P *= 2;
+  const slots: (string | null)[] = [...ids, ...Array(P - ids.length).fill(null)];
+  const games = [];
+  for (let i = 0; i < P / 2; i++) games.push({ h: slots[i], a: slots[P - 1 - i] });
+  return { stage: 'ko', label: koLabel(P), games };
+}
+function buildSchedule(format: string, legs: number, ids: string[]) {
+  const order = shuffle(ids);
+  if (format === 'knockout') return { rounds: [firstKoRound(order)] };
+  if (format === 'groups') {
+    // 4–5 participantes: grupo único (final entre os 2 primeiros); 6–8: dois grupos (semifinais cruzadas)
+    const keys = order.length <= 5 ? ['A'] : ['A', 'B'];
+    const groups: Record<string, string[]> = {};
+    order.forEach((u, i) => { const k = keys[i % keys.length]; (groups[k] ||= []).push(u); });
+    const per = keys.map((k) => roundRobin(groups[k], legs));
+    const R = Math.max(...per.map((p) => p.length));
+    const rounds = [];
+    for (let r = 0; r < R; r++) {
+      const games: any[] = [];
+      keys.forEach((k, gi) => (per[gi][r] || []).forEach(([h, a]) => games.push({ h, a, g: k })));
+      rounds.push({ stage: 'groups', label: `Fase de grupos · Rodada ${r + 1}`, games });
+    }
+    return { rounds, groups };
+  }
+  return { rounds: roundRobin(order, legs).map((g, i) => ({ stage: 'league', label: `Rodada ${i + 1}`, games: g.map(([h, a]) => ({ h, a })) })) };
+}
+// classificação: pontos, saldo, gols pró
+function table(matches: any[], ids: string[]) {
+  const t: Record<string, any> = Object.fromEntries(ids.map((u) => [u, { u, pts: 0, sg: 0, gf: 0 }]));
+  for (const m of matches) {
+    for (const [u, gf, ga] of [[m.home, m.home_goals, m.away_goals], [m.away, m.away_goals, m.home_goals]] as [string, number, number][]) {
+      if (!t[u]) continue;
+      t[u].gf += gf; t[u].sg += gf - ga; t[u].pts += gf > ga ? 3 : gf === ga ? 1 : 0;
+    }
+  }
+  return Object.values(t).sort((a: any, b: any) => b.pts - a.pts || b.sg - a.sg || b.gf - a.gf).map((x: any) => x.u);
+}
+function roundGames(room: any) {
+  const r = room.schedule && room.schedule.rounds && room.schedule.rounds[room.round - 1];
+  return r ? r.games.filter((g: any) => g.h && g.a) : [];
+}
+// pênaltis (mata-mata empatado): 5 cobranças e alternadas; ataque x goleiro influencia a conversão
+function penalties(H: any, A: any) {
+  const conv = (att: number, gk: number) => Math.max(0.55, Math.min(0.92, 0.76 + (att - gk) / 200));
+  const pa = teamProfile(H.lineup, H.formation, 0), pb = teamProfile(A.lineup, A.formation, 0);
+  const ca = conv(pa.att, pb.gk), cb = conv(pb.att, pa.gk);
+  let h = 0, a = 0;
+  for (let i = 0; i < 5; i++) { if (Math.random() < ca) h++; if (Math.random() < cb) a++; }
+  while (h === a) { const x = Math.random() < ca, y = Math.random() < cb; if (x) h++; if (y) a++; }
+  return { h, a };
 }
 
 async function playRound(room: any, players: any[]) {
-  const squads = await q(admin.from('squads').select('*').eq('room_id', room.id)) as any[];
-  const tacts = await q(admin.from('tactics').select('*').eq('room_id', room.id)) as any[];
+  const [squads, tacts] = await Promise.all([
+    q(admin.from('squads').select('*').eq('room_id', room.id)),
+    q(admin.from('tactics').select('*').eq('room_id', room.id)),
+  ]) as any[][];
   const sq: Record<string, any> = Object.fromEntries(squads.map((s) => [s.user_id, { ...s, tactic: (tacts.find((t) => t.user_id === s.user_id) || {}).tactic || { style: 'posse', mentality: 'equilibrada' } }]));
+  const rnd = room.schedule.rounds[room.round - 1];
   const created: any[] = [];
-  for (const [home, away] of pairings(players, room.round)) {
-    const H = sq[home], A = sq[away];
+  for (const g of roundGames(room)) {
+    const home = g.h, away = g.a, H = sq[home], A = sq[away];
     const sim = simulateMatch(
       { lineup: H.lineup, formation: H.formation, boost: HOME_BOOST, tactic: H.tactic },
       { lineup: A.lineup, formation: A.formation, boost: 0, tactic: A.tactic },
     );
     const winner = sim.ga > sim.gb ? home : sim.gb > sim.ga ? away : null;
-    const result = {
+    const result: any = {
       events: sim.events, stats: sim.stats, added: sim.added, tacticEdge: sim.tactic,
       home: { formation: H.formation, lineup: H.lineup, tactic: H.tactic, ovr: +sim.profA.ovr.toFixed(1) },
       away: { formation: A.formation, lineup: A.lineup, tactic: A.tactic, ovr: +sim.profB.ovr.toFixed(1) },
     };
+    if (rnd.stage === 'ko' && !winner) { const p = penalties(H, A); result.penalties = { home: p.h, away: p.a, winner: p.h > p.a ? home : away }; }
     const m = await q(admin.from('matches').insert({
       room_id: room.id, round: room.round, home, away, home_goals: sim.ga, away_goals: sim.gb, winner, result,
-      steal_status: winner ? 'pending' : 'none',
+      steal_status: winner ? 'pending' : 'none', stage: rnd.stage, label: rnd.label, group_key: g.g || null,
     }).select().single()) as any;
     created.push(m);
     for (const [u, gf, ga] of [[home, sim.ga, sim.gb], [away, sim.gb, sim.ga]] as [string, number, number][]) {
@@ -424,9 +493,44 @@ async function playRound(room: any, players: any[]) {
   return { matches: created.map((m) => m.id) };
 }
 
-async function nextRoundIfDone(room: any) {
+// Rodada terminada (sem roubos pendentes): avança no calendário, gera a próxima fase ou encerra
+async function nextRoundIfDone(roomIn: any) {
+  const room = await getRoom(roomIn.id);
+  if (room.status !== 'result') return;
   const pending = await q(admin.from('matches').select('id').eq('room_id', room.id).eq('round', room.round).eq('steal_status', 'pending')) as any[];
   if (pending.length) return;
-  await admin.from('rooms').update({ status: 'lineups', round: room.round + 1, updated_at: new Date().toISOString() })
-    .eq('id', room.id).eq('round', room.round).eq('status', 'result');
+  const sched = room.schedule; const R = sched.rounds.length;
+  const goRound = async (n: number) => {
+    await admin.from('rooms').update({ status: 'lineups', round: n, schedule: sched, updated_at: new Date().toISOString() })
+      .eq('id', room.id).eq('round', room.round).eq('status', 'result');
+  };
+  if (room.round < R) return await goRound(room.round + 1);
+  const matches = await q(admin.from('matches').select('*').eq('room_id', room.id)) as any[];
+  const last = sched.rounds[R - 1];
+  const finish = async (champ: string) => {
+    sched.champion = champ;
+    await admin.from('rooms').update({ status: 'finished', champion: champ, schedule: sched, updated_at: new Date().toISOString() })
+      .eq('id', room.id).eq('round', room.round).eq('status', 'result');
+  };
+  const players = await getPlayers(room.id);
+  if (last.stage === 'league') return await finish(table(matches.filter((m) => m.stage === 'league'), players.map((p) => p.user_id))[0]);
+  if (last.stage === 'groups') {
+    const keys = Object.keys(sched.groups);
+    const ranks = keys.map((k) => table(matches.filter((m) => m.stage === 'groups' && m.group_key === k), sched.groups[k]));
+    const games = keys.length === 1 ? [{ h: ranks[0][0], a: ranks[0][1] }] : [{ h: ranks[0][0], a: ranks[1][1] }, { h: ranks[1][0], a: ranks[0][1] }];
+    sched.rounds.push({ stage: 'ko', label: koLabel(games.length * 2), games });
+    return await goRound(R + 1);
+  }
+  // mata-mata: quem venceu (ou passou nos pênaltis / de folga) segue
+  const ms = matches.filter((m) => m.round === room.round);
+  const winners = last.games.map((g: any) => {
+    if (!g.a) return g.h; if (!g.h) return g.a;
+    const m = ms.find((x) => x.home === g.h && x.away === g.a);
+    return m.winner || (m.result.penalties && m.result.penalties.winner);
+  });
+  if (winners.length === 1) return await finish(winners[0]);
+  const games = [];
+  for (let i = 0; i < winners.length; i += 2) games.push({ h: winners[i], a: winners[i + 1] });
+  sched.rounds.push({ stage: 'ko', label: koLabel(winners.length), games });
+  return await goRound(R + 1);
 }

@@ -680,3 +680,16 @@ body.on-busy { cursor: progress; }
 body.on-busy .screen-oroom button, body.on-busy .screen-online button { pointer-events: none; }
 body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px; width: 40%; background: linear-gradient(90deg, transparent, var(--yellow), transparent); animation: busybar 1s linear infinite; z-index: 300; }
 @keyframes busybar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+/* Formatos da competição (online) */
+.fmt-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.fmt-sum { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); font-size: 13.5px; }
+.bracket { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 6px; }
+.br-col { display: flex; flex-direction: column; gap: 8px; justify-content: space-around; min-width: 190px; }
+.br-h { font: 700 11px Inter; text-transform: uppercase; letter-spacing: 1px; color: var(--yellow); text-align: center; }
+.ko-game { background: var(--bg2); border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; }
+.kg-t { display: flex; align-items: center; gap: 7px; padding: 6px 9px; font-size: 13px; }
+.kg-t + .kg-t { border-top: 1px solid var(--line); }
+.kg-t span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kg-t b { font: 800 16px 'Barlow Condensed'; } .kg-t b small { color: var(--muted); font-size: 12px; }
+.kg-t.win { background: rgba(0, 184, 74, .12); } .kg-t.lose { opacity: .5; } .kg-t.me span { font-weight: 700; color: var(--yellow); }
+.kg-t.bye { color: var(--muted); font-style: italic; }
