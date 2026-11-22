@@ -788,6 +788,7 @@ const SHIRT_NAMES = {
    MOTOR DO JOGO — dados, formações, força dos times e simulação
    ========================================================================= */
 
+const BENCH_MAX = 5; // máximo de reservas por elenco (11 titulares + 5 reservas), vale no individual e no online
 const POS_LIST = ['GOL', 'LD', 'ZAG', 'LE', 'VOL', 'MEI', 'PD', 'ATA', 'PE'];
 const POS_NAME = { GOL: 'Goleiro', LD: 'Lateral-direito', LE: 'Lateral-esquerdo', ZAG: 'Zagueiro', VOL: 'Volante', MEI: 'Meia', PD: 'Ponta-direita', PE: 'Ponta-esquerda', ATA: 'Centroavante' };
 
@@ -1137,4 +1138,4 @@ function simulateMatch(A, B) {
 }
 
 export { SEASON, CLUBS, CLUB_LIST, PLAYERS, POS_LIST, POS_NAME, FORMATIONS, STYLES, MENTALITIES,
-  teamProfile, assignLineup, bestLineup, simulateMatch, effOvr, gamePrice };
+  teamProfile, assignLineup, bestLineup, simulateMatch, effOvr, gamePrice, BENCH_MAX };

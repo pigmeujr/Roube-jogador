@@ -238,6 +238,12 @@ function myElimination(c) {
   }
   return '';
 }
+/* Vice-campeão: quem perdeu a última fase */
+function cupRunnerUp(c) {
+  if (!c.champion) return null;
+  const f = (c.fixtures[planOf(c).length - 1] || [])[0];
+  return f ? (f[0] === c.champion ? f[1] : f[0]) : null;
+}
 function cupNoteAfter(c, md) {
   const info = CUP_INFO[c.comp], st = planOf(c)[md];
   if (c.champion === 'ME') return `<b>CAMPEÃO DA ${info.full.toUpperCase()}!</b> 🏆`;
@@ -251,10 +257,12 @@ function cupStatusText(c) {
   const info = CUP_INFO[c.comp];
   const inIt = c.teams.includes('ME');
   if (c.champion === 'ME') return `🏆 Campeão da ${info.full}!`;
-  if (!inIt) return c.champion ? `Campeão: ${teamName(c.champion)}` : `Em andamento · ${stageName(c, c.md)}`;
+  const champLine = () => `Campeão: ${teamName(c.champion)} · vice: ${teamName(cupRunnerUp(c))}`;
+  if (!inIt) return c.champion ? champLine() : `Em andamento · ${stageName(c, c.md)}`;
+  if (c.champion && cupRunnerUp(c) === 'ME') return `🥈 Vice-campeão da ${info.full} (campeão: ${teamName(c.champion)})`;
   const elim = myElimination(c);
-  if (elim) return `Eliminado ${elim}${c.champion ? ` · campeão: ${teamName(c.champion)}` : ''}`;
-  if (c.champion) return `Campeão: ${teamName(c.champion)}`;
+  if (elim) return `Eliminado ${elim}${c.champion ? ` · ${champLine()}` : ''}`;
+  if (c.champion) return champLine();
   if (c.groups && c.md < 6) { const g = c.groups.find(x => x.includes('ME')); return `Grupo ${'ABCD'[c.groups.indexOf(g)]} · ${groupRank(c, g).indexOf('ME') + 1}º lugar`; }
   return `Vivo na disputa · ${stageName(c, c.md).split(' · ')[0]}`;
 }
@@ -313,7 +321,7 @@ function bracketHTML(c) {
     const games = c.fixtures[md] ? c.fixtures[md].map((f, i) => tieHTML(c, md, i)) : [...Array(n)].map(() => '<div class="ko-game"><div class="kg-t bye"><span>a definir</span></div><div class="kg-t bye"><span>a definir</span></div></div>');
     cols.push(`<div class="br-col"><div class="br-h">${st.n.split(' · ')[0]}${st.k === 'leg1' ? ' <small>ida e volta</small>' : ''}</div>${games.join('')}</div>`);
   });
-  if (c.champion) cols.push(`<div class="br-col"><div class="br-h">Campeão</div><div class="ko-game champ">${crest(teamCrestObj(c.champion), 40)}<b>${esc(teamName(c.champion))}</b></div></div>`);
+  if (c.champion) cols.push(`<div class="br-col"><div class="br-h">Campeão</div><div class="ko-game champ">${crest(teamCrestObj(c.champion), 40)}<b>${esc(teamName(c.champion))}</b></div><div class="br-h">Vice</div><div class="ko-game vice">${crest(teamCrestObj(cupRunnerUp(c)), 30)}<b>${esc(teamName(cupRunnerUp(c)))}</b></div></div>`);
   return `<div class="bracket">${cols.join('')}</div>`;
 }
 function groupsHTML(c) {
@@ -382,11 +390,23 @@ function nextSeasonPanel() {
     ${q.lib.length > 6 ? `<p class="hint">Como ${q.lib.length - 6} título${q.lib.length - 6 > 1 ? 's' : ''} abri${q.lib.length - 6 > 1 ? 'ram' : 'u'} vaga, a Libertadores foi até o ${q.order.indexOf(q.lib.filter(id => q.why[id].includes('Brasileirão')).slice(-1)[0]) + 1}º colocado.</p>` : ''}
     <p class="hint">O seu elenco continua o mesmo (inclusive os roubados), e os outros clubes seguem com os elencos de agora. A Copa do Brasil é disputada todo ano.</p></section>`;
 }
+/* Campeões e vices da temporada (Brasileirão e todas as copas) */
+function seasonHonors() {
+  const st = standings();
+  const list = [{ comp: 'BR', icon: '⚽', name: 'Brasileirão', champ: st[0].id, vice: st[1].id }];
+  cupList().filter(c => c.season === curSeason() && c.champion).forEach(c => list.push({ comp: c.comp, icon: CUP_INFO[c.comp].icon, name: CUP_INFO[c.comp].name, champ: c.champion, vice: cupRunnerUp(c) }));
+  return list;
+}
+function honorsPanel() {
+  const h = seasonHonors();
+  const side = (id, lbl, cls) => `<div class="hn-team ${cls} ${id === 'ME' ? 'me' : ''}">${crest(teamCrestObj(id), 28)}<span><small>${lbl}</small><b>${esc(teamName(id))}</b></span></div>`;
+  return `<section class="panel"><h3 class="panel-title">🏆 Campeões e vices de ${curSeason()}</h3><div class="honors">${h.map(x => `<div class="hn-row"><div class="hn-comp">${x.icon} ${x.name}</div>${side(x.champ, 'Campeão', 'champ')}${x.vice ? side(x.vice, 'Vice', 'vice') : ''}</div>`).join('')}</div></section>`;
+}
 function pastSeasonsPanel() {
   const past = S.past || [];
   if (!past.length) return '';
   return `<section class="panel"><h3 class="panel-title">📚 Suas temporadas</h3>${(() => { const t = trophyCount(); const items = [['BR', '🇧🇷 Brasileirão'], ['CDB', '🏅 Copa do Brasil'], ['LIB', '🏆 Libertadores'], ['SULA', '🌎 Sul-Americana'], ['MUN', '🌍 Mundial']].filter(([k]) => t[k]); return items.length ? `<p class="trophies">Títulos: ${items.map(([k, l]) => `<b>${t[k]}× ${l}</b>`).join(' · ')}</p>` : ''; })()}<div class="past-list">${past.map(p => `<div class="past-row">
-    <b>${p.season}</b><span>Brasileirão: ${p.pos}º · ${p.pts} pts · ${p.w}V ${p.d}E ${p.l}D</span>${(p.cups || (p.cup ? [p.cup] : [])).map(x => `<span>${cupBadge(x.comp)} ${esc(x.text)}</span>`).join('')}</div>`).join('')}</div></section>`;
+    <b>${p.season}</b><span>Brasileirão: ${p.pos}º · ${p.pts} pts · ${p.w}V ${p.d}E ${p.l}D</span>${(p.cups || (p.cup ? [p.cup] : [])).map(x => `<span>${cupBadge(x.comp)} ${esc(x.text)}</span>`).join('')}${p.honors ? `<span class="past-hon">${p.honors.map(x => `${x.icon} ${esc(x.name)}: <b>${esc(x.champ)}</b>${x.vice ? ` <small>(vice ${esc(x.vice)})</small>` : ''}`).join(' · ')}</span>` : ''}</div>`).join('')}</div></section>`;
 }
 function trophyCount() {
   const t = {}; (S.past || []).forEach(p => { if (p.pos === 1) t.BR = (t.BR || 0) + 1; (p.cups || []).forEach(x => { if (x.champion) t[x.comp] = (t[x.comp] || 0) + 1; }); });
@@ -396,7 +416,8 @@ function startNextSeason() {
   autoSimCups();
   const q = computeQualification(), r = record(), pos = q.order.indexOf('ME') + 1;
   const mine = cupList().filter(c => c.season === curSeason() && (c.teams.includes('ME') || c.comp === 'MUN'));
-  (S.past = S.past || []).push({ season: curSeason(), pos, pts: r.pts, w: r.w, d: r.d, l: r.l, cups: mine.map(c => ({ comp: c.comp, text: cupStatusText(c), champion: c.champion === 'ME' })) });
+  (S.past = S.past || []).push({ season: curSeason(), pos, pts: r.pts, w: r.w, d: r.d, l: r.l, cups: mine.map(c => ({ comp: c.comp, text: cupStatusText(c), champion: c.champion === 'ME' })),
+    honors: seasonHonors().map(x => ({ comp: x.comp, icon: x.icon, name: x.name, champ: teamName(x.champ), vice: x.vice ? teamName(x.vice) : '' })) });
   S.season = curSeason() + 1;
   const teams = Object.keys(S.table);
   S.fixtures = buildFixtures(teams, S.format === 'double');

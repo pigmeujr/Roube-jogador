@@ -711,7 +711,7 @@ SCREENS.team = () => {
         <p class="hint">Evolução: início ${S.startOvr.toFixed(0)} → agora ${Math.round(prof.ovr)} (${prof.ovr - S.startOvr >= 0 ? '+' : ''}${(prof.ovr - S.startOvr).toFixed(1)})</p>
       </div>
       <div class="panel">
-        <h3 class="panel-title">Reservas <span class="count">${bench.length}</span></h3>
+        <h3 class="panel-title">Reservas <span class="count">${bench.length}/${BENCH_MAX}</span></h3>
         ${bench.length ? `<div class="bench">${bench.map(id => {
           const p = PLAYERS[id]; const i = S.bench.indexOf(id);
           const on = sel && sel.t === 'b' && sel.i === i;
@@ -1122,7 +1122,7 @@ SCREENS.steal = () => {
   let list = availableOf(c.id).map(id => PLAYERS[id]).sort((a, b) => b.ovr - a.ovr);
   if (UI.stealPos !== 'ALL') list = list.filter(p => p.pos === UI.stealPos);
   return `<div class="steal">
-    <div class="steal-head panel">${crest(c, 64)}<div><div class="kicker gold-t">Mercado do vencedor</div><h2>Roube um craque do ${esc(c.name)}</h2><p class="muted">Escolha qualquer atleta. Sem restrição de posição ou overall — apenas um por vitória.</p></div></div>
+    <div class="steal-head panel">${crest(c, 64)}<div><div class="kicker gold-t">Mercado do vencedor</div><h2>Roube um craque do ${esc(c.name)}</h2><p class="muted">Escolha qualquer atleta. Sem restrição de posição ou overall — apenas um por vitória.${owned().filter(Boolean).length >= 11 + BENCH_MAX ? ` <b>Seu elenco está cheio (${BENCH_MAX} reservas):</b> ao roubar, você escolhe quem sai para o ${esc(c.name)}.` : ` Reservas: ${S.bench.length}/${BENCH_MAX}.`}</p></div></div>
     <div class="chips center">
       <button class="chip ${UI.stealPos === 'ALL' ? 'on' : ''}" data-act="steal-pos" data-v="ALL">Todos</button>
       ${POS_LIST.map(p => `<button class="chip ${UI.stealPos === p ? 'on' : ''}" data-act="steal-pos" data-v="${p}" title="${POS_NAME[p]}">${p}</button>`).join('')}
@@ -1148,11 +1148,38 @@ function stealPick(id) {
     <div class="modal-btns"><button class="btn ghost" data-act="close">Voltar</button><button class="btn gold" data-act="steal-confirm" data-id="${id}">🦹 Roubar!</button></div></div>
   </div>`, 'wide');
 }
-function stealConfirm(id) {
+/* Elenco cheio (11 titulares + BENCH_MAX reservas): para roubar, alguém precisa sair.
+   Usado no individual e no online. ids = elenco atual; titulares primeiro. */
+function releasePickerHTML(p, lineup, bench, act, data, destName) {
+  const row = (x, starter) => { const q = PLAYERS[x]; return `<button class="place rel" data-act="${act}" ${data} data-out="${x}"><span class="pos-badge pos-${q.pos}">${q.pos}</span><span><b>${esc(q.shirt)}</b> <small>OVR ${q.ovr} · ${starter ? 'titular' : 'reserva'}</small></span><span class="muted">sai →</span></button>`; };
+  return `<div class="steal-confirm release">${card(p, { cls: 'lg', full: true })}<div>
+    <h3>Elenco cheio!</h3>
+    <p class="muted">O limite é de 11 titulares + ${BENCH_MAX} reservas. Para trazer <b>${esc(p.shirt)}</b>, escolha quem sai do seu elenco: ele vai para ${esc(destName)}.${''} Se sair um titular, ${esc(p.shirt)} entra no lugar dele.</p>
+    <div class="place-list">${[...bench].sort((a, b) => PLAYERS[a].ovr - PLAYERS[b].ovr).map(x => row(x, false)).join('')}${lineup.filter(Boolean).map(x => row(x, true)).join('')}</div>
+    <div class="modal-btns"><button class="btn ghost" data-act="close">Voltar</button></div></div></div>`;
+}
+function stealAsk(id) {
+  if (!S.pendingSteal) return;
+  if (owned().filter(Boolean).length >= 11 + BENCH_MAX) {
+    modal(releasePickerHTML(PLAYERS[id], S.lineup, S.bench, 'steal-release', `data-id="${id}"`, 'o ' + teamName(S.pendingSteal.club)), 'wide');
+    return;
+  }
+  stealConfirm(id);
+}
+function stealConfirm(id, out = null) {
   if (!S.pendingSteal) return;
   const p = PLAYERS[id];
   const { club, idx } = S.pendingSteal;
-  S.bench.push(id);
+  let tookSlot = -1;
+  if (out) { // quem sai vai para o clube de onde o craque foi roubado
+    tookSlot = S.lineup.indexOf(out);
+    S.bench = S.bench.filter(x => x !== out);
+    S.moved[out] = club;
+    S.acquired = S.acquired.filter(a => a.id !== out);
+    (S.released = S.released || []).push({ id: out, club, round: S.results[idx].round, for: id });
+    S.results[idx].released = out;
+  }
+  if (tookSlot >= 0) S.lineup[tookSlot] = id; else S.bench.push(id);
   S.moved[id] = 'ME';
   S.acquired.push({ id, club, round: S.results[idx].round, ovr: p.ovr });
   S.results[idx].stolen = id;
@@ -1165,12 +1192,13 @@ function stealConfirm(id) {
     <div class="kicker gold-t">Craque roubado!</div>
     <div class="reveal-card">${card(p, { cls: 'lg', full: true })}</div>
     <h3>${esc(p.name)} agora é do ${esc(S.teamName)}!</h3>
-    <p class="muted">Escale-o agora no lugar de um titular ou deixe no banco.</p>
-    <div class="place-list">${opts.map(o => {
+    ${out ? `<p class="muted">${esc(PLAYERS[out].shirt)} foi para o ${esc(teamName(club))}.${tookSlot >= 0 ? ` ${esc(p.shirt)} entrou no lugar dele no time titular.` : ''}</p>` : ''}
+    ${tookSlot >= 0 ? '' : `<p class="muted">Escale-o agora no lugar de um titular ou deixe no banco.</p>`}
+    <div class="place-list">${tookSlot >= 0 ? '' : opts.map(o => {
       const q = PLAYERS[o.out];
       return `<button class="place" data-act="steal-place" data-id="${id}" data-i="${o.i}"><span class="pos-badge pos-${o.s.role}">${o.s.label}</span><span>sai <b>${esc(q.name)}</b> <small>(${effOvr(q, o.s.role)} → ${effOvr(p, o.s.role)})</small></span><span class="${o.gain > 0.05 ? 'up' : o.gain < -0.05 ? 'down' : 'muted'}">${o.gain >= 0 ? '+' : ''}${o.gain.toFixed(1)}</span></button>`;
     }).join('')}</div>
-    <div class="modal-btns"><button class="btn ghost" data-act="steal-bench">Deixar no banco</button></div>
+    <div class="modal-btns"><button class="btn ${tookSlot >= 0 ? 'primary' : 'ghost'}" data-act="${tookSlot >= 0 ? 'steal-done' : 'steal-bench'}">${tookSlot >= 0 ? 'Bora!' : 'Deixar no banco'}</button></div>
   </div>`, 'wide reveal-modal');
 }
 function afterSteal() {
@@ -1342,6 +1370,7 @@ SCREENS.final = () => {
     ${finalAwards()}
     <div class="leaders-grid">${leadersTable('g', 'Artilharia do Brasileirão', '⚽', 15)}${leadersTable('a', 'Líderes de assistência', '🎯', 15)}</div>
     <section class="panel"><h3 class="panel-title">Seu elenco final · ${S.formation}</h3>${fieldHTML(S.lineup, S.formation)}</section>
+    ${honorsPanel()}
     ${nextSeasonPanel()}
     ${pastSeasonsPanel()}
     <div class="btn-row center"><button class="btn ghost big" data-act="nav" data-to="history">Ver histórico</button><button class="btn ghost big" data-act="new">Novo torneio</button><button class="btn primary big" data-act="next-season-ask">▶ Próxima temporada (${curSeason() + 1})</button></div>
@@ -1417,7 +1446,8 @@ const ACTIONS = {
   // steal
   'steal-pos': d => { UI.stealPos = d.v; render(); },
   'steal-pick': d => stealPick(d.id),
-  'steal-confirm': d => stealConfirm(d.id),
+  'steal-confirm': d => stealAsk(d.id),
+  'steal-release': d => { closeModal(); stealConfirm(d.id, d.out); },
   'steal-place': d => {
     const i = +d.i, id = d.id;
     const out = S.lineup[i];
@@ -1426,6 +1456,7 @@ const ACTIONS = {
     save(); toast(`${PLAYERS[id].name} entrou no lugar de ${PLAYERS[out].name}!`); afterSteal();
   },
   'steal-bench': () => { toast('Jogador enviado para o banco.'); afterSteal(); },
+  'steal-done': () => afterSteal(),
   'steal-skip-ask': () => confirmModal('Abrir mão do roubo?', 'Você não poderá voltar a escolher um jogador deste adversário.', 'steal-skip'),
   'steal-skip': () => { S.pendingSteal = null; if (S.round >= totalRounds()) finishTournament(); save(); afterSteal(); },
   bye: () => playBye(),

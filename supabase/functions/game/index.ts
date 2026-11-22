@@ -5,7 +5,7 @@
 // Todos os jogadores leem o mesmo resultado via Realtime.
 // =========================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { PLAYERS, CLUBS, FORMATIONS, STYLES, MENTALITIES, teamProfile, simulateMatch, effOvr, gamePrice } from '../_shared/core.js';
+import { PLAYERS, CLUBS, FORMATIONS, STYLES, MENTALITIES, teamProfile, simulateMatch, effOvr, gamePrice, BENCH_MAX } from '../_shared/core.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -330,12 +330,18 @@ Object.assign(ACTIONS, {
     ]) as any[];
     const loserOwned = [...ls.lineup, ...ls.bench];
     if (!loserOwned.includes(pid)) fail('Esse jogador não está no elenco do adversário.');
+    // elenco cheio (11 + BENCH_MAX reservas): o vencedor escolhe quem sai; ele vai para o perdedor
+    let rel: string | null = b.release_id ? String(b.release_id) : null;
+    if (ws.bench.length >= BENCH_MAX) {
+      if (!rel || ![...ws.lineup, ...ws.bench].includes(rel)) fail(`Seu elenco está cheio (${BENCH_MAX} reservas): escolha quem sai para abrir vaga.`);
+    } else rel = null;
     // marca o roubo como feito primeiro (só uma escolha vale)
     const { data: claimed } = await admin.from('matches').update({ steal_status: 'done' }).eq('id', match.id).eq('steal_status', 'pending').select('id');
     if (!claimed || !claimed.length) fail('O roubo desta partida já foi feito.');
 
     // tira do perdedor: se era titular, entra o melhor reserva; sem reservas, chega um reforço da base
     let lLineup = [...ls.lineup], lBench = ls.bench.filter((x: string) => x !== pid);
+    if (rel) lBench.push(rel);
     const slot = lLineup.indexOf(pid);
     let youth: string | null = null;
     if (slot >= 0) {
@@ -352,10 +358,13 @@ Object.assign(ACTIONS, {
       }
     }
     await q(admin.from('squads').update({ lineup: lLineup, bench: lBench, updated_at: new Date().toISOString() }).eq('room_id', room.id).eq('user_id', loser));
-    await q(admin.from('squads').update({ bench: [...ws.bench, pid], updated_at: new Date().toISOString() }).eq('room_id', room.id).eq('user_id', uid));
+    let wLineup = [...ws.lineup], wBench = [...ws.bench];
+    if (rel && wLineup.includes(rel)) wLineup[wLineup.indexOf(rel)] = pid; // o roubado entra no lugar do titular que saiu
+    else { wBench = wBench.filter((x: string) => x !== rel); wBench.push(pid); }
+    await q(admin.from('squads').update({ lineup: wLineup, bench: wBench, updated_at: new Date().toISOString() }).eq('room_id', room.id).eq('user_id', uid));
     await q(admin.from('transfers').insert({ room_id: room.id, match_id: match.id, player_id: pid, from_user: loser, to_user: uid }));
     await nextRoundIfDone(room);
-    return { player_id: pid, youth };
+    return { player_id: pid, youth, released: rel };
   },
 });
 
