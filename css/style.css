@@ -774,3 +774,5 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .cg-head small { color: var(--muted); font-size: 12px; }
 .cg-head:hover { background: var(--panel2); }
 .cg-head.on { background: rgba(0, 184, 74, .14); box-shadow: inset 0 0 0 1px var(--green); }
+/* Partida ao vivo: o botão de pular fica parado entre o placar e os lances */
+.match .skip-row { margin: 10px 0; }

@@ -1064,8 +1064,8 @@ SCREENS.match = () => {
       <div class="sb-progress"><i id="mbar"></i></div>
     </div>
     <div id="flash" class="goal-flash"></div>
+    <div class="btn-row center skip-row"><button class="btn ghost" data-act="skip">Pular para o resultado ⏭</button></div>
     <div class="panel feed-panel"><ul id="feed" class="feed"></ul></div>
-    <div class="btn-row center"><button class="btn ghost" data-act="skip">Pular para o resultado ⏭</button></div>
   </div>`;
 };
 
