@@ -1200,20 +1200,30 @@ function evolutionChart() {
 /* =========================================================================
    BANCO DE JOGADORES (acessível sem começar um jogo)
    ========================================================================= */
+/* Grupos da tela Jogadores: Brasileirão, Libertadores, Sul-Americana e Mundial (só estrangeiros nas copas) */
+function dbClubGroups() {
+  const withOvr = list => list.map(c => ({ c, ovr: bestLineup(c.players, 0).profile.base })).sort((a, b) => b.ovr - a.ovr);
+  const pick = ids => ids.map(id => CLUBS[id]).filter(Boolean);
+  return [
+    { key: 'BR', icon: '⚽', label: 'Brasileirão Série A', clubs: withOvr(CLUB_LIST) },
+    { key: 'LIB', icon: '🏆', label: 'Libertadores', note: 'estrangeiros', clubs: withOvr(pick(LIB_TIER)) },
+    { key: 'SULA', icon: '🌎', label: 'Sul-Americana', note: 'estrangeiros', clubs: withOvr(pick(SULA_TIER)) },
+    { key: 'MUN', icon: '🌍', label: 'Mundial de Clubes', note: 'México, Ásia, África e Europa', clubs: withOvr(pick([MUN_CONCACAF, ...MUN_CHALLENGERS, ...MUN_EUROPE])) },
+  ];
+}
+function dbGroupIds(key) { const g = dbClubGroups().find(x => x.key === key); return new Set(g ? g.clubs.map(x => x.c.id) : []); }
 const DB = { q: '', club: 'ALL', pos: 'ALL', sort: 'ovr', limit: 120 };
 SCREENS.players = () => {
-  const clubOvr = CLUB_LIST.map(c => ({ c, ovr: bestLineup(c.players, 0).profile.base })).sort((a, b) => b.ovr - a.ovr);
-  const foreignOvr = FOREIGN_LIST.map(c => ({ c, ovr: bestLineup(c.players, 0).profile.base })).sort((a, b) => b.ovr - a.ovr);
   post = renderDbList;
   return `<div class="page-head">
       ${S ? '' : '<button class="btn ghost sm" data-act="nav" data-to="menu">← Menu</button>'}
-      <div><h2>Jogadores ${SEASON}</h2><p class="muted">${Object.keys(PLAYERS).length} atletas dos 20 clubes do Brasileirão e dos ${FOREIGN_LIST.length} sul-americanos das copas, com overall, posição e valor de mercado. Toque num card para ver detalhes.</p></div>
+      <div><h2>Jogadores ${SEASON}</h2><p class="muted">${Object.keys(PLAYERS).length} atletas do Brasileirão, das copas sul-americanas e do Mundial, com overall, posição e valor de mercado. Toque num card para ver detalhes.</p></div>
     </div>
-    <div class="club-strip">
-      <button class="club-chip ${DB.club === 'ALL' ? 'on' : ''}" data-act="db-club" data-v="ALL"><span class="cc-all">★</span><span><b>Todos</b><small>${CLUB_LIST.length} clubes</small></span></button>
-      ${clubOvr.map(({ c, ovr }) => `<button class="club-chip ${DB.club === c.id ? 'on' : ''}" data-act="db-club" data-v="${c.id}" title="Overall médio dos 11 titulares">${crest(c, 24)}<span><b>${esc(c.name)}</b><small>OVR ${Math.round(ovr)}</small></span></button>`).join('')}
-      ${foreignOvr.map(({ c, ovr }) => `<button class="club-chip foreign ${DB.club === c.id ? 'on' : ''}" data-act="db-club" data-v="${c.id}" title="${esc(countryName(c.country))} · só nas copas">${crest(c, 24)}<span><b>${esc(c.name)}</b><small>${(COUNTRY[c.country] || [])[1] || ''} OVR ${Math.round(ovr)}</small></span></button>`).join('')}
-    </div>
+    <button class="club-chip all-chip ${DB.club === 'ALL' ? 'on' : ''}" data-act="db-club" data-v="ALL"><span class="cc-all">★</span><span><b>Todos os jogadores</b><small>${CLUB_LIST.length + FOREIGN_LIST.length} clubes</small></span></button>
+    ${dbClubGroups().map(g => `<div class="club-group">
+      <button class="cg-head ${DB.club === 'G:' + g.key ? 'on' : ''}" data-act="db-club" data-v="G:${g.key}" title="Ver todos os jogadores deste grupo">${g.icon} <b>${g.label}</b> <small>${g.clubs.length} clubes${g.note ? ' · ' + g.note : ''}</small></button>
+      <div class="club-strip">${g.clubs.map(({ c, ovr }) => `<button class="club-chip ${c.foreign ? 'foreign' : ''} ${DB.club === c.id ? 'on' : ''}" data-act="db-club" data-v="${c.id}" title="${c.foreign ? esc(countryName(c.country)) + ' · ' : ''}Overall médio dos 11 titulares">${crest(c, 24)}<span><b>${esc(c.name)}</b><small>${c.foreign ? ((COUNTRY[c.country] || [])[1] || '') + ' ' : ''}OVR ${Math.round(ovr)}</small></span></button>`).join('')}</div>
+    </div>`).join('')}
     <section class="panel db-panel">
       <div class="db-filters">
         <input type="search" placeholder="Buscar jogador ou clube..." value="${esc(DB.q)}" data-input="db-q" aria-label="Buscar jogador">
@@ -1230,7 +1240,8 @@ SCREENS.players = () => {
 };
 function dbFiltered() {
   const q = slug(DB.q || '');
-  const list = Object.values(PLAYERS).filter(p => (DB.club === 'ALL' || p.club === DB.club) && (DB.pos === 'ALL' || p.pos === DB.pos) && (!q || slug(p.name).includes(q) || slug(p.shirt).includes(q) || slug(CLUBS[p.club].name).includes(q)));
+  const grp = DB.club.startsWith('G:') ? dbGroupIds(DB.club.slice(2)) : null;
+  const list = Object.values(PLAYERS).filter(p => (DB.club === 'ALL' || (grp ? grp.has(p.club) : p.club === DB.club)) && (DB.pos === 'ALL' || p.pos === DB.pos) && (!q || slug(p.name).includes(q) || slug(p.shirt).includes(q) || slug(CLUBS[p.club].name).includes(q)));
   const sorters = { ovr: (a, b) => b.ovr - a.ovr || b.value - a.value, value: (a, b) => b.mv - a.mv || b.ovr - a.ovr, cheap: (a, b) => a.value - b.value || b.ovr - a.ovr, name: (a, b) => a.name.localeCompare(b.name) };
   return list.sort(sorters[DB.sort]);
 }
