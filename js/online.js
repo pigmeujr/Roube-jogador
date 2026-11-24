@@ -308,6 +308,11 @@ function onTurnDraftHTML() {
   const myForm = onFormOf(ON.user.id), mySeq = draftSeq(myForm);
   const benchLeft = DRAFT_BENCH - Math.max(0, turn.round + 1 - mySeq.length);
   const reserveAfter = id => onDraftMinCost([...mySeq.slice(turn.round + 1).map(s => FORMATIONS[myForm][s].role), ...Array(Math.max(0, benchLeft)).fill('ANY')], [...taken, id]);
+  // teto da próxima escolha: saldo menos o mínimo para completar as vagas e os reservas que faltarem depois dela
+  const ceilRound = myTurn ? turn.round : myNextRound;
+  const ceilLeft = ceilRound < 0 ? null : [...mySeq.slice(ceilRound + 1).map(s => FORMATIONS[myForm][s].role), ...Array(Math.max(0, DRAFT_BENCH - Math.max(0, ceilRound + 1 - mySeq.length))).fill('ANY')];
+  const ceil = ceilLeft ? room.budget - spent - onDraftMinCost(ceilLeft, [...taken]) : null;
+  const ceilRole = ceilRound < 0 ? '' : ceilRound < mySeq.length ? POS_NAME[FORMATIONS[myForm][mySeq[ceilRound]].role].toLowerCase() : 'reserva';
   const q = slug(ON.draftQ || '');
   const avail = Object.values(PLAYERS).filter(p => !p.foreign && (onClubF() || (turn.role ? p.pos === turn.role : (!ON.draftPos || ON.draftPos === 'ALL' || p.pos === ON.draftPos))) && (!onClubF() || p.club === ON.draftClub) && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
   const why = p => {
@@ -335,7 +340,7 @@ function onTurnDraftHTML() {
         <div class="finance"><div class="fin-grid">
           <div><small>Orçamento</small><b>${fmtMoney(room.budget)}</b></div>
           <div><small>Gasto</small><b class="spent">${fmtMoney(spent)}</b></div>
-          <div><small>Saldo</small><b class="bal">${fmtMoney(room.budget - spent)}</b></div></div></div>
+          <div><small>Saldo</small><b class="bal">${fmtMoney(room.budget - spent)}</b></div></div>${ceil != null ? `<div class="fin-ceil ${ceil < 0 ? 'warn' : ''}">💡 ${myTurn ? 'Nesta escolha' : 'Na sua próxima escolha'} (${ceilRole}) você pode gastar até <b>${fmtMoney(Math.max(0, ceil))}</b> e ainda completar os titulares e os ${DRAFT_BENCH} reservas.</div>` : ''}</div>
         ${fieldHTML(myLineup, myForm)}
         <h4 class="pd-h">Reservas do draft (${myBench.length}/${DRAFT_BENCH})</h4>${myBench.length ? `<div class="bench">${myBench.map(id => card(PLAYERS[id], { cls: 'sm' })).join('')}</div>` : '<p class="empty">As 3 últimas rodadas são de reservas, de qualquer posição.</p>'}
       </section>
