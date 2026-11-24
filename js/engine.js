@@ -39,7 +39,9 @@ const FOREIGN_LIST = []; // clubes sul-americanos: só jogam as copas (não entr
       // mv = valor de mercado real (Transfermarkt, só informativo)
       // value = preço no jogo: depende SOMENTE do overall (maior overall = sempre mais caro)
       const realMv = +mv > 0 ? +mv : 0;
-      PLAYERS[id] = { id, name, shirt: (SHIRT_NAMES && SHIRT_NAMES[name]) || name, pos, ovr: o, club: c.id, photo, value: gamePrice(o), mv: realMv };
+      // nacionalidade (Transfermarkt); sem o dado, assume o país do clube
+      const nat = (typeof PLAYER_NATIONS !== 'undefined' && PLAYER_NATIONS[id]) || c.country || 'BRA';
+      PLAYERS[id] = { id, name, shirt: (SHIRT_NAMES && SHIRT_NAMES[name]) || name, pos, ovr: o, club: c.id, photo, value: gamePrice(o), mv: realMv, nat };
       if (isForeign) PLAYERS[id].foreign = true;
       club.players.push(id);
     }
@@ -134,26 +136,53 @@ const ROLE_W = {
   ATA: { att: 1, mid: .15 },
 };
 
-/* Força de um time: média de overall efetivo + química (força coletiva) */
+/* ---------- Química (mesma lógica do Ultimate Team) ----------
+   Cada titular tem de 0 a 3 pontos de química; o time vai de 0 a 33.
+   Só ganha química (e só conta para os outros) quem joga na posição dele: fora de posição = 0.
+   Os pontos vêm de quantos titulares em posição dividem com ele:
+     clube:        2 → +1 · 5 → +2 · 7 → +3
+     liga:         3 → +1 · 5 → +2 · 8 → +3
+     nacionalidade 2 → +1 · 5 → +2 · 8 → +3
+   A soma é limitada a 3. Como o modo individual é todo do Brasileirão, a liga brasileira não dá pontos
+   (senão todo mundo teria 3 só por jogar na posição); as ligas estrangeiras do online dão. */
+const CHEM_CLUB = [2, 5, 7], CHEM_LEAGUE = [3, 5, 8], CHEM_NATION = [2, 5, 8];
+const CHEM_BONUS = 2 / 3; // cada ponto de química soma isto ao overall do jogador (3 pontos = +2)
+function chemSteps(n, steps) { return n >= steps[2] ? 3 : n >= steps[1] ? 2 : n >= steps[0] ? 1 : 0; }
+function playerLeague(p) { return CLUBS[p.club] && CLUBS[p.club].country || 'BRA'; }
+function chemistry(ids, formation) {
+  const f = FORMATIONS[formation];
+  const on = ids.map((id, i) => { const p = PLAYERS[id]; return p && f[i] && p.pos === f[i].role ? p : null; });
+  const cnt = { c: {}, l: {}, n: {} };
+  for (const p of on) if (p) {
+    cnt.c[p.club] = (cnt.c[p.club] || 0) + 1;
+    const lg = playerLeague(p); cnt.l[lg] = (cnt.l[lg] || 0) + 1;
+    cnt.n[p.nat] = (cnt.n[p.nat] || 0) + 1;
+  }
+  const by = on.map(p => {
+    if (!p) return 0;
+    const lg = playerLeague(p);
+    return Math.min(3, chemSteps(cnt.c[p.club], CHEM_CLUB) + (lg === 'BRA' ? 0 : chemSteps(cnt.l[lg], CHEM_LEAGUE)) + chemSteps(cnt.n[p.nat], CHEM_NATION));
+  });
+  return { by, total: by.reduce((a, b) => a + b, 0) };
+}
+
+/* Força de um time: média de overall efetivo, com o bônus da química de cada jogador */
 function teamProfile(ids, formation, boost = 0) {
   const f = FORMATIONS[formation];
   const acc = { att: [0, 0], mid: [0, 0], def: [0, 0], gk: [0, 0] };
-  let sum = 0;
-  const clubCount = {};
-  ids.forEach(id => { const p = PLAYERS[id]; if (p) clubCount[p.club] = (clubCount[p.club] || 0) + 1; });
-  let links = 0;
+  const ch = chemistry(ids, formation);
+  let sum = 0, bsum = 0;
   ids.forEach((id, i) => {
     const p = PLAYERS[id]; if (!p) return;
     const role = f[i].role;
-    const e = effOvr(p, role);
-    sum += e;
+    const b = ch.by[i] * CHEM_BONUS;
+    const e = effOvr(p, role) + b;
+    sum += e - b; bsum += b;
     for (const k in ROLE_W[role]) { acc[k][0] += e * ROLE_W[role][k]; acc[k][1] += ROLE_W[role][k]; }
-    links += Math.min(3, clubCount[p.club] - 1);
   });
-  const chem = Math.round(links / 33 * 100);
-  const bonus = chem / 100 * 2 + boost;
-  const g = k => (acc[k][1] ? acc[k][0] / acc[k][1] : 35) + bonus;
-  return { base: sum / 11, ovr: sum / 11 + bonus, att: g('att'), mid: g('mid'), def: g('def'), gk: g('gk'), chem };
+  const chem = Math.round(ch.total / 33 * 100);
+  const g = k => (acc[k][1] ? acc[k][0] / acc[k][1] : 35) + boost;
+  return { base: sum / 11, ovr: (sum + bsum) / 11 + boost, att: g('att'), mid: g('mid'), def: g('def'), gk: g('gk'), chem, chemPts: ch.total, chemBy: ch.by };
 }
 
 /* Distribui jogadores nas vagas: primeiro posições exatas, depois a melhor adaptação */

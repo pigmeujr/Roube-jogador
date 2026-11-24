@@ -196,15 +196,35 @@ function logo(size = 48) {
 }
 
 /* ---------------- Componentes ---------------- */
+function natInfo(code) { return (typeof NATIONS !== 'undefined' && NATIONS[code]) || { n: code, f: '' }; }
+function natFlag(p) { const n = natInfo(p.nat); return n.f ? `<span class="pc-flag" title="${esc(n.n)}">${n.f}</span>` : ''; }
+/* Resumo da química: de onde vêm os pontos e quem está sem */
+function chemHintHTML(ids, formation) {
+  const f = FORMATIONS[formation], ch = chemistry(ids, formation);
+  const on = ids.map((id, i) => { const p = PLAYERS[id]; return p && p.pos === f[i].role ? p : null; }).filter(Boolean);
+  const group = (key, steps, name) => {
+    const c = {}; on.forEach(p => { const k = key(p); if (k != null) c[k] = (c[k] || 0) + 1; });
+    return Object.entries(c).filter(([, n]) => n >= steps[0]).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${name(k)} ×${n} <b>+${chemSteps(n, steps)}</b>`);
+  };
+  const parts = [
+    ...group(p => p.club, CHEM_CLUB, k => esc(CLUBS[k].name)),
+    ...group(p => p.nat, CHEM_NATION, k => { const n = natInfo(k); return (n.f ? `<span class="flag">${n.f}</span> ` : '') + esc(n.n); }),
+    ...group(p => playerLeague(p) === 'BRA' ? null : playerLeague(p), CHEM_LEAGUE, k => 'Liga ' + esc(natInfo(k).n)),
+  ];
+  const outN = ids.filter((id, i) => PLAYERS[id] && PLAYERS[id].pos !== f[i].role).length;
+  const zero = ch.by.filter((c, i) => ids[i] && c === 0).length;
+  return `<p class="hint chem-hint">${parts.length ? 'Ligações: ' + parts.join(' · ') : 'Nenhuma ligação ainda: junte jogadores do mesmo clube ou país.'}${outN ? `<br>⚠️ ${outN} fora de posição (química 0).` : ''}${zero - outN > 0 ? `<br>${zero - outN} sem ligação nenhuma.` : ''}</p>`;
+}
 function card(p, o = {}) {
   const role = o.role;
   const e = role ? effOvr(p, role) : p.ovr;
   const out = role && role !== p.pos;
   return `<div class="pcard ${tier(p.ovr)} ${o.cls || ''}" ${o.attrs || ''}>
     <div class="pc-top"><div class="pc-ovr">${e}</div><div class="pc-pos ${out ? 'out' : ''}">${o.label || p.pos}</div></div>
-    <div class="pc-crest">${crest(CLUBS[p.club], 18)}</div>
+    <div class="pc-crest">${crest(CLUBS[p.club], 18)}${natFlag(p)}</div>
     <div class="pc-img">${photo(p)}</div>
     <div class="pc-name">${esc(p.shirt)}</div>
+    ${o.chem != null ? `<div class="pc-chem c${o.chem}" title="Química ${o.chem}/3${out ? ' (fora de posição)' : ''}">${[0, 1, 2].map(k => `<i class="${k < o.chem ? 'on' : ''}"></i>`).join('')}</div>` : ''}
     <div class="pc-meta">${o.full ? `${POS_NAME[p.pos]} · ` : ''}${esc(CLUBS[p.club].name)}</div>
     <div class="pc-val" title="Preço no jogo${p.mv && p.mv !== p.value ? ' (valor Transfermarkt: ' + fmtMoney(p.mv) + ')' : ''}">${fmtShort(p.value)}</div>
     ${out ? `<div class="pc-warn" title="Fora de posição (${p.pos})">${p.pos}</div>` : ''}
@@ -212,6 +232,7 @@ function card(p, o = {}) {
 }
 function fieldHTML(ids, formation, o = {}) {
   const f = FORMATIONS[formation];
+  const ch = chemistry(ids, formation).by;
   return `<div class="field ${o.small ? 'small' : ''}">
     <div class="pitch"><i class="l-mid"></i><i class="l-circle"></i><i class="l-box t"></i><i class="l-box b"></i><i class="l-sbox t"></i><i class="l-sbox b"></i></div>
     ${f.map((s, i) => {
@@ -219,16 +240,16 @@ function fieldHTML(ids, formation, o = {}) {
       const sel = o.sel === i;
       const act = o.act ? `data-act="${o.act}" data-i="${i}"` : '';
       return `<div class="slot ${sel ? 'sel' : ''} ${o.act ? 'clickable' : ''}" style="left:${s.x}%;top:${s.y}%" ${act}>
-        ${p ? card(p, { role: s.role, label: s.label, cls: 'mini' }) : `<div class="slot-empty"><span>+</span><small>${s.label}</small></div>`}
+        ${p ? card(p, { role: s.role, label: s.label, cls: 'mini', chem: ch[i] }) : `<div class="slot-empty"><span>+</span><small>${s.label}</small></div>`}
       </div>`;
     }).join('')}
   </div>`;
 }
 function statBars(pa, pb, labels = ['Você', 'Rival']) {
-  const rows = [['Overall', 'ovr'], ['Ataque', 'att'], ['Meio', 'mid'], ['Defesa', 'def'], ['Goleiro', 'gk'], ['Química', 'chem']];
+  const rows = [['Overall', 'ovr'], ['Ataque', 'att'], ['Meio', 'mid'], ['Defesa', 'def'], ['Goleiro', 'gk'], ['Química', 'chemPts']];
   return `<div class="cmp">${rows.map(([lab, k]) => {
     const a = pa[k], b = pb[k];
-    const lo = k === 'chem' ? 0 : 55, hi = k === 'chem' ? 100 : 95;
+    const lo = k === 'chemPts' ? 0 : 55, hi = k === 'chemPts' ? 33 : 95;
     const wa = clamp((a - lo) / (hi - lo), 0.03, 1) * 100, wb = clamp((b - lo) / (hi - lo), 0.03, 1) * 100;
     return `<div class="cmp-row"><b class="${a >= b ? 'up' : ''}">${Math.round(a)}</b>
       <div class="cmp-bar left"><i style="width:${wa}%"></i></div><span>${lab}</span>
@@ -330,7 +351,7 @@ function showHowto() {
       <li><b>Objetivo:</b> terminar em 1º lugar. Os 4 últimos são rebaixados!</li>
       <li><b>Temporadas e copas:</b> ao fim do Brasileirão, continue na temporada seguinte com o mesmo elenco. Todo ano tem a 🏅 Copa do Brasil (mata-mata com ida e volta). Do 1º ao 6º lugar você vai à 🏆 Libertadores; os 6 seguintes, à 🌎 Sul-Americana. Os campeões da Copa do Brasil, da Libertadores e da Sul-Americana também ganham vaga na Libertadores, e se já estavam no G-6 a vaga desce para o próximo da tabela. Quem ganha a Libertadores joga o 🌍 Mundial de Clubes contra o campeão da CONCACAF, um campeão da Ásia/África e um gigante europeu. O roubo vale em todas as copas.</li>
       <li><b>Gerencie:</b> troque titulares e reservas, mude a formação e acompanhe a evolução do overall.</li>
-      <li><b>Química:</b> jogadores do mesmo clube jogando juntos dão bônus coletivo. Fora de posição o jogador perde pouco em funções parecidas (meia na ponta, volante na zaga) e muito em funções sem relação — e o craque não leva o talento junto: um atacante excelente vira um zagueiro fraco.</li>
+      <li><b>Química (igual ao Ultimate Team):</b> cada titular tem de 0 a 3 pontos, e o time vai até 33. Os pontos vêm de quantos titulares dividem com ele o clube (2 → +1, 5 → +2, 7 → +3), a nacionalidade (2 → +1, 5 → +2, 8 → +3) e, no online, uma liga estrangeira (3 → +1, 5 → +2, 8 → +3). Só ganha química, e só conta para os outros, quem joga na posição dele. Cada ponto soma +0,67 ao overall do jogador (3 pontos = +2). Fora de posição o jogador perde pouco em funções parecidas (meia na ponta, volante na zaga) e muito em funções sem relação — e o craque não leva o talento junto: um atacante excelente vira um zagueiro fraco.</li>
     </ol>
     <div class="modal-btns"><button class="btn primary" data-act="close">Bora!</button></div>`);
 }
@@ -445,7 +466,7 @@ SCREENS.draft = () => {
         <div class="team-name-row">${crest(myClub(), 38)}<div class="tn-info"><small>Seu clube</small><b>${esc(myClub().name)}</b></div><button class="btn ghost sm" data-act="draft-pick-club">Trocar clube</button></div>
         <div class="draft-toolbar">
           <label class="sel-wrap">Formação <select data-change="draft-formation">${Object.keys(FORMATIONS).map(k => `<option ${k === d.formation ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
-          <div class="mini-stats"><span>OVR <b>${filled ? Math.round(filled === 11 ? prof.ovr : d.slots.reduce((s, id, i) => s + (id ? effOvr(PLAYERS[id], f[i].role) : 0), 0) / filled) : '–'}</b></span><span>QUÍM <b>${filled ? prof.chem : '–'}</b></span><span><b>${filled}</b>/11</span></div>
+          <div class="mini-stats"><span>OVR <b>${filled ? Math.round(filled === 11 ? prof.ovr : d.slots.reduce((s, id, i) => s + (id ? effOvr(PLAYERS[id], f[i].role) : 0), 0) / filled) : '–'}</b></span><span title="Química do time (máx. 33)">QUÍM <b>${filled ? prof.chemPts + '/33' : '–'}</b></span><span><b>${filled}</b>/11</span></div>
         </div>
         <div id="budget"></div>
         ${fieldHTML(d.slots, d.formation, { act: 'draft-slot', sel: d.sel })}
@@ -505,10 +526,12 @@ function renderPool() {
   const q = slug(d.q || '');
   let list = Object.values(PLAYERS).filter(p => !p.foreign && (!posF || p.pos === posF) && (d.club === 'ALL' || p.club === d.club) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q)));
   const sorters = { ovr: (a, b) => b.ovr - a.ovr, cost: (a, b) => playerCost(a) - playerCost(b) || b.ovr - a.ovr, name: (a, b) => a.name.localeCompare(b.name) };
+  // só aparece quem cabe no saldo (e quem já está no elenco)
+  list = list.filter(p => { if (d.slots.includes(p.id)) return true; const w = draftCanPick(p, draftTargetSlot(p)); return w !== 'Sem orçamento' && w !== 'Não sobra p/ completar'; });
   list.sort(sorters[d.sort]);
   const el = document.getElementById('pool-list');
   if (!el) return;
-  if (!list.length) { el.innerHTML = '<p class="empty">Nenhum jogador encontrado.</p>'; return; }
+  if (!list.length) { el.innerHTML = '<p class="empty">Nenhum jogador que caiba no seu saldo.</p>'; return; }
   el.innerHTML = lazyRowsHTML('draft', list, p => {
     const slot = draftTargetSlot(p);
     const why = draftCanPick(p, slot);
@@ -766,7 +789,8 @@ SCREENS.team = () => {
         <div class="sector-grid">
           ${[['ATA', prof.att], ['MEI', prof.mid], ['DEF', prof.def], ['GOL', prof.gk]].map(([l, v]) => `<div><small>${l}</small><b>${Math.round(v)}</b></div>`).join('')}
         </div>
-        <div class="chem"><span>Química</span><div class="budget-bar"><i style="width:${prof.chem}%"></i></div><b>${prof.chem}</b></div>
+        <div class="chem"><span>Química</span><div class="budget-bar"><i style="width:${prof.chem}%"></i></div><b>${prof.chemPts}/33</b></div>
+        ${chemHintHTML(S.lineup, S.formation)}
         <p class="hint">Evolução: início ${S.startOvr.toFixed(0)} → agora ${Math.round(prof.ovr)} (${prof.ovr - S.startOvr >= 0 ? '+' : ''}${(prof.ovr - S.startOvr).toFixed(1)})</p>
       </div>
       <div class="panel">

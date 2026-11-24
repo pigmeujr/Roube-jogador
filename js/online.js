@@ -381,7 +381,11 @@ function onTurnDraftHTML() {
   const ceil = ceilLeft ? room.budget - spent - onDraftMinCost(ceilLeft, [...taken]) : null;
   const ceilRole = ceilRound < 0 ? '' : ceilRound < mySeq.length ? POS_NAME[FORMATIONS[myForm][mySeq[ceilRound]].role].toLowerCase() : 'reserva';
   const q = slug(ON.draftQ || '');
-  const avail = Object.values(PLAYERS).filter(p => (onClubF() || (turn.role ? p.pos === turn.role : (!ON.draftPos || ON.draftPos === 'ALL' || p.pos === ON.draftPos))) && (!onClubF() || p.club === ON.draftClub) && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
+  // só aparece quem cabe no saldo (deixando o mínimo para completar titulares e reservas)
+  const afford = p => myTurn ? spent + p.value + reserveAfter(p.id) <= room.budget : (ceil == null || p.value <= ceil);
+  // na sua vez a lista fica na posição da vaga; esperando, dá para olhar todas as posições
+  const lockRole = myTurn ? turn.role : null;
+  const avail = Object.values(PLAYERS).filter(p => (onClubF() || (lockRole ? p.pos === lockRole : (!ON.draftPos || ON.draftPos === 'ALL' || p.pos === ON.draftPos))) && (!onClubF() || p.club === ON.draftClub) && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q)) && afford(p)).sort((a, b) => b.ovr - a.ovr);
   const why = p => {
     if (!myTurn) return 'Aguarde sua vez';
     if (turn.role && p.pos !== turn.role) return 'Vaga atual: ' + turn.role;
@@ -412,13 +416,13 @@ function onTurnDraftHTML() {
         <h4 class="pd-h">Reservas do draft (${myBench.length}/${DRAFT_BENCH})</h4>${myBench.length ? `<div class="bench">${myBench.map(id => card(PLAYERS[id], { cls: 'sm' })).join('')}</div>` : '<p class="empty">As 3 últimas rodadas são de reservas, de qualquer posição.</p>'}
       </section>
       <section class="panel pool">
-        <div class="pool-head"><div class="pool-title">${turn.role ? esc(posName) + 's disponíveis' : 'Jogadores disponíveis'} <span class="muted">(${avail.length})</span></div>${turn.role ? '' : `<div class="chips"><button class="chip ${!ON.draftPos || ON.draftPos === 'ALL' ? 'on' : ''}" data-act="on-draft-pos" data-v="ALL">Todas</button>${POS_LIST.map(p => `<button class="chip ${ON.draftPos === p ? 'on' : ''}" data-act="on-draft-pos" data-v="${p}">${p}</button>`).join('')}</div>`}
+        <div class="pool-head"><div class="pool-title">${lockRole ? esc(posName) + 's disponíveis' : 'Jogadores disponíveis'} <span class="muted">(${avail.length})</span>${myTurn ? '' : ' <small class="muted">· dá uma olhada enquanto espera a sua vez</small>'}</div>${lockRole ? '' : `<div class="chips"><button class="chip ${!ON.draftPos || ON.draftPos === 'ALL' ? 'on' : ''}" data-act="on-draft-pos" data-v="ALL">Todas</button>${POS_LIST.map(p => `<button class="chip ${ON.draftPos === p ? 'on' : ''}" data-act="on-draft-pos" data-v="${p}">${p}</button>`).join('')}</div>`}
           <div class="filters" style="grid-template-columns:1.4fr 1fr"><input type="search" placeholder="Buscar jogador ou clube..." value="${esc(ON.draftQ || '')}" data-input="on-draft-q" aria-label="Buscar">${clubDropdownHTML(ON.draftClub || 'ALL', 'on-draft-club', onClubGroups())}</div></div>
         <div class="pool-list">${lazyRowsHTML('on-draft', avail, p => { const w = why(p); return `<button class="prow ${w ? 'dis' : ''}" data-act="${w ? '' : 'on-pick'}" data-id="${p.id}" title="${esc(w)}">
           <span class="prow-ovr ${tier(p.ovr)}">${p.ovr}</span><span class="prow-av">${photo(p)}</span>
           <span class="prow-name"><b>${esc(p.shirt)}</b><small>${crest(CLUBS[p.club], 13)} ${esc(CLUBS[p.club].name)}</small></span>
           <span class="pos-badge pos-${p.pos}">${p.pos}</span>
-          <span class="prow-cost">${fmtMoney(p.value)}${w && myTurn ? `<small>${w}</small>` : ''}</span></button>`; }, [k, ON.draftPos, ON.draftClub, ON.draftQ].join('|')) || '<p class="empty">Nenhum jogador encontrado.</p>'}</div>
+          <span class="prow-cost">${fmtMoney(p.value)}${w && myTurn ? `<small>${w}</small>` : ''}</span></button>`; }, [k, ON.draftPos, ON.draftClub, ON.draftQ].join('|')) || '<p class="empty">Nenhum jogador que caiba no seu saldo.</p>'}</div>
       </section>
     </div>
     <div class="on-grid">${order.filter(u => u !== ON.user.id).map(u => { const l = onPicksOf(u), lb = onBenchPicksOf(u); const sp = [...l.filter(Boolean), ...lb].reduce((s, id) => s + PLAYERS[id].value, 0);
@@ -636,11 +640,12 @@ function onLineupEditorHTML(me) {
   const t = e.tactic;
   return `<section class="panel on-lineup">
     <div class="draft-toolbar"><h3 class="panel-title">Sua escalação ${locked ? '<span class="res-badge w">CONFIRMADA</span>' : ''}</h3>
-      <div class="mini-stats"><span>OVR <b>${Math.round(prof.ovr)}</b></span><span>QUÍM <b>${prof.chem}</b></span></div></div>
+      <div class="mini-stats"><span>OVR <b>${Math.round(prof.ovr)}</b></span><span title="Química do time (máx. 33)">QUÍM <b>${prof.chemPts}/33</b></span></div></div>
     <div class="team-grid">
       <div>
         ${locked ? '' : `<div class="draft-toolbar"><label class="sel-wrap">Formação <select data-change="ol-formation">${Object.keys(FORMATIONS).map(k => `<option ${k === e.formation ? 'selected' : ''}>${k}</option>`).join('')}</select></label><span class="hint">Toque em dois jogadores para trocá-los</span></div>`}
         ${fieldHTML(e.lineup, e.formation, { act: locked ? null : 'ol-slot', sel: e.sel && e.sel.t === 's' ? e.sel.i : null })}
+        ${chemHintHTML(e.lineup, e.formation)}
       </div>
       <div class="side-col">
         <div><h4 class="pd-h">Reservas (${e.bench.length}/${BENCH_MAX})</h4>

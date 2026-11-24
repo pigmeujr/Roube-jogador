@@ -844,3 +844,17 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .restart-panel .btn { margin-top: 8px; }
 
 .lazy-more { height: 1px; flex: none; }
+
+/* Química por jogador (losangos, como no Ultimate Team) e bandeira da nacionalidade */
+.pc-crest { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pc-flag { font-size: 13px; line-height: 1; }
+.pcard.mini .pc-flag { font-size: 10px; }
+.pc-chem { display: flex; justify-content: center; gap: 3px; margin: 1px 0 2px; }
+.pc-chem i { width: 6px; height: 6px; transform: rotate(45deg); background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.35); }
+.pc-chem i.on { background: #2fd36b; border-color: #b9ffd2; }
+.pc-chem.c0 i { border-color: rgba(255,80,80,.6); }
+.pcard.mini .pc-chem { gap: 2px; margin: 0 0 1px; }
+.pcard.mini .pc-chem i { width: 4.5px; height: 4.5px; }
+.chem-hint { line-height: 1.6; }
+.chem-hint b { color: #2fd36b; }
+.pc-flag, .flag { font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }

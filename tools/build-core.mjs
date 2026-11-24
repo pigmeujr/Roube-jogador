@@ -10,11 +10,13 @@ const data = readFileSync(join(root, 'js', 'data.js'), 'utf8');
 // clubes da Libertadores/Sul-Americana e do Mundial também entram no draft online
 const sula = readFileSync(join(root, 'js', 'data-sula.js'), 'utf8');
 const mundial = readFileSync(join(root, 'js', 'data-mundial.js'), 'utf8');
+const nations = readFileSync(join(root, 'js', 'nations.js'), 'utf8');
 const engine = readFileSync(join(root, 'js', 'engine.js'), 'utf8');
 const out = `// ARQUIVO GERADO por tools/build-core.mjs — não edite à mão.
 ${data}
 ${sula}
 ${mundial}
+${nations}
 ${engine}
 export { SEASON, CLUBS, CLUB_LIST, PLAYERS, POS_LIST, POS_NAME, FORMATIONS, STYLES, MENTALITIES,
   teamProfile, assignLineup, bestLineup, simulateMatch, effOvr, gamePrice, BENCH_MAX, DRAFT_BENCH, draftSeq };
