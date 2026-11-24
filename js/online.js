@@ -142,7 +142,12 @@ function onCrest(p, size) {
 const onName = uid => { const p = ON.players.find(x => x.user_id === uid); return p ? p.nickname : '?'; };
 function onSquadOvr(s) { return s && s.lineup && s.lineup.length === 11 ? teamProfile(s.lineup, s.formation).ovr : 0; }
 function onRecordFor(uid) { return ON.players.find(p => p.user_id === uid) || { wins: 0, draws: 0, losses: 0 }; }
-function onShare() { return `${location.origin}${location.pathname}?sala=${ON.room.code}`; }
+// convite sempre pelo endereço público (links de prévia da Vercel pedem login)
+const PUBLIC_URL = 'https://roube-jogador.vercel.app/';
+function onShare() {
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:';
+  return `${local ? location.origin + location.pathname : PUBLIC_URL}?sala=${ON.room.code}`;
+}
 
 /* =========================================================================
    TELA: MODO ONLINE (entrada, criar/entrar, ranking)
