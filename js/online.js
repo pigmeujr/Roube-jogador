@@ -626,7 +626,7 @@ function onPlayAnim() {
     }
     if (min === 45) add(`<span class="ev-min">45'</span><span class="ev-ic">⏸️</span><span>Intervalo: ${a} × ${b}</span>`, 'info');
     if (min >= total) { clearTimer(); add(`<span class="ev-min">FIM</span><span class="ev-ic">🏁</span><span>Fim de jogo! ${a} × ${b}</span>`, 'info'); setTimeout(onEndAnim, 1300); }
-  }, SPEED[settings.speed].ms);
+  }, SPEED.lenta.ms); // no online a partida passa sempre na velocidade lenta, igual para todos
 }
 function onEndAnim() { clearTimer(); ON.anim = null; if (UI.screen === 'oroom') { render(); window.scrollTo(0, 0); } }
 
