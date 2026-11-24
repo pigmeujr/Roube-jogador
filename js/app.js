@@ -442,7 +442,7 @@ function renderPool() {
       ${fin.free < -EPS ? `<div class="fin-ceil warn">⚠️ Com esta formação o saldo não cobre as vagas restantes. Remova ou troque algum jogador.</div>` : ''}
     </div>`;
   }
-  const posF = d.pos === 'AUTO' ? (d.sel != null ? f[d.sel].role : null) : d.pos === 'ALL' ? null : d.pos;
+  const posF = d.club !== 'ALL' ? null : d.pos === 'AUTO' ? (d.sel != null ? f[d.sel].role : null) : d.pos === 'ALL' ? null : d.pos;
   const q = slug(d.q || '');
   let list = Object.values(PLAYERS).filter(p => !p.foreign && (!posF || p.pos === posF) && (d.club === 'ALL' || p.club === d.club) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q)));
   const sorters = { ovr: (a, b) => b.ovr - a.ovr, cost: (a, b) => playerCost(a) - playerCost(b) || b.ovr - a.ovr, name: (a, b) => a.name.localeCompare(b.name) };

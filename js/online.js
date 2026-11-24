@@ -144,6 +144,7 @@ function onSquadOvr(s) { return s && s.lineup && s.lineup.length === 11 ? teamPr
 function onRecordFor(uid) { return ON.players.find(p => p.user_id === uid) || { wins: 0, draws: 0, losses: 0 }; }
 // convite sempre pelo endereço público (links de prévia da Vercel pedem login)
 const PUBLIC_URL = 'https://roube-jogador.vercel.app/';
+const onClubF = () => ON.draftClub && ON.draftClub !== 'ALL';
 function onShare() {
   const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:';
   return `${local ? location.origin + location.pathname : PUBLIC_URL}?sala=${ON.room.code}`;
@@ -308,9 +309,10 @@ function onTurnDraftHTML() {
   const benchLeft = DRAFT_BENCH - Math.max(0, turn.round + 1 - mySeq.length);
   const reserveAfter = id => onDraftMinCost([...mySeq.slice(turn.round + 1).map(s => FORMATIONS[myForm][s].role), ...Array(Math.max(0, benchLeft)).fill('ANY')], [...taken, id]);
   const q = slug(ON.draftQ || '');
-  const avail = Object.values(PLAYERS).filter(p => !p.foreign && (turn.role ? p.pos === turn.role : (!ON.draftPos || ON.draftPos === 'ALL' || p.pos === ON.draftPos)) && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
+  const avail = Object.values(PLAYERS).filter(p => !p.foreign && (onClubF() || (turn.role ? p.pos === turn.role : (!ON.draftPos || ON.draftPos === 'ALL' || p.pos === ON.draftPos))) && (!onClubF() || p.club === ON.draftClub) && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
   const why = p => {
     if (!myTurn) return 'Aguarde sua vez';
+    if (turn.role && p.pos !== turn.role) return 'Vaga atual: ' + turn.role;
     if (mine.filter(id => PLAYERS[id].club === p.club).length >= CLUB_CAP) return `Máx. ${CLUB_CAP} do clube`;
     if (spent + p.value + reserveAfter(p.id) > room.budget) return 'Não sobra p/ completar';
     return '';
@@ -339,7 +341,7 @@ function onTurnDraftHTML() {
       </section>
       <section class="panel pool">
         <div class="pool-head"><div class="pool-title">${turn.role ? esc(posName) + 's disponíveis' : 'Jogadores disponíveis'} <span class="muted">(${avail.length})</span></div>${turn.role ? '' : `<div class="chips"><button class="chip ${!ON.draftPos || ON.draftPos === 'ALL' ? 'on' : ''}" data-act="on-draft-pos" data-v="ALL">Todas</button>${POS_LIST.map(p => `<button class="chip ${ON.draftPos === p ? 'on' : ''}" data-act="on-draft-pos" data-v="${p}">${p}</button>`).join('')}</div>`}
-          <div class="filters" style="grid-template-columns:1fr"><input type="search" placeholder="Buscar jogador ou clube..." value="${esc(ON.draftQ || '')}" data-input="on-draft-q" aria-label="Buscar"></div></div>
+          <div class="filters" style="grid-template-columns:1.4fr 1fr"><input type="search" placeholder="Buscar jogador ou clube..." value="${esc(ON.draftQ || '')}" data-input="on-draft-q" aria-label="Buscar"><select data-change="on-draft-club" aria-label="Filtrar por clube"><option value="ALL">Todos os clubes</option>${CLUB_LIST.map(c => `<option value="${c.id}" ${ON.draftClub === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div></div>
         <div class="pool-list">${avail.map(p => { const w = why(p); return `<button class="prow ${w ? 'dis' : ''}" data-act="${w ? '' : 'on-pick'}" data-id="${p.id}" title="${esc(w)}">
           <span class="prow-ovr ${tier(p.ovr)}">${p.ovr}</span><span class="prow-av">${photo(p)}</span>
           <span class="prow-name"><b>${esc(p.shirt)}</b><small>${crest(CLUBS[p.club], 13)} ${esc(CLUBS[p.club].name)}</small></span>
@@ -821,6 +823,7 @@ document.addEventListener('input', ev => {
   }
 });
 document.addEventListener('change', ev => {
+  if (ev.target.dataset.change === 'on-draft-club') { ON.draftClub = ev.target.value; onRenderKeepScroll(); }
   if (ev.target.dataset.change === 'ol-formation' && ON.edit) {
     ON.edit.formation = ev.target.value; ON.edit.lineup = assignLineup(ON.edit.lineup, ev.target.value); ON.edit.dirty = true; onRenderKeepScroll();
   }
