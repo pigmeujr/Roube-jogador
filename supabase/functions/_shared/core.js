@@ -848,6 +848,13 @@ const FORMATIONS = {
   '3-4-3': [GK, ...BACK3, F('LE', 'ALE', 11, 50), F('VOL', 'VOL', 36, 54), F('VOL', 'VOL', 64, 54), F('LD', 'ALD', 89, 50), F('PE', 'PE', 16, 22), F('ATA', 'CA', 50, 14), F('PD', 'PD', 84, 22)],
   '5-3-2': [GK, F('LE', 'ALE', 9, 62), F('ZAG', 'ZAG', 29, 76), F('ZAG', 'ZAG', 50, 79), F('ZAG', 'ZAG', 71, 76), F('LD', 'ALD', 91, 62), F('VOL', 'VOL', 50, 56), F('MEI', 'MEI', 27, 43), F('MEI', 'MEI', 73, 43), F('ATA', 'ATA', 35, 16), F('ATA', 'ATA', 65, 16)],
 };
+/* Ordem das posições no draft online por turnos, para qualquer formação:
+   goleiro, zagueiros, laterais, volantes, meias, pontas e atacantes (11 rodadas). */
+const DRAFT_ROLE_ORDER = ["GOL", "ZAG", "LD", "LE", "VOL", "MEI", "PD", "PE", "ATA"];
+function draftSeq(formation) {
+  const f = FORMATIONS[formation] || FORMATIONS["4-3-3"];
+  return f.map((s, i) => i).sort((a, b) => DRAFT_ROLE_ORDER.indexOf(f[a].role) - DRAFT_ROLE_ORDER.indexOf(f[b].role) || a - b);
+}
 
 /* ---------- Adaptação de posição ----------
    Base por grupo (lateral, ponta...) e um ajuste de lado: lateral do lado trocado
@@ -1138,4 +1145,4 @@ function simulateMatch(A, B) {
 }
 
 export { SEASON, CLUBS, CLUB_LIST, PLAYERS, POS_LIST, POS_NAME, FORMATIONS, STYLES, MENTALITIES,
-  teamProfile, assignLineup, bestLineup, simulateMatch, effOvr, gamePrice, BENCH_MAX };
+  teamProfile, assignLineup, bestLineup, simulateMatch, effOvr, gamePrice, BENCH_MAX, draftSeq };

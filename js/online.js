@@ -239,7 +239,7 @@ SCREENS.oroom = () => {
 function onPlayersList() {
   return `<div class="on-players">${ON.players.map(p => `<div class="on-player ${p.left_room ? 'left' : ''}">
     <span class="dot ${onIsOnline(p.user_id) ? 'on' : ''}" title="${onIsOnline(p.user_id) ? 'Online' : 'Offline'}"></span>
-    ${onCrest(p, 30)}<span class="on-pn"><b>${esc(p.nickname)}</b>${p.user_id === ON.room.host ? '<span class="host">👑 Anfitrião</span>' : ''}${p.user_id === ON.user.id ? '<small>você</small>' : ''}</span>
+    ${onCrest(p, 30)}<span class="on-pn"><b>${esc(p.nickname)}</b>${p.user_id === ON.room.host ? '<span class="host">👑 Anfitrião</span>' : ''}${p.user_id === ON.user.id ? '<small>você</small>' : ''}<small class="pf">${onFormOf(p.user_id)}</small></span>
     ${ON.room.status === 'lobby' ? (p.user_id === ON.room.host ? '<span class="res-badge next">HOST</span>' : `<span class="res-badge ${p.ready ? 'w' : 'up'}">${p.ready ? 'PRONTO' : 'AGUARDANDO'}</span>`) : ''}
   </div>`).join('')}
   ${Array.from({ length: Math.max(0, ON.room.max_players - ON.players.length) }, () => '<div class="on-player empty"><span class="dot"></span><span class="muted">Vaga livre — mande o código para um amigo</span></div>').join('')}</div>`;
@@ -258,17 +258,23 @@ function onLobbyHTML() {
       ${onPlayersList()}
       <h4 class="pd-h">Seu escudo ${me && me.club_id ? '· ' + esc(CLUBS[me.club_id].name) : '(se não escolher, sorteamos um)'}</h4>
       <div class="crest-pick">${CLUB_LIST.map(c => { const owner = ON.players.find(p => p.club_id === c.id); const mine = owner && owner.user_id === ON.user.id; return `<button class="cp ${mine ? 'on' : ''}" ${owner && !mine ? 'disabled' : ''} data-act="on-club" data-v="${c.id}" title="${esc(c.name)}${owner && !mine ? ' — escolhido por ' + esc(owner.nickname) : ''}">${crest(c, 28)}</button>`; }).join('')}</div>
+      <h4 class="pd-h">Sua formação · ${onFormOf(ON.user.id)}</h4>
+      <div class="seg form-pick">${Object.keys(FORMATIONS).map(f => `<button class="${onFormOf(ON.user.id) === f ? 'on' : ''}" data-act="on-formation" data-v="${f}">${f}</button>`).join('')}</div>
+      <p class="hint">O draft segue as posições da sua formação (goleiro, zagueiros, laterais, volantes, meias, pontas e atacantes). Cada participante escolhe a sua.</p>
       <div class="btn-row">${isHost ? `<button class="btn primary big block" data-act="on-start" ${canStart ? '' : 'disabled'}>${canStart ? '⚽ Iniciar partida' : others.length ? 'Aguardando todos ficarem prontos' : 'Aguardando um amigo entrar'}</button>`
       : `<button class="btn ${me && me.ready ? 'ghost' : 'primary'} big block" data-act="on-ready" data-v="${me && me.ready ? '0' : '1'}">${me && me.ready ? 'Cancelar pronto' : '✅ Estou pronto'}</button><p class="hint">O anfitrião inicia quando todos estiverem prontos.</p>`}</div>
     </section></div>`;
 }
 /* ---------- draft por turnos (mesma regra do servidor) ---------- */
 const DRAFT_FORMATION = '4-3-3';
-const DRAFT_SEQ = [0, 2, 3, 4, 1, 5, 6, 7, 10, 8, 9]; // GOL, ZAG, ZAG, LD, LE, VOL, MEI, MEI, PD, PE, ATA
+const DRAFT_SEQ = draftSeq(DRAFT_FORMATION); // 11 rodadas (vale para qualquer formação)
+/* formação que cada participante escolheu no lobby */
+function onFormOf(uid) { const p = ON.players.find(x => x.user_id === uid); return p && FORMATIONS[p.formation] ? p.formation : DRAFT_FORMATION; }
 function onDraftTurn(k) {
   const order = ON.room.draft_order || [], n = order.length;
   const round = Math.floor(k / n), i = k % n;
-  return { uid: order[((i - round) % n + n) % n], round, slot: DRAFT_SEQ[round], role: FORMATIONS[DRAFT_FORMATION][DRAFT_SEQ[round]].role };
+  const uid = order[((i - round) % n + n) % n], form = onFormOf(uid), seq = draftSeq(form);
+  return { uid, round, slot: seq[round], form, seq, role: FORMATIONS[form][seq[round]].role };
 }
 function onRoundOrder(round) { const o = ON.room.draft_order || [], n = o.length; return o.map((_, i) => o[((i - round) % n + n) % n]); }
 function onPicksOf(uid) { const lineup = Array(11).fill(null); ON.picks.filter(p => p.user_id === uid).forEach(p => { lineup[p.slot] = p.player_id; }); return lineup; }
@@ -287,7 +293,8 @@ function onTurnDraftHTML() {
   const mine = myLineup.filter(Boolean);
   const spent = mine.reduce((s, id) => s + PLAYERS[id].value, 0);
   const myNextRound = onMyNextRound(k);
-  const reserveAfter = id => onDraftMinCost(DRAFT_SEQ.slice(turn.round + 1).map(s => FORMATIONS[DRAFT_FORMATION][s].role), [...taken, id]);
+  const myForm = onFormOf(ON.user.id), mySeq = draftSeq(myForm);
+  const reserveAfter = id => onDraftMinCost(mySeq.slice(turn.round + 1).map(s => FORMATIONS[myForm][s].role), [...taken, id]);
   const q = slug(ON.draftQ || '');
   const avail = Object.values(PLAYERS).filter(p => !p.foreign && p.pos === turn.role && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
   const why = p => {
@@ -304,18 +311,18 @@ function onTurnDraftHTML() {
           <div class="dt-timer" id="dt-timer" title="Tempo para esta escolha">⏱️ --</div>
           <h2>${myTurn ? '🟢 Sua vez! Escolha um ' + posName.toLowerCase() : '⏳ Vez de ' + esc(onName(turn.uid))}</h2>
           <p class="muted">${myTurn ? '' : `Você escolhe ${myNextRound === turn.round ? 'logo depois nesta posição' : 'na próxima posição'}.`}${last ? ` Última escolha: <b>${esc(onName(last.user_id))}</b> pegou <b>${esc(PLAYERS[last.player_id].name)}</b> (${PLAYERS[last.player_id].ovr})${last.auto ? ' <span class="auto-tag">automática · tempo esgotado</span>' : ''}.` : ''}</p></div>
-        <div class="dt-order"><small>Ordem em ${esc(posName)}</small>${onRoundOrder(turn.round).map(u => { const done = ON.picks.some(p => p.user_id === u && DRAFT_SEQ[Math.floor(p.pick_no / n)] === turn.slot); return `<span class="dt-chip ${u === turn.uid ? 'now' : ''} ${done ? 'done' : ''}">${onCrest(ON.players.find(p => p.user_id === u), 18)} ${esc(onName(u))}${done ? ' ✓' : ''}</span>`; }).join('<i>›</i>')}</div>
+        <div class="dt-order"><small>Ordem nesta rodada</small>${onRoundOrder(turn.round).map(u => { const done = ON.picks.some(p => p.user_id === u && Math.floor(p.pick_no / n) === turn.round); const fu = onFormOf(u); return `<span class="dt-chip ${u === turn.uid ? 'now' : ''} ${done ? 'done' : ''}" title="${fu}">${onCrest(ON.players.find(p => p.user_id === u), 18)} ${esc(onName(u))} <small>${FORMATIONS[fu][draftSeq(fu)[turn.round]].role}</small>${done ? ' ✓' : ''}</span>`; }).join('<i>›</i>')}</div>
       </div>
-      <div class="dt-seq">${DRAFT_SEQ.map((s, r) => `<span class="${r < turn.round ? 'done' : r === turn.round ? 'now' : ''}">${FORMATIONS[DRAFT_FORMATION][s].role}</span>`).join('')}</div>
+      <div class="dt-seq"><small class="muted">Sua formação ${myForm}:</small> ${mySeq.map((s, r) => `<span class="${r < turn.round ? 'done' : r === turn.round ? 'now' : ''}">${FORMATIONS[myForm][s].role}</span>`).join('')}</div>
     </section>
     <div class="draft-grid">
       <section class="panel">
-        <h3 class="panel-title">${onCrest(onMe(), 26)} Seu time <span class="count">${mine.length}/11</span></h3>
+        <h3 class="panel-title">${onCrest(onMe(), 26)} Seu time · ${myForm} <span class="count">${mine.length}/11</span></h3>
         <div class="finance"><div class="fin-grid">
           <div><small>Orçamento</small><b>${fmtMoney(room.budget)}</b></div>
           <div><small>Gasto</small><b class="spent">${fmtMoney(spent)}</b></div>
           <div><small>Saldo</small><b class="bal">${fmtMoney(room.budget - spent)}</b></div></div></div>
-        ${fieldHTML(myLineup, DRAFT_FORMATION)}
+        ${fieldHTML(myLineup, myForm)}
       </section>
       <section class="panel pool">
         <div class="pool-head"><div class="pool-title">${esc(posName)}s disponíveis <span class="muted">(${avail.length})</span></div>
@@ -328,7 +335,7 @@ function onTurnDraftHTML() {
       </section>
     </div>
     <div class="on-grid">${order.filter(u => u !== ON.user.id).map(u => { const l = onPicksOf(u); const sp = l.filter(Boolean).reduce((s, id) => s + PLAYERS[id].value, 0);
-      return `<section class="panel"><h3 class="panel-title">${onCrest(ON.players.find(p => p.user_id === u), 26)} ${esc(onName(u))} <span class="count">${l.filter(Boolean).length}/11 · ${fmtMoney(sp)}</span></h3>${fieldHTML(l, DRAFT_FORMATION, { small: true })}</section>`; }).join('')}</div>`;
+      return `<section class="panel"><h3 class="panel-title">${onCrest(ON.players.find(p => p.user_id === u), 26)} ${esc(onName(u))} <span class="count">${onFormOf(u)} · ${l.filter(Boolean).length}/11 · ${fmtMoney(sp)}</span></h3>${fieldHTML(l, onFormOf(u), { small: true })}</section>`; }).join('')}</div>`;
 }
 function onMyNextRound(k) {
   const order = ON.room.draft_order || [], n = order.length, total = n * DRAFT_SEQ.length;
@@ -697,6 +704,7 @@ Object.assign(ACTIONS, {
   'on-close': () => confirmModal('Encerrar a sala?', 'A sala fecha para todos. O histórico das partidas continua no ranking.', 'on-close-go', 'Encerrar'),
   'on-close-go': async () => { closeModal(); const r = await onAct('close_room', { room_id: ON.roomId }); if (r) { onForgetRoom(); go('online'); } },
   'on-draft': () => onStartDraft(),
+  'on-formation': async d => { const me = onMe(); const prev = me && me.formation; if (me) { me.formation = d.v; onRenderKeepScroll(); } const r = await onAct('set_formation', { room_id: ON.roomId, formation: d.v }); if (!r && me) { me.formation = prev; onRefresh(true); } },
   'on-club': async d => { const me = onMe(); const prev = me && me.club_id; if (me) { me.club_id = d.v; onRenderKeepScroll(); } const r = await onAct('set_club', { room_id: ON.roomId, club_id: d.v }); if (!r && me) { me.club_id = prev; onRefresh(true); } },
   'on-pick': async d => {
     if (ON.busy) return;

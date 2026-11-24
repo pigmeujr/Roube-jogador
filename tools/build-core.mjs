@@ -12,7 +12,7 @@ const out = `// ARQUIVO GERADO por tools/build-core.mjs — não edite à mão.
 ${data}
 ${engine}
 export { SEASON, CLUBS, CLUB_LIST, PLAYERS, POS_LIST, POS_NAME, FORMATIONS, STYLES, MENTALITIES,
-  teamProfile, assignLineup, bestLineup, simulateMatch, effOvr, gamePrice, BENCH_MAX };
+  teamProfile, assignLineup, bestLineup, simulateMatch, effOvr, gamePrice, BENCH_MAX, draftSeq };
 `;
 const target = join(root, 'supabase', 'functions', '_shared', 'core.js');
 mkdirSync(dirname(target), { recursive: true });

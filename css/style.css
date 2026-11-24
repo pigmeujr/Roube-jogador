@@ -792,3 +792,8 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .past-hon b { color: var(--text); }
 .vice-line { margin-top: 6px; color: var(--silver1); }
 .place.rel { cursor: pointer; }
+/* Online: formação no lobby e no draft */
+.form-pick { flex-wrap: wrap; }
+.on-pn small.pf { color: var(--yellow); font-weight: 700; }
+.dt-chip small { color: var(--yellow); font-weight: 700; margin-left: 2px; }
+.dt-seq small { margin-right: 4px; }

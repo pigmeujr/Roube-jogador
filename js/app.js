@@ -238,7 +238,7 @@ function render() {
    ========================================================================= */
 SCREENS.menu = () => {
   const best = store.get(BEST_KEY, null);
-  const stars = Object.values(PLAYERS).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
+  const stars = Object.values(PLAYERS).filter(p => !p.foreign).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
   return `<div class="menu">
     <div class="menu-deco">${stars.map((p, i) => card(p, { cls: 'deco d' + i })).join('')}</div>
     <div class="menu-inner">

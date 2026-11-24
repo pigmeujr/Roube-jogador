@@ -5,7 +5,7 @@
 // Todos os jogadores leem o mesmo resultado via Realtime.
 // =========================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { PLAYERS, CLUBS, FORMATIONS, STYLES, MENTALITIES, teamProfile, simulateMatch, effOvr, gamePrice, BENCH_MAX } from '../_shared/core.js';
+import { PLAYERS, CLUBS, FORMATIONS, STYLES, MENTALITIES, teamProfile, simulateMatch, effOvr, gamePrice, BENCH_MAX, draftSeq } from '../_shared/core.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -178,6 +178,16 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     await touchRoom(room.id);
   },
 
+  // Formação escolhida no lobby: define as posições de cada um no draft por turnos
+  async set_formation(uid, b) {
+    const { room } = await requireMember(b.room_id, uid);
+    if (room.status !== 'lobby') fail('A formação é escolhida antes de iniciar o draft.');
+    const f = String(b.formation || '');
+    if (!FORMATIONS[f]) fail('Formação inválida.');
+    await q(admin.from('room_players').update({ formation: f }).eq('room_id', room.id).eq('user_id', uid));
+    await touchRoom(room.id);
+  },
+
   async leave_room(uid, b) {
     const { room, players } = await requireMember(b.room_id, uid);
     if (room.status === 'lobby') {
@@ -216,7 +226,7 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     const ctx = await draftContext(room);
     if (b.expected_pick !== undefined && +b.expected_pick !== ctx.k) return { skipped: true }; // já avançou
     if (!room.pick_deadline || Date.now() < new Date(room.pick_deadline).getTime() - 1000) fail('Ainda há tempo para esta escolha.');
-    const role = FORMATIONS[DRAFT_FORMATION][ctx.turn.slot].role;
+    const role = ctx.turn.role;
     const cands = Object.values(PLAYERS).filter((p: any) => p.pos === role && !ctx.taken.has(p.id)).sort((a: any, b: any) => b.ovr - a.ovr) as any[];
     // melhor jogador da posição que caiba no orçamento; se nenhum couber, o mais barato
     const choice = cands.find((p) => !pickProblem(room, ctx, p.id)) || cands[cands.length - 1];
@@ -231,21 +241,25 @@ async function draftContext(room: any) {
   const order: string[] = room.draft_order || [];
   const n = order.length, k = room.draft_pick, total = n * DRAFT_SEQ.length;
   if (!n || k >= total) fail('O draft já terminou.');
-  const turn = draftTurn(order, k);
-  const picks = await q(admin.from('draft_picks').select('*').eq('room_id', room.id)) as any[];
-  return { order, n, k, total, turn, picks, taken: new Set(picks.map((x) => x.player_id)) };
+  const [picks, rp] = await Promise.all([
+    q(admin.from('draft_picks').select('*').eq('room_id', room.id)),
+    q(admin.from('room_players').select('user_id, formation').eq('room_id', room.id)),
+  ]) as any[];
+  const forms: Record<string, string> = Object.fromEntries(rp.map((p: any) => [p.user_id, FORMATIONS[p.formation] ? p.formation : DRAFT_FORMATION]));
+  const turn = draftTurn(order, k, forms);
+  return { order, n, k, total, turn, picks, forms, taken: new Set(picks.map((x: any) => x.player_id)) };
 }
 function pickProblem(room: any, ctx: any, pid: string): string | null {
   const p = PLAYERS[pid];
   if (!p) return 'Jogador inexistente.';
-  const role = FORMATIONS[DRAFT_FORMATION][ctx.turn.slot].role;
+  const role = ctx.turn.role;
   if (p.pos !== role) return `Agora é a vez de escolher: ${role}.`;
   if (ctx.taken.has(pid)) return `${p.name} já foi escolhido.`;
   const mine = ctx.picks.filter((x: any) => x.user_id === ctx.turn.uid);
   if (mine.filter((x: any) => PLAYERS[x.player_id].club === p.club).length >= CLUB_CAP) return `Máximo de ${CLUB_CAP} jogadores do mesmo clube.`;
   // orçamento: precisa sobrar o mínimo para completar as posições que faltam
   const spent = mine.reduce((s: number, x: any) => s + gamePrice(PLAYERS[x.player_id].ovr), 0);
-  const remainingRoles = DRAFT_SEQ.slice(ctx.turn.round + 1).map((s) => FORMATIONS[DRAFT_FORMATION][s].role);
+  const remainingRoles = ctx.turn.seq.slice(ctx.turn.round + 1).map((s: number) => FORMATIONS[ctx.turn.form][s].role);
   const reserve = minCost(remainingRoles, new Set([...ctx.taken, pid]));
   if (spent + gamePrice(p.ovr) + reserve > room.budget) return `Sem orçamento: com ${p.name} (€${gamePrice(p.ovr)} mi) não sobraria o mínimo para completar o time.`;
   return null;
@@ -267,7 +281,8 @@ async function savePick(room: any, ctx: any, pid: string, auto: boolean) {
     for (const u of order) {
       const lineup = Array(11).fill('');
       all.filter((x) => x.user_id === u).forEach((x) => { lineup[x.slot] = x.player_id; });
-      await q(admin.from('squads').upsert({ room_id: room.id, user_id: u, formation: DRAFT_FORMATION, lineup, bench: [], start_ovr: +teamProfile(lineup, DRAFT_FORMATION, 0).ovr.toFixed(1), updated_at: new Date().toISOString() }));
+      const fu = ctx.forms[u] || DRAFT_FORMATION;
+      await q(admin.from('squads').upsert({ room_id: room.id, user_id: u, formation: fu, lineup, bench: [], start_ovr: +teamProfile(lineup, fu, 0).ovr.toFixed(1), updated_at: new Date().toISOString() }));
       await q(admin.from('tactics').upsert({ room_id: room.id, user_id: u, tactic: { style: 'posse', mentality: 'equilibrada' } }));
       await q(admin.from('room_players').update({ squad_confirmed: true }).eq('room_id', room.id).eq('user_id', u));
     }
@@ -371,12 +386,16 @@ Object.assign(ACTIONS, {
 // ---------------- draft por turnos ----------------
 // Formação base do draft e ordem das posições: goleiros primeiro, depois defesa, meio e ataque.
 // (índices das vagas do 4-3-3: 0 GOL, 1 LE, 2 ZAG, 3 ZAG, 4 LD, 5 VOL, 6 MEI, 7 MEI, 8 PE, 9 CA, 10 PD)
+// Cada participante usa a formação escolhida no lobby; a rodada r do draft é a r-ésima posição
+// da formação dele (draftSeq: goleiro, zagueiros, laterais, volantes, meias, pontas, atacantes).
 const DRAFT_FORMATION = '4-3-3';
-const DRAFT_SEQ = [0, 2, 3, 4, 1, 5, 6, 7, 10, 8, 9];
-// Escolha k: rodada = posição atual; a ordem gira a cada posição (o último passa a ser o primeiro)
-function draftTurn(order: string[], k: number) {
+const DRAFT_SEQ = draftSeq(DRAFT_FORMATION); // 11 rodadas em qualquer formação
+// Escolha k: rodada = posição atual; a ordem gira a cada rodada (o último passa a ser o primeiro)
+function draftTurn(order: string[], k: number, forms: Record<string, string> = {}) {
   const n = order.length, round = Math.floor(k / n), i = k % n;
-  return { uid: order[((i - round) % n + n) % n], round, slot: DRAFT_SEQ[round] };
+  const uid = order[((i - round) % n + n) % n];
+  const form = forms[uid] || DRAFT_FORMATION, seq = draftSeq(form), slot = seq[round];
+  return { uid, round, slot, form, seq, role: FORMATIONS[form][slot].role };
 }
 function minCost(roles: string[], taken: Set<string>) {
   let total = 0;
