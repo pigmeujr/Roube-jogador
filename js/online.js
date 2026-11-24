@@ -34,6 +34,7 @@ async function onInit() {
     ON.client.auth.onAuthStateChange((_e, s) => { if (s) ON.token = s.access_token; });
     // fechou a página no meio do jogo: avisa o servidor para o bot assumir logo
     window.addEventListener('pagehide', onLeaving);
+    document.addEventListener('visibilitychange', onLeaving);
     const { data: prof } = await ON.client.from('profiles').select('nickname').eq('id', ON.user.id).maybeSingle();
     ON.nickname = prof ? prof.nickname : '';
     ON.ready = true; ON.error = '';
@@ -133,7 +134,7 @@ function onSubscribe(roomId) {
   ['room_players', 'squads', 'matches', 'transfers', 'draft_picks'].forEach(t => ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: `room_id=eq.${roomId}` }, changed));
   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}` }, changed);
   ch.on('presence', { event: 'sync' }, () => { ON.online = ch.presenceState(); if (UI.screen === 'oroom') onRenderKeepScroll(); });
-  ch.on('presence', { event: 'leave' }, () => { clearTimeout(ON.leaveT); ON.leaveT = setTimeout(onPing, 11500); });
+  ch.on('presence', { event: 'leave' }, () => { clearTimeout(ON.leaveT); clearTimeout(ON.leaveT2); ON.leaveT = setTimeout(onPing, 11500); ON.leaveT2 = setTimeout(onPing, 21500); });
   ch.subscribe(async (status) => {
     if (status === 'SUBSCRIBED') { await ch.track({ nickname: ON.nickname, at: Date.now() }); onRefresh(true); }
     if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setTimeout(() => { if (ON.roomId === roomId) onSubscribe(roomId); }, 2500); // reconecta
@@ -147,11 +148,13 @@ function onPing() {
   if (!ON.roomId || !room || ['finished', 'closed'].includes(room.status)) return;
   onCall('ping', { room_id: ON.roomId }).catch(() => { });
 }
-function onLeaving() {
+function onLeaving(ev) {
+  const soft = ev && ev.type === 'visibilitychange';
+  if (soft && !document.hidden) return;
   const room = ON.room;
   if (!ON.roomId || !room || !ON.token || !['draft', 'lineups', 'result'].includes(room.status)) return;
   const url = ONLINE_CONFIG.url + '/functions/v1/game';
-  const body = JSON.stringify({ action: 'leaving', room_id: ON.roomId, token: ON.token });
+  const body = JSON.stringify({ action: 'leaving', room_id: ON.roomId, token: ON.token, soft });
   try { if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' }))) return; } catch (_) { }
   try { fetch(url, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }); } catch (_) { }
 }

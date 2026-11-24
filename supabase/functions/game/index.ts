@@ -383,7 +383,7 @@ Object.assign(ACTIONS, {
   // Fechou a página: marca como ausente quase na hora (10 s de folga para quem só recarregou)
   async leaving(uid, b) {
     const { room } = await requireMember(b.room_id, uid);
-    await q(admin.from('room_presence').upsert({ room_id: room.id, user_id: uid, last_seen: new Date(Date.now() - BOT_AFTER_MS + LEAVE_GRACE_MS).toISOString(), closed: true }));
+    await q(admin.from('room_presence').upsert({ room_id: room.id, user_id: uid, last_seen: new Date(Date.now() - BOT_AFTER_MS + (b.soft ? HIDE_GRACE_MS : LEAVE_GRACE_MS)).toISOString(), closed: true }));
     return { ok: true };
   },
 
@@ -475,6 +475,9 @@ async function tryPlayRound(room: any, players: any[]) {
 // escalação que já estava salva e, se vencer, rouba o melhor jogador do adversário.
 const BOT_AFTER_MS = 60000;
 const LEAVE_GRACE_MS = 10000; // quem fechou a página vira bot 10 s depois (se não for só um recarregar)
+// página saiu da tela (no celular, fechar a aba passa por aqui e o aviso de fechar nem sempre chega):
+// se ela não voltar nem mandar sinal em 20 s, o bot assume. Aba aberta em segundo plano continua mandando sinal.
+const HIDE_GRACE_MS = 20000;
 async function botTick(roomId: string, caller: string) {
   let acted = 0;
   for (let guard = 0; guard < 60; guard++) {
