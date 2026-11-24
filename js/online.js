@@ -260,6 +260,7 @@ function onLobbyHTML() {
       <div class="crest-pick">${CLUB_LIST.map(c => { const owner = ON.players.find(p => p.club_id === c.id); const mine = owner && owner.user_id === ON.user.id; return `<button class="cp ${mine ? 'on' : ''}" ${owner && !mine ? 'disabled' : ''} data-act="on-club" data-v="${c.id}" title="${esc(c.name)}${owner && !mine ? ' — escolhido por ' + esc(owner.nickname) : ''}">${crest(c, 28)}</button>`; }).join('')}</div>
       <h4 class="pd-h">Sua formação · ${onFormOf(ON.user.id)}</h4>
       <div class="seg form-pick">${Object.keys(FORMATIONS).map(f => `<button class="${onFormOf(ON.user.id) === f ? 'on' : ''}" data-act="on-formation" data-v="${f}">${f}</button>`).join('')}</div>
+      <div class="form-preview">${fieldHTML(Array(11).fill(null), onFormOf(ON.user.id), { small: true })}</div>
       <p class="hint">O draft segue as posições da sua formação (goleiro, zagueiros, laterais, volantes, meias, pontas e atacantes). Cada participante escolhe a sua.</p>
       <div class="btn-row">${isHost ? `<button class="btn primary big block" data-act="on-start" ${canStart ? '' : 'disabled'}>${canStart ? '⚽ Iniciar partida' : others.length ? 'Aguardando todos ficarem prontos' : 'Aguardando um amigo entrar'}</button>`
       : `<button class="btn ${me && me.ready ? 'ghost' : 'primary'} big block" data-act="on-ready" data-v="${me && me.ready ? '0' : '1'}">${me && me.ready ? 'Cancelar pronto' : '✅ Estou pronto'}</button><p class="hint">O anfitrião inicia quando todos estiverem prontos.</p>`}</div>

@@ -805,3 +805,5 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .card-btn { position: relative; }
 .gain-tag { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); text-align: center; }
 .gain-tag.up { color: var(--green); }
+/* Online: prévia da formação no lobby */
+.form-preview { max-width: 300px; margin: 10px auto 4px; pointer-events: none; }
