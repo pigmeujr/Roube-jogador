@@ -476,8 +476,8 @@ async function tryPlayRound(room: any, players: any[]) {
 const BOT_AFTER_MS = 60000;
 const LEAVE_GRACE_MS = 10000; // quem fechou a página vira bot 10 s depois (se não for só um recarregar)
 // página saiu da tela (no celular, fechar a aba passa por aqui e o aviso de fechar nem sempre chega):
-// se ela não voltar nem mandar sinal em 20 s, o bot assume. Aba aberta em segundo plano continua mandando sinal.
-const HIDE_GRACE_MS = 20000;
+// se ela não voltar nem mandar sinal em 15 s, o bot assume. Aba aberta em segundo plano continua mandando sinal.
+const HIDE_GRACE_MS = 15000;
 async function botTick(roomId: string, caller: string) {
   let acted = 0;
   for (let guard = 0; guard < 60; guard++) {

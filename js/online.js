@@ -134,7 +134,7 @@ function onSubscribe(roomId) {
   ['room_players', 'squads', 'matches', 'transfers', 'draft_picks'].forEach(t => ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: `room_id=eq.${roomId}` }, changed));
   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}` }, changed);
   ch.on('presence', { event: 'sync' }, () => { ON.online = ch.presenceState(); if (UI.screen === 'oroom') onRenderKeepScroll(); });
-  ch.on('presence', { event: 'leave' }, () => { clearTimeout(ON.leaveT); clearTimeout(ON.leaveT2); ON.leaveT = setTimeout(onPing, 11500); ON.leaveT2 = setTimeout(onPing, 21500); });
+  ch.on('presence', { event: 'leave' }, () => { clearTimeout(ON.leaveT); clearTimeout(ON.leaveT2); ON.leaveT = setTimeout(onPing, 11500); ON.leaveT2 = setTimeout(onPing, 16500); });
   ch.subscribe(async (status) => {
     if (status === 'SUBSCRIBED') { await ch.track({ nickname: ON.nickname, at: Date.now() }); onRefresh(true); }
     if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setTimeout(() => { if (ON.roomId === roomId) onSubscribe(roomId); }, 2500); // reconecta
@@ -151,6 +151,8 @@ function onPing() {
 function onLeaving(ev) {
   const soft = ev && ev.type === 'visibilitychange';
   if (soft && !document.hidden) return;
+  // aba em segundo plano que continua viva (computador) confirma logo que está aqui; celular congelado não consegue
+  if (soft) { clearTimeout(ON.hideT1); clearTimeout(ON.hideT2); ON.hideT1 = setTimeout(onPing, 5000); ON.hideT2 = setTimeout(onPing, 10000); }
   const room = ON.room;
   if (!ON.roomId || !room || !ON.token || !['draft', 'lineups', 'result'].includes(room.status)) return;
   const url = ONLINE_CONFIG.url + '/functions/v1/game';
