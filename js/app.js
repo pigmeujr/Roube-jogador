@@ -54,7 +54,21 @@ function availableOf(clubId) {
 }
 function aiBoost() { return DIFF[(S && S.difficulty) || settings.difficulty].boost; }
 function myProfile() { return teamProfile(S.lineup, S.formation, 0); }
-function opponentTeam(clubId) { return bestLineup(availableOf(clubId), aiBoost()); }
+/* Suspensões: S.susp[time] = jogadores expulsos no último jogo do time (ficam fora do próximo).
+   'ME' é o seu time. Cumpre ao jogar a partida seguinte (em qualquer competição). */
+function suspOf(team) { return (S && S.susp && S.susp[team]) || []; }
+function opponentTeam(clubId) { const su = suspOf(clubId); return bestLineup(su.length ? availableOf(clubId).filter(id => !su.includes(id)) : availableOf(clubId), aiBoost()); }
+/* Sua escalação para o jogo: suspenso sai e entra o melhor reserva da posição (não suspenso) */
+function myMatchLineup() {
+  const su = suspOf('ME'), f = FORMATIONS[S.formation], lineup = [...S.lineup], subs = [];
+  const bench = S.bench.filter(id => id && !su.includes(id));
+  lineup.forEach((id, i) => {
+    if (!id || !su.includes(id) || !bench.length) return;
+    const best = [...bench].sort((a, b) => effOvr(PLAYERS[b], f[i].role) - effOvr(PLAYERS[a], f[i].role))[0];
+    bench.splice(bench.indexOf(best), 1); lineup[i] = best; subs.push({ out: id, in: best });
+  });
+  return { lineup, subs };
+}
 /* Estilo de jogo habitual de cada clube (o "scout" mostra isso antes do jogo) */
 const CLUB_STYLES = {
   FLA: 'posse', PAL: 'pressao', BOT: 'pressao', FLU: 'posse', SAO: 'contra', COR: 'contra', CAM: 'direto',
@@ -223,12 +237,17 @@ function chemHintHTML(ids, formation) {
   const zero = ch.by.filter((c, i) => ids[i] && c === 0).length;
   return `<p class="hint chem-hint">${parts.length ? 'Ligações: ' + parts.join(' · ') : 'Nenhuma ligação ainda: junte jogadores do mesmo clube ou país.'}${outN ? `<br>⚠️ ${outN} fora de posição (química 0).` : ''}${zero - outN > 0 ? `<br>${zero - outN} sem ligação nenhuma.` : ''}</p>`;
 }
+function suspNoteHTML() {
+  const su = suspOf('ME').filter(id => PLAYERS[id] && S.lineup.includes(id)); if (!su.length) return '';
+  const { subs } = myMatchLineup();
+  return `<p class="hint susp-note">🟥 Suspenso no próximo jogo: ${su.map(id => { const x = subs.find(s => s.out === id); return `<b>${esc(PLAYERS[id].shirt)}</b>${x ? ` (entra ${esc(PLAYERS[x.in].shirt)})` : ' (sem reserva: joga mesmo assim)'}`; }).join(', ')}. Troque na escalação se quiser outro substituto.</p>`;
+}
 function card(p, o = {}) {
   const role = o.role;
   const e = role ? effOvr(p, role) : p.ovr;
   const out = role && role !== p.pos;
   return `<div class="pcard ${tier(p.ovr)} ${o.cls || ''}" ${o.attrs || ''}>
-    <div class="pc-top"><div class="pc-ovr">${e}</div><div class="pc-pos ${out ? 'out' : ''}">${o.label || p.pos}</div></div>
+    ${/\bsusp\b/.test(o.cls || '') ? '<div class="pc-susp" title="Suspenso (cartão vermelho)">🟥</div>' : ''}<div class="pc-top"><div class="pc-ovr">${e}</div><div class="pc-pos ${out ? 'out' : ''}">${o.label || p.pos}</div></div>
     <div class="pc-crest">${crest(CLUBS[p.club], 18)}${natFlag(p)}</div>
     <div class="pc-img">${photo(p, /lg/.test(o.cls || ''))}</div>
     <div class="pc-name">${esc(p.shirt)}</div>
@@ -248,7 +267,7 @@ function fieldHTML(ids, formation, o = {}) {
       const sel = o.sel === i;
       const act = o.act ? `data-act="${o.act}" data-i="${i}"` : '';
       return `<div class="slot ${sel ? 'sel' : ''} ${o.act ? 'clickable' : ''}" style="left:${s.x}%;top:${s.y}%" ${act}>
-        ${p ? card(p, { role: s.role, label: s.label, cls: 'mini', chem: ch[i] }) : `<div class="slot-empty"><span>+</span><small>${s.label}</small></div>`}
+        ${p ? card(p, { role: s.role, label: s.label, cls: 'mini' + ((o.susp || []).includes(p.id) ? ' susp' : ''), chem: ch[i] }) : `<div class="slot-empty"><span>+</span><small>${s.label}</small></div>`}
       </div>`;
     }).join('')}
   </div>`;
@@ -364,6 +383,8 @@ function showHowto() {
       <li><b>Gerencie:</b> troque titulares e reservas, mude a formação e acompanhe a evolução do overall.</li>
       <li><b>Tática durante o jogo:</b> no meio da partida, toque em <b>📋 Mudar tática</b>. O que já aconteceu fica, e o resto do jogo é jogado com o estilo e a mentalidade novos. No modo individual o jogo pausa enquanto você escolhe; no online ele continua rolando (o rival assiste junto), a troca vale 2 minutos depois e cada um pode trocar até 3 vezes por jogo.</li>
       <li><b>Pênaltis:</b> mata-mata empatado vai para a disputa. Você escolhe a ordem dos 5 cobradores (a tela mostra a chance de gol de cada um contra o goleiro deles) e assiste cobrança por cobrança. No online são 20 segundos para escolher depois do apito; se não confirmar, valem os da sua última disputa.</li>
+      <li><b>Cartão vermelho:</b> o expulso deixa o time com um a menos no resto do jogo (fica mais difícil marcar e mais fácil sofrer) e fica fora da próxima partida. Na escalação ele aparece com 🟥 e entra automaticamente o melhor reserva da posição (ou o que você escolher).</li>
+      <li><b>Roubo do lanterna (online):</b> nos pontos corridos e na fase de grupos, quem estiver em último no fim do 1º turno escolhe um jogador de qualquer time para roubar.</li>
       <li><b>Química (igual ao Ultimate Team):</b> cada titular tem de 0 a 3 pontos, e o time vai até 33. Os pontos vêm de quantos titulares dividem com ele o clube (2 → +1, 5 → +2, 7 → +3), a nacionalidade (2 → +1, 5 → +2, 8 → +3) e, no online, uma liga estrangeira (3 → +1, 5 → +2, 8 → +3). Só ganha química, e só conta para os outros, quem joga na posição dele. Cada ponto soma +0,67 ao overall do jogador (3 pontos = +2). Fora de posição o jogador perde pouco em funções parecidas (meia na ponta, volante na zaga) e muito em funções sem relação — e o craque não leva o talento junto: um atacante excelente vira um zagueiro fraco.</li>
     </ol>
     <div class="modal-btns"><button class="btn primary" data-act="close">Bora!</button></div>`);
@@ -678,6 +699,10 @@ function simulateOtherGames(r) {
 /* Estatísticas do campeonato (todos os jogos): gols e assistências por jogador.
    "team" guarda por quem o jogador marcou por último (ele pode ter sido roubado no meio do ano). */
 function addLeagueStats(events, teamA, teamB, key = 'leagueStats') {
+  // suspensões: quem estava suspenso cumpriu neste jogo; quem foi expulso agora fica fora do próximo
+  S.susp = S.susp || {};
+  S.susp[teamA] = events.filter(e => e.type === 'red' && e.side === 'A').map(e => e.player);
+  S.susp[teamB] = events.filter(e => e.type === 'red' && e.side === 'B').map(e => e.player);
   const box = S[key] = S[key] || {};
   for (const e of events) {
     if (e.type !== 'goal') continue;
@@ -793,7 +818,8 @@ SCREENS.team = () => {
         <label class="sel-wrap">Formação <select data-change="team-formation">${Object.keys(FORMATIONS).map(k => `<option ${k === S.formation ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
         <button class="btn ghost sm" data-act="team-auto">✨ Escalar melhores</button>
       </div>
-      ${fieldHTML(S.lineup, S.formation, { act: 'team-slot', sel: sel && sel.t === 's' ? sel.i : null })}
+      ${fieldHTML(S.lineup, S.formation, { act: 'team-slot', sel: sel && sel.t === 's' ? sel.i : null, susp: suspOf('ME') })}
+      ${suspNoteHTML()}
       <div class="panel-sub"><h3 class="panel-title">Tática padrão</h3>${tacticPicker(prof, null)}<p class="hint">No pré-jogo o olheiro mostra o estilo do rival e qual tática vence a dele.</p></div>
     </section>
     <section class="side-col">
@@ -993,6 +1019,7 @@ SCREENS.prematch = () => {
         <p class="probs-note">Com a sua tática atual contra o estilo habitual do rival</p></div>
       <div class="pm-team">${crest(c, 72)}<h3>${esc(c.name)}</h3><span class="ovr-big ${tier(opp.profile.ovr)}">${Math.round(opp.profile.ovr)}</span><small>${opp.formation}</small></div>
     </div>
+    ${suspNoteHTML()}
     <section class="panel tactic-panel">
       <div class="scout">
         <div class="scout-ic">🔎</div>
@@ -1050,14 +1077,15 @@ function playMatch() {
   const id = g.opp;
   const opp = opponentTeam(id);
   const myT = { ...myTactic() }, oppT = oppTacticFor(S.round, id, g.home);
-  const sideA = { lineup: [...S.lineup], formation: S.formation, boost: g.home ? HOME_BOOST : 0, tactic: myT };
+  const ml = myMatchLineup();
+  const sideA = { lineup: ml.lineup, formation: S.formation, boost: g.home ? HOME_BOOST : 0, tactic: myT };
   const sideB = { lineup: opp.lineup, formation: opp.formation, boost: aiBoost() + (g.home ? 0 : HOME_BOOST), tactic: oppT };
   const sim = simulateMatch(sideA, sideB);
   const m = {
     round: S.round, club: id, home: g.home, gf: sim.ga, ga: sim.gb, added: sim.added, events: sim.events, stats: sim.stats,
     myTactic: myT, oppTactic: oppT, tactic: sim.tactic,
     myOvr: +teamProfile(S.lineup, S.formation).ovr.toFixed(1), oppOvr: +opp.profile.ovr.toFixed(1),
-    formation: S.formation, lineup: [...S.lineup], oppFormation: opp.formation, oppLineup: opp.lineup, stolen: null, lostPlayer: null, compPlayer: null,
+    formation: S.formation, lineup: [...ml.lineup], suspSubs: ml.subs, oppFormation: opp.formation, oppLineup: opp.lineup, stolen: null, lostPlayer: null, compPlayer: null,
   };
   S.results.push(m);
   // o jogo fica "ao vivo" até acabar: dá para trocar a tática no meio. Tabela, roubo e o resto da rodada

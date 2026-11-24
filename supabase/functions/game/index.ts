@@ -14,9 +14,9 @@ const CORS = {
 };
 const CLUB_CAP = Infinity; // sem limite de jogadores do mesmo clube
 const HOME_BOOST = 1;
-// Transmissão ao vivo: o jogo passa em 150 ms por minuto (velocidade lenta do jogo), igual para todos.
+// Transmissão ao vivo: o jogo passa em 240 ms por minuto, igual para todos.
 // O relógio é o do servidor: os aparelhos acertam a diferença pela hora que vem em cada resposta.
-const LIVE_MS_PER_MIN = 150;
+const LIVE_MS_PER_MIN = 240; // ~23 s por jogo: dá tempo de trocar a tática
 const LIVE_LEAD_MS = 2000; // tempo para os aparelhos receberem a partida antes do apito inicial
 const LIVE_MAX_CHANGES = 3; // trocas de tática por jogador em cada partida
 const liveEnd = (r: any) => r.liveStart + (90 + (r.added || 3)) * (r.msPerMin || LIVE_MS_PER_MIN);
@@ -510,6 +510,46 @@ Object.assign(ACTIONS, {
     // marca o roubo como feito primeiro (só uma escolha vale)
     const { data: claimed } = await admin.from('matches').update({ steal_status: 'done' }).eq('id', match.id).eq('steal_status', 'pending').select('id');
     if (!claimed || !claimed.length) fail('O roubo desta partida já foi feito.');
+    const res = await moveStolen(room, uid, loser, pid, rel, ws, ls, match.id);
+    await nextRoundIfDone(room);
+    return res;
+  },
+
+  // Roubo do lanterna (fim do 1º turno, pontos corridos e grupos): escolhe qualquer time e qualquer jogador dele
+  async bottom_steal(uid, b) {
+    const { room, players } = await requireMember(b.room_id, uid);
+    const ls0 = room.schedule && room.schedule.lastSteal;
+    if (room.status !== 'result' || !ls0 || !(ls0.pending || []).includes(uid)) fail('Você não tem roubo de lanterna para fazer agora.');
+    const from = String(b.from_user || '');
+    if (from === uid || !players.some((p) => p.user_id === from)) fail('Escolha o time de outro participante.');
+    const pid = String(b.player_id || '');
+    const [ws, ls] = await Promise.all([
+      q(admin.from('squads').select('*').eq('room_id', room.id).eq('user_id', uid).single()),
+      q(admin.from('squads').select('*').eq('room_id', room.id).eq('user_id', from).single()),
+    ]) as any[];
+    if (![...ls.lineup, ...ls.bench].includes(pid)) fail('Esse jogador não está nesse elenco.');
+    let rel: string | null = b.release_id ? String(b.release_id) : null;
+    if (ws.bench.length >= BENCH_MAX) {
+      if (!rel || ![...ws.lineup, ...ws.bench].includes(rel)) fail(`Seu elenco está cheio (${BENCH_MAX} reservas): escolha quem sai para abrir vaga.`);
+    } else rel = null;
+    // tira o lanterna da lista antes de mexer nos elencos (só um roubo vale)
+    const fresh = await getRoom(room.id);
+    const sched = fresh.schedule, L = sched.lastSteal;
+    if (!L || !(L.pending || []).includes(uid)) fail('Seu roubo de lanterna já foi feito.');
+    L.pending = L.pending.filter((x: string) => x !== uid);
+    (L.done_by = L.done_by || []).push({ uid, from, player_id: pid });
+    const { data: ok } = await admin.from('rooms').update({ schedule: sched, updated_at: new Date().toISOString() }).eq('id', room.id).eq('updated_at', fresh.updated_at).select('id');
+    if (!ok || !ok.length) fail('A sala acabou de mudar. Tente de novo.');
+    const res = await moveStolen(room, uid, from, pid, rel, ws, ls, null);
+    await nextRoundIfDone(room);
+    return res;
+  },
+});
+
+/* Move o jogador roubado: sai do elenco de "loser" (titular é substituído pelo melhor reserva; sem reservas,
+   chega um da base) e vai para o banco de "uid" (ou no lugar de quem ele liberou). */
+async function moveStolen(room: any, uid: string, loser: string, pid: string, rel: string | null, ws: any, ls: any, matchId: string | null) {
+  {
 
     // tira do perdedor: se era titular, entra o melhor reserva; sem reservas, chega um reforço da base
     let lLineup = [...ls.lineup], lBench = ls.bench.filter((x: string) => x !== pid);
@@ -534,11 +574,10 @@ Object.assign(ACTIONS, {
     if (rel && wLineup.includes(rel)) wLineup[wLineup.indexOf(rel)] = pid; // o roubado entra no lugar do titular que saiu
     else { wBench = wBench.filter((x: string) => x !== rel); wBench.push(pid); }
     await q(admin.from('squads').update({ lineup: wLineup, bench: wBench, updated_at: new Date().toISOString() }).eq('room_id', room.id).eq('user_id', uid));
-    await q(admin.from('transfers').insert({ room_id: room.id, match_id: match.id, player_id: pid, from_user: loser, to_user: uid, edition: room.edition || 1 }));
-    await nextRoundIfDone(room);
+    await q(admin.from('transfers').insert({ room_id: room.id, match_id: matchId, player_id: pid, from_user: loser, to_user: uid, edition: room.edition || 1 }));
     return { player_id: pid, youth, released: rel };
-  },
-});
+  }
+}
 
 // ---------------- rodada: simula quando todos que jogam confirmaram ----------------
 async function tryPlayRound(room: any, players: any[]) {
@@ -592,6 +631,19 @@ async function botTick(roomId: string, caller: string) {
       continue;
     } else if (room.status === 'result') {
       const pend = await q(admin.from('matches').select('*').eq('room_id', roomId).eq('edition', room.edition || 1).eq('round', room.round).eq('steal_status', 'pending')) as any[];
+      const L = room.schedule && room.schedule.lastSteal;
+      const botLast = L && (L.pending || []).find((u: string) => away(u));
+      if (botLast) {
+        // bot do lanterna: pega o melhor jogador entre todos os outros elencos
+        const all = await q(admin.from('squads').select('*').eq('room_id', roomId)) as any[];
+        const mine = all.find((s) => s.user_id === botLast);
+        let pick: any = null;
+        for (const s of all) if (s.user_id !== botLast) for (const id of [...s.lineup, ...s.bench]) if (PLAYERS[id] && (!pick || PLAYERS[id].ovr > PLAYERS[pick.id].ovr)) pick = { id, from: s.user_id };
+        if (!pick || !mine) break;
+        const release = mine.bench.length >= BENCH_MAX ? [...mine.bench].sort((a: string, b: string) => PLAYERS[a].ovr - PLAYERS[b].ovr)[0] : undefined;
+        await ACTIONS.bottom_steal(botLast, { room_id: roomId, from_user: pick.from, player_id: pick.id, release_id: release });
+        acted++; continue;
+      }
       const m = pend.find((x) => x.winner && away(x.winner));
       if (!m) break;
       const loser = m.home === m.winner ? m.away : m.home;
@@ -687,6 +739,9 @@ function firstKoRound(ids: string[]) {
   for (let i = 0; i < P / 2; i++) games.push({ h: slots[i], a: slots[P - 1 - i] });
   return { stage: 'ko', label: koLabel(P), games };
 }
+/* rodada que fecha o 1º turno (ida e volta: metade; turno único: metade arredondada para cima).
+   Só vale se ainda houver jogos depois dela. */
+function midOf(R: number, legs: number) { const m = legs === 2 ? R / 2 : Math.ceil(R / 2); return m >= 1 && m < R ? m : null; }
 function buildSchedule(format: string, legs: number, ids: string[]) {
   const order = shuffle(ids);
   if (format === 'knockout') return { rounds: [firstKoRound(order)] };
@@ -703,9 +758,10 @@ function buildSchedule(format: string, legs: number, ids: string[]) {
       keys.forEach((k, gi) => (per[gi][r] || []).forEach(([h, a]) => games.push({ h, a, g: k })));
       rounds.push({ stage: 'groups', label: `Fase de grupos · Rodada ${r + 1}`, games });
     }
-    return { rounds, groups };
+    return { rounds, groups, midRound: midOf(R, legs) };
   }
-  return { rounds: roundRobin(order, legs).map((g, i) => ({ stage: 'league', label: `Rodada ${i + 1}`, games: g.map(([h, a]) => ({ h, a })) })) };
+  const rr = roundRobin(order, legs);
+  return { rounds: rr.map((g, i) => ({ stage: 'league', label: `Rodada ${i + 1}`, games: g.map(([h, a]) => ({ h, a })) })), midRound: midOf(rr.length, legs) };
 }
 // classificação: pontos, saldo, gols pró
 function table(matches: any[], ids: string[]) {
@@ -743,6 +799,19 @@ async function playRound(room: any, players: any[]) {
   const liveStart = Date.now() + LIVE_LEAD_MS;
   // simula todos os jogos e grava de uma vez: quem está de fora recebe a rodada inteira para assistir ao vivo
   const rows: any[] = [], tallies: [string, number, number][] = [];
+  // suspensos (vermelho no jogo anterior) saem; entra o melhor reserva da posição. Depois do jogo, cumpriram.
+  const served: string[] = [];
+  for (const u of Object.keys(sq)) {
+    const s = sq[u], su: string[] = s.suspended || [];
+    if (!su.length || !roundGames(room).some((g: any) => g.h === u || g.a === u)) continue;
+    const f = FORMATIONS[s.formation], lineup = [...s.lineup], bench = s.bench.filter((id: string) => !su.includes(id)), subs: any[] = [];
+    lineup.forEach((id: string, i: number) => {
+      if (!su.includes(id) || !bench.length) return;
+      const best = [...bench].sort((a, b) => effOvr(PLAYERS[b], f[i].role) - effOvr(PLAYERS[a], f[i].role))[0];
+      bench.splice(bench.indexOf(best), 1); lineup[i] = best; subs.push({ out: id, in: best });
+    });
+    sq[u] = { ...s, lineup, suspSubs: subs }; served.push(u);
+  }
   for (const g of roundGames(room)) {
     const home = g.h, away = g.a, H = sq[home], A = sq[away];
     const sim = simulateMatch(
@@ -752,8 +821,8 @@ async function playRound(room: any, players: any[]) {
     const winner = sim.ga > sim.gb ? home : sim.gb > sim.ga ? away : null;
     const result: any = {
       events: sim.events, stats: sim.stats, added: sim.added, tacticEdge: sim.tactic, liveStart, msPerMin: LIVE_MS_PER_MIN, changes: [],
-      home: { formation: H.formation, lineup: H.lineup, tactic: H.tactic, ovr: +sim.profA.ovr.toFixed(1) },
-      away: { formation: A.formation, lineup: A.lineup, tactic: A.tactic, ovr: +sim.profB.ovr.toFixed(1) },
+      home: { formation: H.formation, lineup: H.lineup, tactic: H.tactic, ovr: +sim.profA.ovr.toFixed(1), suspSubs: H.suspSubs || [] },
+      away: { formation: A.formation, lineup: A.lineup, tactic: A.tactic, ovr: +sim.profB.ovr.toFixed(1), suspSubs: A.suspSubs || [] },
     };
     rows.push({
       room_id: room.id, edition: room.edition || 1, round: room.round, home, away, home_goals: sim.ga, away_goals: sim.gb, winner, result,
@@ -763,6 +832,7 @@ async function playRound(room: any, players: any[]) {
   }
   // fica "ao vivo": dá para trocar a tática; vitórias, gols e roubo só entram no fim (settleLive)
   const created = rows.length ? await q(admin.from('matches').insert(rows).select()) as any[] : [];
+  if (served.length) await q(admin.from('squads').update({ suspended: [] }).eq('room_id', room.id).in('user_id', served));
   const uids = tallies.map((t) => t[0]);
   if (uids.length) await q(admin.from('room_players').update({ lineup_ready: false }).eq('room_id', room.id).in('user_id', uids));
   await touchRoom(room.id, { current_match: created[0]?.id || null });
@@ -789,6 +859,12 @@ async function settleLive(roomId: string) {
       .eq('id', m.id).eq('steal_status', 'live').select('id');
     if (!claimed || !claimed.length) continue; // outro aparelho já encerrou
     n++;
+    for (const [side, u] of [['A', m.home], ['B', m.away]] as [string, string][]) {
+      const reds = (m.result.events || []).filter((e: any) => e.type === 'red' && e.side === side).map((e: any) => e.player);
+      if (!reds.length) continue;
+      const s = await q(admin.from('squads').select('suspended').eq('room_id', roomId).eq('user_id', u).maybeSingle()) as any;
+      await q(admin.from('squads').update({ suspended: [...new Set([...((s && s.suspended) || []), ...reds])] }).eq('room_id', roomId).eq('user_id', u));
+    }
     const players = await getPlayers(roomId);
     for (const [u, gf, ga] of [[m.home, m.home_goals, m.away_goals], [m.away, m.away_goals, m.home_goals]] as [string, number, number][]) {
       const p = players.find((x) => x.user_id === u); if (!p) continue;
@@ -809,6 +885,21 @@ async function nextRoundIfDone(roomIn: any) {
   const pending = await q(admin.from('matches').select('id').eq('room_id', room.id).eq('edition', room.edition || 1).eq('round', room.round).in('steal_status', ['pending', 'live'])) as any[];
   if (pending.length) return;
   const sched = room.schedule; const R = sched.rounds.length;
+  // fim do 1º turno (pontos corridos / grupos): o lanterna (de cada grupo) rouba um jogador de qualquer time
+  if (sched.midRound && room.round === sched.midRound && !(sched.lastSteal && sched.lastSteal.done)) {
+    if (!sched.lastSteal) {
+      const ms = await q(admin.from('matches').select('home, away, home_goals, away_goals, stage, group_key').eq('room_id', room.id).eq('edition', room.edition || 1)) as any[];
+      const pl = await getPlayers(room.id);
+      const losers = sched.groups
+        ? Object.keys(sched.groups).map((k) => table(ms.filter((m) => m.stage === 'groups' && m.group_key === k), sched.groups[k]).slice(-1)[0])
+        : [table(ms.filter((m) => m.stage === 'league'), pl.map((p) => p.user_id)).slice(-1)[0]];
+      sched.lastSteal = { round: room.round, pending: losers.filter(Boolean), done: false, done_by: [] };
+      await admin.from('rooms').update({ schedule: sched, updated_at: new Date().toISOString() }).eq('id', room.id).eq('round', room.round).eq('status', 'result');
+      return;
+    }
+    if ((sched.lastSteal.pending || []).length) return;
+    sched.lastSteal.done = true;
+  }
   const goRound = async (n: number) => {
     await admin.from('rooms').update({ status: 'lineups', round: n, schedule: sched, updated_at: new Date().toISOString() })
       .eq('id', room.id).eq('round', room.round).eq('status', 'result');

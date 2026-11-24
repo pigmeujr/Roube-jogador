@@ -899,3 +899,8 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .seg button.super.on { background: linear-gradient(135deg, #ffd60a, #ff9f0a); color: #1a1300; }
 .super-hint { border-left: 3px solid var(--yellow); padding-left: 8px; }
 .crest-group { margin-top: 8px; } .crest-group > small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+
+/* suspenso (cartão vermelho) */
+.pcard.susp { filter: grayscale(.7); opacity: .75; }
+.pc-susp { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); z-index: 3; font-size: 12px; }
+.susp-note { border-left: 3px solid #ff4d5e; padding-left: 8px; }

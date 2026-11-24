@@ -501,6 +501,9 @@ function onMatchdayHTML() {
     top += pendingSteal.winner === ON.user.id ? onStealHTML(pendingSteal, ON.squads[loserId], loserId)
       : `<section class="panel on-wait steal-banner">${onCrest(ON.players.find(p => p.user_id === pendingSteal.winner), 46)}<div><div class="kicker">Roubo em andamento</div><h3>${esc(onName(pendingSteal.winner))} venceu e está escolhendo um jogador do seu elenco…</h3><p class="muted">Você não pode impedir a transferência. A escolha aparece aqui na hora.</p></div></section>`;
   }
+  const LS = room.status === 'result' && room.schedule && room.schedule.lastSteal;
+  if (LS && (LS.pending || []).length) top += LS.pending.includes(ON.user.id) ? onBottomStealHTML()
+    : `<section class="panel on-wait steal-banner"><div class="cq-ic">🔦</div><div><div class="kicker">Fim do 1º turno · roubo do lanterna</div><h3>${LS.pending.map(u => esc(onName(u))).join(' e ')} ${LS.pending.length > 1 ? 'ficaram' : 'ficou'} em último e ${LS.pending.length > 1 ? 'estão' : 'está'} escolhendo um jogador de qualquer time…</h3><p class="muted">Pode ser do seu elenco. A próxima rodada começa depois do roubo.</p></div></section>`;
   const others = ON.matches.filter(m => m.round === room.round && !onIsPlayer(m) && m.steal_status === 'pending').length;
   const idle = room.status === 'lineups' && !myGame ? `<section class="panel on-wait">${onCrest(me, 46)}<div><div class="kicker">${esc(rnd ? rnd.label : '')}</div><h3>${onEliminated() ? '❌ Você foi eliminado' : '😴 Você folga nesta rodada'}</h3><p class="muted">${onEliminated() ? 'Acompanhe o restante da competição por aqui.' : 'Os outros jogos da rodada acontecem normalmente. Você volta na próxima.'}</p></div></section>` : '';
   return `${top}${last ? onResultHTML(last) : ''}
@@ -683,7 +686,8 @@ function onLineupEditorHTML(me) {
     <div class="team-grid">
       <div>
         ${locked ? '' : `<div class="draft-toolbar"><label class="sel-wrap">Formação <select data-change="ol-formation">${Object.keys(FORMATIONS).map(k => `<option ${k === e.formation ? 'selected' : ''}>${k}</option>`).join('')}</select></label><span class="hint">Toque em dois jogadores para trocá-los</span></div>`}
-        ${fieldHTML(e.lineup, e.formation, { act: locked ? null : 'ol-slot', sel: e.sel && e.sel.t === 's' ? e.sel.i : null })}
+        ${fieldHTML(e.lineup, e.formation, { act: locked ? null : 'ol-slot', sel: e.sel && e.sel.t === 's' ? e.sel.i : null, susp: onMySusp() })}
+        ${onSuspNoteHTML(e)}
         ${chemHintHTML(e.lineup, e.formation)}
       </div>
       <div class="side-col">
@@ -741,6 +745,29 @@ function onBestGain(sq, id) {
   sq.lineup.forEach((_, i) => { const l = [...sq.lineup]; l[i] = id; const g = teamProfile(l, sq.formation).ovr - base; if (g > best) best = g; });
   return best;
 }
+/* Lanterna no fim do 1º turno: escolhe o time (qualquer participante) e depois o jogador */
+function onBottomStealHTML() {
+  const others = ON.players.filter(p => p.user_id !== ON.user.id && ON.squads[p.user_id]);
+  if (!ON.bsFrom || !others.some(p => p.user_id === ON.bsFrom)) ON.bsFrom = (others[0] || {}).user_id;
+  const sq = ON.squads[ON.bsFrom], mySq = ON.squads[ON.user.id];
+  const all = sq ? [...sq.lineup, ...sq.bench].filter(Boolean).map(id => PLAYERS[id]).sort((a, b) => b.ovr - a.ovr) : [];
+  const list = ON.stealPos === 'ALL' ? all : all.filter(p => p.pos === ON.stealPos);
+  return `<section class="panel on-steal">
+    <div class="steal-head"><div class="cq-ic">🔦</div><div><div class="kicker gold-t">Fim do 1º turno · roubo do lanterna</div><h2>Você ficou em último: roube um jogador de qualquer time</h2><p class="muted">Escolha o time e depois o jogador. Ninguém pode impedir.</p></div></div>
+    <div class="chips center bs-teams">${others.map(p => `<button class="chip ${p.user_id === ON.bsFrom ? 'on' : ''}" data-act="on-bs-team" data-v="${p.user_id}">${onCrest(p, 18)} ${esc(p.nickname)}${sq && p.user_id === ON.bsFrom ? '' : ''} <small>${Math.round(onSquadOvr(ON.squads[p.user_id]))}</small></button>`).join('')}</div>
+    ${mySq ? onMySquadPeek(mySq) : ''}
+    <div class="chips center"><button class="chip ${ON.stealPos === 'ALL' ? 'on' : ''}" data-act="on-steal-pos" data-v="ALL">Todos</button>${POS_LIST.map(p => `<button class="chip ${ON.stealPos === p ? 'on' : ''}" data-act="on-steal-pos" data-v="${p}">${p}</button>`).join('')}</div>
+    <div class="card-grid">${list.map(p => { const gain = mySq ? onBestGain(mySq, p.id) : 0; return `<button class="card-btn" data-act="on-bsteal" data-from="${ON.bsFrom}" data-id="${p.id}">${card(p, { cls: 'md', full: true })}<span class="gain-tag ${gain > 0.05 ? 'up' : ''}">${gain > 0.05 ? '+' + gain.toFixed(1) + ' no time' : 'sem ganho direto'}</span></button>`; }).join('') || '<p class="empty">Nenhum jogador nessa posição.</p>'}</div>
+  </section>`;
+}
+/* cartão vermelho: suspenso no próximo jogo (o servidor troca pelo melhor reserva da posição) */
+function onMySusp() { const s = ON.squads[ON.user.id]; return (s && s.suspended) || []; }
+function onSuspNoteHTML(e) {
+  const su = onMySusp().filter(id => PLAYERS[id] && e.lineup.includes(id)); if (!su.length) return '';
+  const f = FORMATIONS[e.formation], bench = e.bench.filter(id => id && !onMySusp().includes(id)), txt = [];
+  e.lineup.forEach((id, i) => { if (!su.includes(id)) return; const best = [...bench].sort((a, b) => effOvr(PLAYERS[b], f[i].role) - effOvr(PLAYERS[a], f[i].role))[0]; if (best) bench.splice(bench.indexOf(best), 1); txt.push(`<b>${esc(PLAYERS[id].shirt)}</b>${best ? ` (entra ${esc(PLAYERS[best].shirt)})` : ' (sem reserva: joga mesmo assim)'}`); });
+  return `<p class="hint susp-note">🟥 Suspenso no próximo jogo: ${txt.join(', ')}. Se quiser outro substituto, troque na escalação.</p>`;
+}
 function onStealHTML(m, oppSq, loserId) {
   if (!oppSq) return '';
   const all = [...oppSq.lineup, ...oppSq.bench].filter(Boolean).map(id => PLAYERS[id]).sort((a, b) => b.ovr - a.ovr);
@@ -786,7 +813,7 @@ function onRunClock(total, step) {
   let shown = 0;
   UI.timer = setInterval(() => {
     if (!ON.anim) { clearTimer(); return; }
-    const target = Math.min(total, Math.floor((onServerNow() - ON.anim.t0) / ON_MS_PER_MIN));
+    const target = Math.min(total, Math.floor((onServerNow() - ON.anim.t0) / (ON.anim.ms || ON_MS_PER_MIN)));
     while (shown < target && UI.timer) { shown++; ON.anim.min = shown; step(shown); }
   }, 40);
 }
@@ -838,6 +865,7 @@ function onPlayAnim() {
   const m0 = ON.matches.find(x => x.id === ON.anim.id); if (!m0) return;
   const total = 90 + (m0.result.added || 3), mySide = m0.home === ON.user.id ? 'A' : 'B';
   ON.anim.t0 = ON.anim.t0 || (onMatchLive(m0) ? m0.result.liveStart : onServerNow());
+  ON.anim.ms = onMatchLive(m0) ? (m0.result.msPerMin || ON_MS_PER_MIN) : ON_MS_PER_MIN; // replay de jogo antigo passa mais rápido
   const st = {};
   const $ = id => document.getElementById(id);
   const add = (h, cls = '') => { const f = $('feed'); if (f) f.insertAdjacentHTML('afterbegin', `<li class="ev ${cls}">${h}</li>`); };
@@ -955,6 +983,7 @@ function onPlaySpec() {
   const ms0 = onSpecMatches(); if (!ms0.length) return;
   const total = Math.max(...ms0.map(m => 90 + (m.result.added || 3)));
   ON.anim.t0 = ON.anim.t0 || (ms0.some(onMatchLive) ? Math.min(...ms0.filter(onMatchLive).map(m => m.result.liveStart)) : onServerNow());
+  ON.anim.ms = ms0.some(onMatchLive) ? (ms0.find(onMatchLive).result.msPerMin || ON_MS_PER_MIN) : ON_MS_PER_MIN;
   const sts = ms0.map(() => ({}));
   const $ = id => document.getElementById(id);
   const add = (h, cls = '') => { const f = $('feed'); if (f) f.insertAdjacentHTML('afterbegin', `<li class="ev ${cls}">${h}</li>`); };
@@ -1156,6 +1185,21 @@ Object.assign(ACTIONS, {
     if (mine && mine.bench.length >= BENCH_MAX) { modal(releasePickerHTML(p, mine.lineup, mine.bench, 'on-steal-go', `data-match="${d.match}" data-id="${d.id}"`, loserName), 'wide'); return; }
     modal(`<div class="steal-confirm">${card(p, { cls: 'lg', full: true })}<div><h3>Roubar ${esc(p.name)}?</h3><p class="muted">${POS_NAME[p.pos]} · Overall ${p.ovr}</p><p>Ele sai do elenco de ${esc(loserName)} e vai para o seu banco.</p>
       <div class="modal-btns"><button class="btn ghost" data-act="close">Voltar</button><button class="btn gold" data-act="on-steal-go" data-match="${d.match}" data-id="${d.id}">🦹 Roubar!</button></div></div></div>`, 'wide');
+  },
+  'on-bs-team': d => { ON.bsFrom = d.v; onRenderKeepScroll(); },
+  'on-bsteal': d => {
+    const p = PLAYERS[d.id], fromName = onName(d.from), mine = ON.squads[ON.user.id];
+    if (mine && mine.bench.length >= BENCH_MAX) { modal(releasePickerHTML(p, mine.lineup, mine.bench, 'on-bsteal-go', `data-from="${d.from}" data-id="${d.id}"`, fromName), 'wide'); return; }
+    modal(`<div class="steal-confirm">${card(p, { cls: 'lg', full: true })}<div><h3>Roubar ${esc(p.name)}?</h3><p class="muted">${POS_NAME[p.pos]} · Overall ${p.ovr}</p><p>Ele sai do elenco de ${esc(fromName)} e vai para o seu banco.</p>
+      <div class="modal-btns"><button class="btn ghost" data-act="close">Voltar</button><button class="btn gold" data-act="on-bsteal-go" data-from="${d.from}" data-id="${d.id}">🔦 Roubar!</button></div></div></div>`, 'wide');
+  },
+  'on-bsteal-go': async d => {
+    closeModal();
+    const r = await onAct('bottom_steal', { room_id: ON.roomId, from_user: d.from, player_id: d.id, release_id: d.out || null });
+    if (!r) return;
+    const p = PLAYERS[d.id];
+    modal(`<div class="reveal"><div class="reveal-rays"></div><div class="kicker gold-t">Roubo do lanterna!</div><div class="reveal-card">${card(p, { cls: 'lg', full: true })}</div><h3>${esc(p.name)} agora é seu!</h3><p class="muted">Veio do elenco de ${esc(onName(d.from))}. ${d.out ? esc(PLAYERS[d.out].shirt) + ' saiu do seu elenco. ' : ''}Ajuste a escalação antes da próxima rodada.</p><div class="modal-btns"><button class="btn primary" data-act="close">Bora!</button></div></div>`, 'wide reveal-modal');
+    ON.edit = null; onRefresh(true);
   },
   'on-steal-go': async d => {
     closeModal();

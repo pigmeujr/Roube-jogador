@@ -4493,6 +4493,8 @@ function winProbs(pa, pb, tA, tB) {
   return { w: w / t, d: d / t, l: l / t, xa, xb };
 }
 
+/* chance de vermelho direto por time e por jogo (fora os segundos amarelos) */
+const RED_CHANCE = 0.085;
 const SCORE_W = { ATA: 5, PD: 3.6, PE: 3.6, MEI: 2.6, VOL: 1, LD: .7, LE: .7, ZAG: .6, GOL: 0 };
 const ASSIST_W = { MEI: 4, PD: 3.2, PE: 3.2, ATA: 2.2, LD: 2, LE: 2, VOL: 1.5, ZAG: .5, GOL: .05 };
 const FOUL_W = { ZAG: 3, VOL: 3.5, LD: 2.5, LE: 2.5, MEI: 1.5, PD: 1.2, PE: 1.2, ATA: 1.2, GOL: .3 };
@@ -4509,7 +4511,7 @@ function simulateMatch(A, B, opt = {}) {
   const added = opt.added != null ? opt.added : rint(2, 6);
   const end = 90 + added, frac = from ? Math.max(0, end - from) / end : 1; // parte do jogo que falta
   const xa = clamp(expectedGoals(pa, pb, fa, fb) * tm.a, 0.1, 5.5) * frac, xb = clamp(expectedGoals(pb, pa, fb, fa) * tm.b, 0.1, 5.5) * frac;
-  const ga = poisson(xa), gb = poisson(xb);
+  let ga = poisson(xa), gb = poisson(xb);
   const events = [];
 
   const roster = side => side.lineup.map((id, i) => ({ id, role: FORMATIONS[side.formation][i].role })).filter(x => PLAYERS[x.id]);
@@ -4529,6 +4531,54 @@ function simulateMatch(A, B, opt = {}) {
   }
   goals('A', ra, ga); goals('B', rb, gb);
 
+  // cartões: amarelos, vermelho direto e segundo amarelo (vira expulsão)
+  const yA = poisson(1.8 * frac), yB = poisson(1.9 * frac);
+  const cardsFor = (side, r, n) => {
+    for (let k = 0; k < n; k++) events.push({ min: randMin(), type: 'yellow', side, player: weightedPick(r, x => FOUL_W[x.role]).id });
+  };
+  cardsFor('A', ra, yA); cardsFor('B', rb, yB);
+  const redMin = () => from ? rint(Math.min(from + 1, end), end) : rint(20, 88);
+  for (const [side, r, p] of [['A', ra, RED_CHANCE], ['B', rb, RED_CHANCE * 1.1]]) {
+    if (Math.random() < p * frac) events.push({ min: redMin(), type: 'red', side, player: weightedPick(r, x => FOUL_W[x.role] * (x.role === 'GOL' ? .3 : 1)).id });
+  }
+  // dois amarelos no mesmo jogador = expulso no minuto do segundo
+  const ys = {};
+  for (const e of events.filter(e => e.type === 'yellow').sort((x, y) => x.min - y.min)) {
+    const k = e.side + e.player; ys[k] = (ys[k] || 0) + 1;
+    if (ys[k] !== 2) continue;
+    // o juiz nem sempre dá o segundo amarelo: muitas vezes o jogador "segura" e o cartão vai para outro
+    if (Math.random() < 0.35 && !events.some(x => x.type === 'red' && x.player === e.player)) events.push({ min: e.min, type: 'red', side: e.side, player: e.player, second: true });
+    else { const r = e.side === 'A' ? ra : rb; e.player = weightedPick(r.filter(x => x.id !== e.player), x => FOUL_W[x.role]).id; }
+  }
+  // um expulso por time conta (o primeiro); depois dele o time joga com um a menos
+  const firstRed = {};
+  for (const e of events.filter(e => e.type === 'red').sort((x, y) => x.min - y.min)) if (!firstRed[e.side]) firstRed[e.side] = e;
+  for (let i = events.length - 1; i >= 0; i--) { const e = events[i]; if (e.type === 'red' && firstRed[e.side] !== e) events.splice(i, 1); }
+  // cartão de quem já foi expulso some; e o expulso não faz mais nada no jogo
+  for (let i = events.length - 1; i >= 0; i--) { const e = events[i], r = firstRed[e.side]; if (r && e.type === 'yellow' && e.player === r.player && e.min > r.min) events.splice(i, 1); }
+  for (const side of ['A', 'B']) {
+    const r = firstRed[side]; if (!r) continue;
+    const mine = side === 'A' ? ra : rb, opp = side === 'A' ? rb : ra, xOpp = side === 'A' ? xb : xa;
+    const left = Math.max(0, end - r.min) / Math.max(1, end - from);
+    // com um a menos: parte dos gols depois da expulsão não sai...
+    for (let i = events.length - 1; i >= 0; i--) { const e = events[i]; if (e.type === 'goal' && e.side === side && e.min > r.min && Math.random() < 0.3) events.splice(i, 1); }
+    // ...e o rival cria mais
+    const extra = poisson(xOpp * left * 0.4);
+    for (let k = 0; k < extra; k++) {
+      const sc = weightedPick(opp, x => SCORE_W[x.role] * Math.pow(effOvr(PLAYERS[x.id], x.role) / 70, 3));
+      const others = opp.filter(x => x.id !== sc.id);
+      events.push({ min: rint(Math.min(r.min + 1, end), end), type: 'goal', side: side === 'A' ? 'B' : 'A', player: sc.id, assist: Math.random() < 0.72 ? weightedPick(others, x => ASSIST_W[x.role]).id : null });
+    }
+    // o expulso não marca nem dá passe depois de sair
+    for (const e of events) if (e.side === side && e.min > r.min) {
+      if (e.player === r.player && (e.type === 'goal' || e.type === 'chance')) e.player = weightedPick(mine.filter(x => x.id !== r.player), x => SCORE_W[x.role] + .2).id;
+      if (e.assist === r.player) e.assist = null;
+    }
+  }
+  ga = events.filter(e => e.type === 'goal' && e.side === 'A').length; gb = events.filter(e => e.type === 'goal' && e.side === 'B').length;
+  const rA = events.filter(e => e.type === 'red' && e.side === 'A').length, rB = events.filter(e => e.type === 'red' && e.side === 'B').length;
+  const yAc = events.filter(e => e.type === 'yellow' && e.side === 'A').length, yBc = events.filter(e => e.type === 'yellow' && e.side === 'B').length;
+
   const shotsA = Math.max(ga + (from ? 0 : 1), Math.round(xa * 5.5 + (3 + Math.random() * 4) * frac));
   const shotsB = Math.max(gb + (from ? 0 : 1), Math.round(xb * 5.5 + (3 + Math.random() * 4) * frac));
   const onA = Math.min(shotsA, ga + Math.round((shotsA - ga) * (0.25 + Math.random() * 0.2)));
@@ -4545,16 +4595,12 @@ function simulateMatch(A, B, opt = {}) {
   chances('A', ra, rb, Math.round(Math.min(4, Math.max(0, shotsA - ga - rint(2, 5))) * (from ? Math.min(1, frac * 1.6) : 1)));
   chances('B', rb, ra, Math.round(Math.min(4, Math.max(0, shotsB - gb - rint(2, 5))) * (from ? Math.min(1, frac * 1.6) : 1)));
 
-  const yA = poisson(1.8 * frac), yB = poisson(1.9 * frac);
-  const cardsFor = (side, r, n) => {
-    for (let k = 0; k < n; k++) events.push({ min: randMin(), type: 'yellow', side, player: weightedPick(r, x => FOUL_W[x.role]).id });
-  };
-  cardsFor('A', ra, yA); cardsFor('B', rb, yB);
-  let rA = 0, rB = 0;
-  const redMin = () => from ? rint(Math.min(from + 1, end), end) : rint(30, 88);
-  if (Math.random() < 0.05 * frac) { rA = 1; events.push({ min: redMin(), type: 'red', side: 'A', player: weightedPick(ra, x => x.role === 'GOL' ? .2 : 1).id }); }
-  if (Math.random() < 0.06 * frac) { rB = 1; events.push({ min: redMin(), type: 'red', side: 'B', player: weightedPick(rb, x => x.role === 'GOL' ? .2 : 1).id }); }
-
+  // chances criadas depois da expulsão não podem ser do expulso
+  for (const side of ['A', 'B']) {
+    const r = firstRed[side]; if (!r) continue;
+    const mine = side === 'A' ? ra : rb;
+    for (const e of events) if (e.side === side && e.min > r.min && e.player === r.player && e.type !== 'red') e.player = weightedPick(mine.filter(x => x.id !== r.player), x => SCORE_W[x.role] + .2).id;
+  }
   // narração tática: como os estilos se encaixaram
   if (A.tactic && B.tactic && from) {
     // depois de uma troca: um comentário se o novo encaixe deu vantagem a alguém
@@ -4581,7 +4627,7 @@ function simulateMatch(A, B, opt = {}) {
     onTarget: [onA, onB],
     corners: [Math.round(shotsA * 0.35 + Math.random() * 3), Math.round(shotsB * 0.35 + Math.random() * 3)],
     fouls: [rint(8, 17) + (A.tactic && A.tactic.style === 'pressao' ? 4 : 0), rint(8, 17) + (B.tactic && B.tactic.style === 'pressao' ? 4 : 0)],
-    yellows: [yA, yB],
+    yellows: [yAc, yBc],
     reds: [rA, rB],
     passAcc: [passA, passB],
     xg: [+xa.toFixed(2), +xb.toFixed(2)],

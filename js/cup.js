@@ -208,7 +208,8 @@ function playCupMatch() {
   const id = g.opp, opp = opponentTeam(id);
   const [mb, ob] = homeBoosts(g);
   const myT = { ...myTactic() }, oppT = oppTacticFor(`${c.comp}${c.season}-${md}`, id, g.home);
-  const sideA = { lineup: [...S.lineup], formation: S.formation, boost: mb, tactic: myT };
+  const ml = myMatchLineup();
+  const sideA = { lineup: ml.lineup, formation: S.formation, boost: mb, tactic: myT };
   const sideB = { lineup: opp.lineup, formation: opp.formation, boost: aiBoost() + ob, tactic: oppT };
   const sim = simulateMatch(sideA, sideB);
   const m = {
@@ -216,7 +217,7 @@ function playCupMatch() {
     neutral: !!st.neutral, round: S.round, club: id, home: g.home, gf: sim.ga, ga: sim.gb, added: sim.added, events: sim.events, stats: sim.stats,
     myTactic: myT, oppTactic: oppT, tactic: sim.tactic,
     myOvr: +teamProfile(S.lineup, S.formation).ovr.toFixed(1), oppOvr: +opp.profile.ovr.toFixed(1),
-    formation: S.formation, lineup: [...S.lineup], oppFormation: opp.formation, oppLineup: opp.lineup, stolen: null, lostPlayer: null, compPlayer: null,
+    formation: S.formation, lineup: [...ml.lineup], suspSubs: ml.subs, oppFormation: opp.formation, oppLineup: opp.lineup, stolen: null, lostPlayer: null, compPlayer: null,
   };
   S.results.push(m);
   // jogo ao vivo: dá para trocar a tática; o resultado só entra na copa no fim (ver finishCupLive)
