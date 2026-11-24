@@ -26,14 +26,19 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
-  background: radial-gradient(1200px 600px at 10% -10%, rgba(0, 184, 74, .12), transparent 60%),
-              radial-gradient(900px 500px at 110% 10%, rgba(31, 91, 216, .12), transparent 60%), var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   font-family: Inter, system-ui, sans-serif;
   font-size: 15px; line-height: 1.45;
   min-height: 100vh;
   -webkit-tap-highlight-color: transparent;
+}
+/* Fundo com brilhos numa camada fixa própria: mesmo visual do antigo background-attachment: fixed,
+   mas sem repintar a página inteira a cada rolagem. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1200px 600px at 10% -10%, rgba(0, 184, 74, .12), transparent 60%),
+              radial-gradient(900px 500px at 110% 10%, rgba(31, 91, 216, .12), transparent 60%);
 }
 button { font: inherit; color: inherit; }
 h1, h2, h3 { font-family: 'Barlow Condensed', sans-serif; letter-spacing: .3px; margin: 0; line-height: 1.1; }
@@ -807,3 +812,11 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .gain-tag.up { color: var(--green); }
 /* Online: prévia da formação no lobby */
 .form-preview { max-width: 300px; margin: 10px auto 4px; pointer-events: none; }
+
+/* ---------- Desempenho: listas longas só são desenhadas quando aparecem na tela ---------- */
+.pool-list .prow, .db-grid > *, .card-grid > .card-btn, .sq-list .sq-row, .match-list > *, .market .mk, .feed.compact .ev {
+  content-visibility: auto;
+}
+.pool-list .prow, .sq-list .sq-row, .market .mk, .feed.compact .ev { contain-intrinsic-size: auto 56px; }
+.db-grid > *, .card-grid > .card-btn { contain-intrinsic-size: auto 210px; }
+.match-list > * { contain-intrinsic-size: auto 60px; }

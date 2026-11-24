@@ -966,14 +966,23 @@ function assignLineup(pool, formation) {
 }
 
 /* Melhor escalação possível de um elenco (usado pela IA) */
+/* Melhor formação para um grupo de jogadores. O resultado só depende de quem está no grupo
+   e do bônus, então fica guardado (cache) e é devolvido como cópia: as telas e as rodadas da IA
+   chamam isto muitas vezes com os mesmos elencos. */
+const BEST_CACHE = new Map();
 function bestLineup(pool, boost = 0) {
-  let best = null;
-  for (const fm of Object.keys(FORMATIONS)) {
-    const lineup = assignLineup(pool, fm);
-    const prof = teamProfile(lineup, fm, boost);
-    if (!best || prof.ovr > best.profile.ovr) best = { formation: fm, lineup, profile: prof };
+  const key = boost + '|' + pool.join(','); // mesma ordem = mesmo resultado (desempates idênticos aos de antes)
+  let best = BEST_CACHE.get(key);
+  if (!best) {
+    for (const fm of Object.keys(FORMATIONS)) {
+      const lineup = assignLineup(pool, fm);
+      const prof = teamProfile(lineup, fm, boost);
+      if (!best || prof.ovr > best.profile.ovr) best = { formation: fm, lineup, profile: prof };
+    }
+    if (BEST_CACHE.size > 3000) BEST_CACHE.clear();
+    BEST_CACHE.set(key, best);
   }
-  return best;
+  return { formation: best.formation, lineup: [...best.lineup], profile: { ...best.profile } };
 }
 
 /* ---------- Aleatoriedade ---------- */
