@@ -26,11 +26,12 @@ const admin = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { a
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
-    const token = (req.headers.get('Authorization') || '').replace('Bearer ', '');
+    const body = await req.json();
+    // o aviso de saída (sendBeacon, ao fechar a página) não manda cabeçalho: o token vem no corpo
+    const token = (req.headers.get('Authorization') || '').replace('Bearer ', '') || String(body.token || '');
     const { data: auth, error: authErr } = await admin.auth.getUser(token);
     if (authErr || !auth?.user) return json({ error: 'Sessão inválida. Entre novamente.' }, 401);
     const uid = auth.user.id;
-    const body = await req.json();
     const fn = ACTIONS[body.action as string];
     if (!fn) return json({ error: 'Ação desconhecida.' }, 400);
     const result = await fn(uid, body);
@@ -333,6 +334,13 @@ Object.assign(ACTIONS, {
     return { waiting: true };
   },
 
+  // Fechou a página: marca como ausente quase na hora (10 s de folga para quem só recarregou)
+  async leaving(uid, b) {
+    const { room } = await requireMember(b.room_id, uid);
+    await q(admin.from('room_presence').upsert({ room_id: room.id, user_id: uid, last_seen: new Date(Date.now() - BOT_AFTER_MS + LEAVE_GRACE_MS).toISOString() }));
+    return { ok: true };
+  },
+
   // Sinal de presença (a cada 15 s). Também dá a vez ao bot de quem saiu da sala.
   async ping(uid, b) {
     const { room } = await requireMember(b.room_id, uid);
@@ -420,6 +428,7 @@ async function tryPlayRound(room: any, players: any[]) {
 // é controlado pelo servidor: escolhe no draft o melhor que cabe no orçamento, confirma a
 // escalação que já estava salva e, se vencer, rouba o melhor jogador do adversário.
 const BOT_AFTER_MS = 60000;
+const LEAVE_GRACE_MS = 10000; // quem fechou a página vira bot 10 s depois (se não for só um recarregar)
 async function botTick(roomId: string, caller: string) {
   let acted = 0;
   for (let guard = 0; guard < 60; guard++) {
