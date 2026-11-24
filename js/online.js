@@ -50,6 +50,7 @@ async function onInit() {
 
 /* Chama a função do servidor */
 async function onCall(action, payload = {}) {
+  const t0 = Date.now();
   const { data, error } = await ON.client.functions.invoke('game', { body: { action, ...payload }, headers: { 'x-region': (window.ONLINE_CONFIG && ONLINE_CONFIG.functionRegion) || 'us-east-2' } });
   if (error) {
     let msg = 'Falha de comunicação com o servidor.';
@@ -57,6 +58,8 @@ async function onCall(action, payload = {}) {
     throw new Error(msg);
   }
   if (data && data.error) throw new Error(data.error);
+  // diferença entre o relógio do aparelho e o do servidor (o jogo ao vivo anda pelo relógio do servidor)
+  if (data && data.now) { const rtt = Date.now() - t0; if (ON.clockRtt == null || rtt <= ON.clockRtt * 1.5 + 50) { ON.clockOff = data.now - (t0 + rtt / 2); ON.clockRtt = Math.min(rtt, ON.clockRtt == null ? rtt : ON.clockRtt); } }
   return data;
 }
 async function onAct(action, payload, okMsg) {
@@ -79,7 +82,7 @@ async function onLoadRoom(roomId) {
     c.from('squads').select('*').eq('room_id', roomId),
     c.from('matches').select('*').eq('room_id', roomId).order('created_at'),
     c.from('transfers').select('*').eq('room_id', roomId).order('created_at'),
-    c.from('tactics').select('tactic').eq('room_id', roomId).eq('user_id', ON.user.id).maybeSingle(),
+    c.from('tactics').select('tactic, takers').eq('room_id', roomId).eq('user_id', ON.user.id).maybeSingle(),
     c.from('draft_picks').select('*').eq('room_id', roomId).order('pick_no'),
   ]);
   // falha de rede ou login expirado (comum ao voltar de outro app no celular): não é sala encerrada
@@ -94,14 +97,19 @@ async function onLoadRoom(roomId) {
   const ed = room.data.edition || 1, ofEd = x => (x.edition || 1) === ed;
   ON.matches = (matches.data || []).filter(ofEd); ON.transfers = (transfers.data || []).filter(ofEd);
   ON.myTactic = tactic.data ? tactic.data.tactic : (ON.myTactic || { style: 'posse', mentality: 'equilibrada' });
+  ON.myTakers = tactic.data && Array.isArray(tactic.data.takers) ? tactic.data.takers : (ON.myTakers || []);
   // partida nova chegou: mostra a simulação ao vivo (igual para os dois, vem do servidor)
   // (minha partida da rodada atual que eu ainda não vi; sem depender do relógio do aparelho)
   const fresh = ON.matches.filter(m => !prevIds.has(m.id) && !ON.seen.has(m.id));
   ON.matches.forEach(m => ON.seen.add(m.id));
-  const myFresh = ON.loaded === roomId && fresh.find(m => onIsPlayer(m) && m.round >= ON.room.round - 1); // empate sem roubo já avança a rodada
+  // jogo ao vivo agora (também ao reabrir o site no meio dele): entra na transmissão no minuto em que ela está
+  ON.animDone = ON.animDone || new Set();
+  const liveNow = ON.matches.filter(m => onMatchLive(m) && onServerNow() < onSettleAt(m) && !ON.animDone.has(m.id));
+  const myFresh = liveNow.find(onIsPlayer) || (ON.loaded === roomId && fresh.find(m => onIsPlayer(m) && m.round >= ON.room.round - 1)); // empate sem roubo já avança a rodada
   if (myFresh && ON.anim === null) ON.anim = { id: myFresh.id };
   // quem ficou de fora (folga, eliminado, outro grupo) assiste ao vivo os jogos da rodada, sem spoiler
-  const specFresh = ON.loaded === roomId && !myFresh && ON.players.some(p => p.user_id === ON.user.id) && fresh.filter(m => !onIsPlayer(m) && m.round >= ON.room.round - 1);
+  const amMember = ON.players.some(p => p.user_id === ON.user.id);
+  const specFresh = !myFresh && amMember && (liveNow.length ? liveNow : ON.loaded === roomId ? fresh.filter(m => !onIsPlayer(m) && m.round >= ON.room.round - 1) : []);
   if (specFresh && specFresh.length && ON.anim === null) ON.anim = { spec: true, ids: specFresh.map(m => m.id) };
   // cópia editável da minha escalação (se não houver mudanças locais pendentes)
   const mine = ON.squads[ON.user.id];
@@ -243,7 +251,7 @@ SCREENS.online = () => {
         ${onNewFormat() !== 'knockout' ? `<div class="set-group"><label>${onNewFormat() === 'groups' ? 'Jogos na fase de grupos' : 'Turnos'}</label>
           <div class="seg">${[[1, 'Turno único'], [2, 'Ida e volta']].map(([v, l]) => `<button class="${(ON.newLegs || 1) === v ? 'on' : ''}" data-act="on-legs" data-v="${v}">${l}</button>`).join('')}</div></div>` : ''}
         <div class="set-group"><label>Orçamento de cada participante</label>
-          <div class="seg">${[[170, 'Fácil'], [135, 'Normal'], [115, 'Difícil']].map(([b, l]) => `<button class="${(ON.newBudget || 135) === b ? 'on' : ''}" data-act="on-budget" data-v="${b}">${l} · €${b} mi</button>`).join('')}</div></div>
+          <div class="seg">${ON_BUDGETS.map(([b, l]) => `<button class="${(ON.newBudget || 135) === b ? 'on' : ''} ${b === 800 ? 'super' : ''}" data-act="on-budget" data-v="${b}">${l} · €${b} mi</button>`).join('')}</div>${(ON.newBudget || 135) === 800 ? ON_SUPER_HINT : ''}</div>
         <div class="set-group"><label>Tempo para cada escolha no draft</label>
           <div class="seg">${[30, 60, 90].map(s => `<button class="${(ON.newSecs || 60) === s ? 'on' : ''}" data-act="on-pick-secs" data-v="${s}">${s} s</button>`).join('')}</div></div>
         <button class="btn primary big block" data-act="on-create">Criar sala</button>
@@ -324,7 +332,7 @@ function onLobbyHTML() {
         <div class="btn-row"><button class="btn primary" data-act="on-copy">📋 Copiar código</button><button class="btn ghost" data-act="on-copy-link">🔗 Copiar link</button></div>
         <p class="muted small">Seu amigo abre o jogo, entra em <b>Modo Online → Entrar numa sala</b> e digita o código (ou abre o link).</p></div>
       ${isHost ? '<button class="btn ghost sm cfg-btn" data-act="on-cfg-open" data-mode="lobby">⚙️ Configurações do campeonato</button>' : ''}
-      <div class="fmt-sum">${(FORMAT_INFO[room.format] || FORMAT_INFO.league).icon} <b>${(FORMAT_INFO[room.format] || FORMAT_INFO.league).name}</b>${room.format !== 'knockout' && room.legs === 2 ? ' · ida e volta' : ''} · até ${room.max_players} participantes · €${room.budget} mi · ${room.pick_seconds} s por escolha<br><small class="muted">${(FORMAT_INFO[room.format] || FORMAT_INFO.league).desc}${room.format === 'groups' ? ' (mínimo de 4 participantes)' : ''}</small></div></section>
+      <div class="fmt-sum">${(FORMAT_INFO[room.format] || FORMAT_INFO.league).icon} <b>${(FORMAT_INFO[room.format] || FORMAT_INFO.league).name}</b>${room.format !== 'knockout' && room.legs === 2 ? ' · ida e volta' : ''} · até ${room.max_players} participantes · ${room.budget === 800 ? "🌟 Super times (€800 mi)" : "€" + room.budget + " mi"} · ${room.pick_seconds} s por escolha<br><small class="muted">${(FORMAT_INFO[room.format] || FORMAT_INFO.league).desc}${room.format === 'groups' ? ' (mínimo de 4 participantes)' : ''}</small></div></section>
     <section class="panel on-card"><h3 class="panel-title">Jogadores na sala <span class="count">${ON.players.length}/${room.max_players}</span></h3>
       ${onPlayersList()}
       <h4 class="pd-h">Seu escudo ${me && me.club_id ? '· ' + esc(CLUBS[me.club_id].name) : '(se não escolher, sorteamos um)'}</h4>
@@ -332,11 +340,15 @@ function onLobbyHTML() {
       <h4 class="pd-h">Sua formação · ${onFormOf(ON.user.id)}</h4>
       <div class="seg form-pick">${Object.keys(FORMATIONS).map(f => `<button class="${onFormOf(ON.user.id) === f ? 'on' : ''}" data-act="on-formation" data-v="${f}">${f}</button>`).join('')}</div>
       <div class="form-preview">${fieldHTML(Array(11).fill(null), onFormOf(ON.user.id), { small: true })}</div>
-      <p class="hint">O draft segue as posições da sua formação (goleiro, zagueiros, laterais, volantes, meias, pontas e atacantes). Cada participante escolhe a sua.</p>
+      <p class="hint">No draft, na sua vez você escolhe qualquer posição que ainda falta na sua formação (11 titulares) e, nas 3 últimas rodadas, os reservas. Cada participante escolhe a sua formação.</p>
       <div class="btn-row">${isHost ? `<button class="btn primary big block" data-act="on-start" ${canStart ? '' : 'disabled'}>${canStart ? '⚽ Iniciar partida' : others.length ? 'Aguardando todos ficarem prontos' : 'Aguardando um amigo entrar'}</button>`
       : `<button class="btn ${me && me.ready ? 'ghost' : 'primary'} big block" data-act="on-ready" data-v="${me && me.ready ? '0' : '1'}">${me && me.ready ? 'Cancelar pronto' : '✅ Estou pronto'}</button><p class="hint">O anfitrião inicia quando todos estiverem prontos.</p>`}</div>
     </section></div>`;
 }
+/* Verbas da sala. 🌟 Super times: dinheiro de sobra (o melhor time possível custa uns €550 mi),
+   então todo mundo monta time de craques e quem decide é a tática. */
+const ON_BUDGETS = [[800, '🌟 Super'], [170, 'Fácil'], [135, 'Normal'], [115, 'Difícil']];
+const ON_SUPER_HINT = '<p class="hint super-hint">🌟 <b>Super times:</b> €800 mi para cada um. Dá para pegar só craque; o draft vira disputa pelos melhores e a partida é decidida na tática (estilo, mentalidade, trocas durante o jogo e pênaltis).</p>';
 /* ---------- draft por turnos (mesma regra do servidor) ---------- */
 const DRAFT_FORMATION = '4-3-3';
 const DRAFT_SEQ = draftSeq(DRAFT_FORMATION); // 11 rodadas de titulares (vale para qualquer formação)
@@ -352,9 +364,13 @@ function onDraftTurn(k) {
   const order = ON.room.draft_order || [], n = order.length;
   const round = Math.floor(k / n), i = k % n;
   const uid = order[((i - round) % n + n) % n], form = onFormOf(uid), seq = draftSeq(form);
-  if (round >= seq.length) return { uid, round, slot: round, form, seq, role: null, bench: true }; // reserva
-  return { uid, round, slot: seq[round], form, seq, role: FORMATIONS[form][seq[round]].role };
+  if (round >= seq.length) return { uid, round, slot: round, form, seq, bench: true }; // reserva
+  return { uid, round, slot: null, form, seq, bench: false }; // titular: escolhe qualquer vaga que falta
 }
+/* vagas de titular já preenchidas por um participante */
+function onSlotsOf(uid) { return ON.picks.filter(p => p.user_id === uid && p.slot < 11).map(p => p.slot); }
+/* tira uma ocorrência de cada função de uma lista de funções */
+function onWithout(roles, role) { const i = roles.indexOf(role); return i < 0 ? roles : [...roles.slice(0, i), ...roles.slice(i + 1)]; }
 function onRoundOrder(round) { const o = ON.room.draft_order || [], n = o.length; return o.map((_, i) => o[((i - round) % n + n) % n]); }
 function onPicksOf(uid) { const lineup = Array(11).fill(null); ON.picks.filter(p => p.user_id === uid && p.slot < 11).forEach(p => { lineup[p.slot] = p.player_id; }); return lineup; }
 function onBenchPicksOf(uid) { return ON.picks.filter(p => p.user_id === uid && p.slot >= 11).sort((a, b) => a.slot - b.slot).map(p => p.player_id); }
@@ -374,40 +390,43 @@ function onTurnDraftHTML() {
   const mine = [...myLineup.filter(Boolean), ...myBench];
   const spent = mine.reduce((s, id) => s + PLAYERS[id].value, 0);
   const myNextRound = onMyNextRound(k);
-  const myForm = onFormOf(ON.user.id), mySeq = draftSeq(myForm);
-  const benchLeft = DRAFT_BENCH - Math.max(0, turn.round + 1 - mySeq.length);
-  const leftRoles = [...mySeq.slice(turn.round + 1).map(s => FORMATIONS[myForm][s].role), ...Array(Math.max(0, benchLeft)).fill('ANY')];
-  const baseUsed = new Set(), baseCost = onDraftMinCost(leftRoles, [...taken], baseUsed);
-  const reserveAfter = id => baseUsed.has(id) ? onDraftMinCost(leftRoles, [...taken, id]) : baseCost;
-  // teto da próxima escolha: saldo menos o mínimo para completar as vagas e os reservas que faltarem depois dela
-  const ceilRound = myTurn ? turn.round : myNextRound;
-  const ceilLeft = ceilRound < 0 ? null : [...mySeq.slice(ceilRound + 1).map(s => FORMATIONS[myForm][s].role), ...Array(Math.max(0, DRAFT_BENCH - Math.max(0, ceilRound + 1 - mySeq.length))).fill('ANY')];
-  const ceil = ceilLeft ? room.budget - spent - onDraftMinCost(ceilLeft, [...taken]) : null;
-  const ceilRole = ceilRound < 0 ? '' : ceilRound < mySeq.length ? POS_NAME[FORMATIONS[myForm][mySeq[ceilRound]].role].toLowerCase() : 'reserva';
+  const myForm = onFormOf(ON.user.id), mySeq = draftSeq(myForm), myF = FORMATIONS[myForm];
+  const mySlots = onSlotsOf(ON.user.id), myOpen = draftOpenSlots(myForm, mySlots), myOpenRoles = myOpen.map(i => myF[i].role);
+  const benchDone = myBench.length, starterPhase = myOpen.length > 0; // titulares primeiro; depois os reservas
+  // o que falta comprar depois de pegar alguém desta função (titular) ou depois de um reserva
+  const rolesAfter = role => starterPhase ? [...onWithout(myOpenRoles, role), ...Array(DRAFT_BENCH - benchDone).fill('ANY')] : Array(Math.max(0, DRAFT_BENCH - benchDone - 1)).fill('ANY');
+  const BASE = {};
+  const reserveAfter = id => { const key = starterPhase ? PLAYERS[id].pos : 'RES'; let b = BASE[key]; if (!b) { const used = new Set(); b = BASE[key] = { used, cost: onDraftMinCost(rolesAfter(key), [...taken], used) }; } return b.used.has(id) ? onDraftMinCost(rolesAfter(key), [...taken, id]) : b.cost; };
+  // teto da próxima escolha: o máximo que dá para gastar num jogador e ainda completar titulares e reservas
+  const ceilRoles = myNextRound < 0 && !myTurn ? [] : starterPhase ? [...new Set(myOpenRoles)] : ['RES'];
+  const ceilBy = Object.fromEntries(ceilRoles.map(r => [r, room.budget - spent - onDraftMinCost(rolesAfter(r), [...taken])]));
+  const ceil = ceilRoles.length ? Math.max(...Object.values(ceilBy)) : null;
+  const ceilRole = !ceilRoles.length ? '' : starterPhase ? 'num titular' : 'num reserva';
   const q = slug(ON.draftQ || '');
   // só aparece quem cabe no saldo (deixando o mínimo para completar titulares e reservas)
-  const afford = p => myTurn ? spent + p.value + reserveAfter(p.id) <= room.budget : (ceil == null || p.value <= ceil);
-  // na sua vez a lista fica na posição da vaga; esperando, dá para olhar todas as posições
-  const lockRole = myTurn ? turn.role : null;
-  const avail = Object.values(PLAYERS).filter(p => (onClubF() || (lockRole ? p.pos === lockRole : (!ON.draftPos || ON.draftPos === 'ALL' || p.pos === ON.draftPos))) && (!onClubF() || p.club === ON.draftClub) && priceOk(p, ON.draftPrice) && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q)) && afford(p)).sort((a, b) => b.ovr - a.ovr);
+  const afford = p => myTurn ? spent + p.value + reserveAfter(p.id) <= room.budget : (ceil == null || p.value <= (ceilBy[p.pos] ?? ceil));
+  // na sua vez (titular) só as posições que ainda faltam; esperando, dá para olhar todas
+  const pickRoles = myTurn && !turn.bench ? myOpenRoles : null;
+  const posSel = ON.draftPos && ON.draftPos !== 'ALL' && (!pickRoles || pickRoles.includes(ON.draftPos)) ? ON.draftPos : 'ALL';
+  const avail = Object.values(PLAYERS).filter(p => (onClubF() ? (!pickRoles || pickRoles.includes(p.pos)) : posSel !== 'ALL' ? p.pos === posSel : (!pickRoles || pickRoles.includes(p.pos))) && (!onClubF() || p.club === ON.draftClub) && priceOk(p, ON.draftPrice) && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q)) && afford(p)).sort((a, b) => b.ovr - a.ovr);
   const why = p => {
     if (!myTurn) return 'Aguarde sua vez';
-    if (turn.role && p.pos !== turn.role) return 'Vaga atual: ' + turn.role;
+    if (pickRoles && !pickRoles.includes(p.pos)) return 'Vaga de ' + p.pos + ' já preenchida';
     if (mine.filter(id => PLAYERS[id].club === p.club).length >= CLUB_CAP) return `Máx. ${CLUB_CAP} do clube`;
     if (spent + p.value + reserveAfter(p.id) > room.budget) return 'Não sobra p/ completar';
     return '';
   };
-  const posName = turn.role ? POS_NAME[turn.role] : 'Reserva';
+  const roleCount = r => myOpenRoles.filter(x => x === r).length;
   const last = ON.picks[ON.picks.length - 1];
   return `<section class="panel draft-turn ${myTurn ? 'my-turn' : ''}">
       <div class="dt-head">
-        <div><div class="kicker">Escolha ${k + 1} de ${total} · ${turn.round < DRAFT_SEQ.length ? `posição ${turn.round + 1} de ${DRAFT_SEQ.length}` : `reserva ${turn.round - DRAFT_SEQ.length + 1} de ${DRAFT_BENCH}`}</div>
+        <div><div class="kicker">Escolha ${k + 1} de ${total} · ${turn.round < DRAFT_SEQ.length ? `titular ${turn.round + 1} de ${DRAFT_SEQ.length}` : `reserva ${turn.round - DRAFT_SEQ.length + 1} de ${DRAFT_BENCH}`}</div>
           <div class="dt-timer" id="dt-timer" title="Tempo para esta escolha">⏱️ --</div>
-          <h2>${myTurn ? (turn.role ? '🟢 Sua vez! Escolha um ' + posName.toLowerCase() : '🟢 Sua vez! Escolha um reserva (qualquer posição)') : '⏳ Vez de ' + esc(onName(turn.uid))}</h2>
-          <p class="muted">${myTurn ? '' : `Você escolhe ${myNextRound === turn.round ? 'logo depois nesta posição' : 'na próxima posição'}.`}${last ? ` Última escolha: <b>${esc(onName(last.user_id))}</b> pegou <b>${esc(PLAYERS[last.player_id].name)}</b> (${PLAYERS[last.player_id].ovr})${last.auto ? ' <span class="auto-tag">automática · tempo esgotado</span>' : ''}.` : ''}</p></div>
-        <div class="dt-order"><small>Ordem nesta rodada</small>${onRoundOrder(turn.round).map(u => { const done = ON.picks.some(p => p.user_id === u && Math.floor(p.pick_no / n) === turn.round); const fu = onFormOf(u); return `<span class="dt-chip ${u === turn.uid ? 'now' : ''} ${done ? 'done' : ''}" title="${fu}">${onCrest(ON.players.find(p => p.user_id === u), 18)} ${esc(onName(u))} <small>${turn.round < 11 ? FORMATIONS[fu][draftSeq(fu)[turn.round]].role : 'RES'}</small>${done ? ' ✓' : ''}</span>`; }).join('<i>›</i>')}</div>
+          <h2>${myTurn ? (!turn.bench ? '🟢 Sua vez! Escolha qualquer posição que falta no seu time' : '🟢 Sua vez! Escolha um reserva (qualquer posição)') : '⏳ Vez de ' + esc(onName(turn.uid))}</h2>
+          <p class="muted">${myTurn ? (!turn.bench ? `Faltam: ${[...new Set(myOpenRoles)].map(r => r + (roleCount(r) > 1 ? ' ×' + roleCount(r) : '')).join(' · ')}.` : '') : `Você escolhe ${myNextRound === turn.round ? 'logo depois nesta rodada' : 'na próxima rodada'}.`}${last ? ` Última escolha: <b>${esc(onName(last.user_id))}</b> pegou <b>${esc(PLAYERS[last.player_id].name)}</b> (${PLAYERS[last.player_id].ovr})${last.auto ? ' <span class="auto-tag">automática · tempo esgotado</span>' : ''}.` : ''}</p></div>
+        <div class="dt-order"><small>Ordem nesta rodada</small>${onRoundOrder(turn.round).map(u => { const done = ON.picks.some(p => p.user_id === u && Math.floor(p.pick_no / n) === turn.round); const fu = onFormOf(u); return `<span class="dt-chip ${u === turn.uid ? 'now' : ''} ${done ? 'done' : ''}" title="${fu}">${onCrest(ON.players.find(p => p.user_id === u), 18)} ${esc(onName(u))} <small>${turn.round < 11 ? 'TIT' : 'RES'}</small>${done ? ' ✓' : ''}</span>`; }).join('<i>›</i>')}</div>
       </div>
-      <div class="dt-seq"><small class="muted">Sua formação ${myForm}:</small> ${[...mySeq.map(s => FORMATIONS[myForm][s].role), ...Array(DRAFT_BENCH).fill('RES')].map((l, r) => `<span class="${r < turn.round ? 'done' : r === turn.round ? 'now' : ''} ${r >= mySeq.length ? 'res' : ''}">${l}</span>`).join('')}</div>
+      <div class="dt-seq"><small class="muted">Sua formação ${myForm}:</small> ${[...mySeq.map(s => ({ l: myF[s].role, done: mySlots.includes(s) })), ...Array(DRAFT_BENCH).fill(0).map((_, i) => ({ l: 'RES', done: i < benchDone, res: true }))].map(x => `<span class="${x.done ? 'done' : myTurn && (x.res ? !starterPhase : true) ? 'now' : ''} ${x.res ? 'res' : ''}">${x.l}</span>`).join('')}</div>
     </section>
     <div class="draft-grid">
       <section class="panel">
@@ -415,12 +434,12 @@ function onTurnDraftHTML() {
         <div class="finance"><div class="fin-grid">
           <div><small>Orçamento</small><b>${fmtMoney(room.budget)}</b></div>
           <div><small>Gasto</small><b class="spent">${fmtMoney(spent)}</b></div>
-          <div><small>Saldo</small><b class="bal">${fmtMoney(room.budget - spent)}</b></div></div>${ceil != null ? `<div class="fin-ceil ${ceil < 0 ? 'warn' : ''}">💡 ${myTurn ? 'Nesta escolha' : 'Na sua próxima escolha'} (${ceilRole}) você pode gastar até <b>${fmtMoney(Math.max(0, ceil))}</b> e ainda completar os titulares e os ${DRAFT_BENCH} reservas.</div>` : ''}</div>
+          <div><small>Saldo</small><b class="bal">${fmtMoney(room.budget - spent)}</b></div></div>${ceil != null ? `<div class="fin-ceil ${ceil < 0 ? 'warn' : ''}">💡 ${myTurn ? 'Nesta escolha' : 'Na sua próxima escolha'} você pode gastar até <b>${fmtMoney(Math.max(0, ceil))}</b> ${ceilRole} e ainda completar os titulares e os ${DRAFT_BENCH} reservas.</div>` : ''}</div>
         ${fieldHTML(myLineup, myForm)}
         <h4 class="pd-h">Reservas do draft (${myBench.length}/${DRAFT_BENCH})</h4>${myBench.length ? `<div class="bench">${myBench.map(id => card(PLAYERS[id], { cls: 'sm' })).join('')}</div>` : '<p class="empty">As 3 últimas rodadas são de reservas, de qualquer posição.</p>'}
       </section>
       <section class="panel pool">
-        <div class="pool-head"><div class="pool-title">${lockRole ? esc(posName) + 's disponíveis' : 'Jogadores disponíveis'} <span class="muted">(${avail.length})</span>${myTurn ? '' : ' <small class="muted">· dá uma olhada enquanto espera a sua vez</small>'}</div>${lockRole ? '' : `<div class="chips"><button class="chip ${!ON.draftPos || ON.draftPos === 'ALL' ? 'on' : ''}" data-act="on-draft-pos" data-v="ALL">Todas</button>${POS_LIST.map(p => `<button class="chip ${ON.draftPos === p ? 'on' : ''}" data-act="on-draft-pos" data-v="${p}">${p}</button>`).join('')}</div>`}
+        <div class="pool-head"><div class="pool-title">${pickRoles ? 'Posições que faltam no seu time' : 'Jogadores disponíveis'} <span class="muted">(${avail.length})</span>${myTurn ? '' : ' <small class="muted">· dá uma olhada enquanto espera a sua vez</small>'}</div><div class="chips"><button class="chip ${posSel === 'ALL' ? 'on' : ''}" data-act="on-draft-pos" data-v="ALL">${pickRoles ? 'Todas que faltam' : 'Todas'}</button>${(pickRoles ? POS_LIST.filter(p => pickRoles.includes(p)) : POS_LIST).map(p => `<button class="chip ${posSel === p ? 'on' : ''}" data-act="on-draft-pos" data-v="${p}">${p}${pickRoles && roleCount(p) > 1 ? ' ×' + roleCount(p) : ''}</button>`).join('')}</div>
           <div class="filters"><input type="search" placeholder="Buscar jogador ou clube..." value="${esc(ON.draftQ || '')}" data-input="on-draft-q" aria-label="Buscar">${clubDropdownHTML(ON.draftClub || 'ALL', 'on-draft-club', onClubGroups())}${priceSelectHTML(ON.draftPrice, 'on-draft-price')}</div></div>
         <div class="pool-list">${lazyRowsHTML('on-draft', avail, p => { const w = why(p); return `<button class="prow ${w ? 'dis' : ''}" data-act="${w ? '' : 'on-pick'}" data-id="${p.id}" title="${esc(w)}">
           <span class="prow-ovr ${tier(p.ovr)}">${p.ovr}</span><span class="prow-av">${photo(p)}</span>
@@ -609,7 +628,7 @@ function onCfgModal() {
     ${c.format !== 'knockout' ? `<div class="set-group"><label>${c.format === 'groups' ? 'Jogos na fase de grupos' : 'Turnos'}</label>
       <div class="seg">${[[1, 'Turno único'], [2, 'Ida e volta']].map(([v, l]) => `<button class="${c.legs === v ? 'on' : ''}" data-act="on-cfg" data-k="legs" data-v="${v}">${l}</button>`).join('')}</div></div>` : ''}
     <div class="set-group"><label>Orçamento de cada participante</label>
-      <div class="seg">${[[170, 'Fácil'], [135, 'Normal'], [115, 'Difícil']].map(([b, l]) => `<button class="${c.budget === b ? 'on' : ''}" data-act="on-cfg" data-k="budget" data-v="${b}">${l} · €${b} mi</button>`).join('')}</div></div>
+      <div class="seg">${ON_BUDGETS.map(([b, l]) => `<button class="${c.budget === b ? 'on' : ''} ${b === 800 ? 'super' : ''}" data-act="on-cfg" data-k="budget" data-v="${b}">${l} · €${b} mi</button>`).join('')}</div>${c.budget === 800 ? ON_SUPER_HINT : ''}</div>
     <div class="set-group"><label>Tempo para cada escolha no draft</label>
       <div class="seg">${[30, 60, 90].map(s => `<button class="${c.pick_seconds === s ? 'on' : ''}" data-act="on-cfg" data-k="pick_seconds" data-v="${s}">${s} s</button>`).join('')}</div></div>
     ${restart ? '<p class="hint">Os elencos são zerados e todos voltam para a sala de espera para escolher escudo e formação. Quem saiu da sala fica de fora.</p>' : '<p class="hint">Ao salvar, todos precisam marcar "Pronto" de novo.</p>'}
@@ -737,6 +756,41 @@ function onHistoryHTML() {
 }
 
 /* ---------- animação da partida (mesmo resultado do servidor para todos) ---------- */
+/* Relógio do jogo ao vivo: anda pela hora do servidor, então todos veem o mesmo minuto
+   (e a troca de tática de um aparece igual para o outro). Replay de jogo antigo começa na hora. */
+const ON_MS_PER_MIN = 150;
+function onServerNow() { return Date.now() + (ON.clockOff || 0); }
+function onMatchLive(m) { return !!(m && m.steal_status === 'live' && m.result && m.result.liveStart); }
+function onLiveEnd(m) { return m.result.liveStart + (90 + (m.result.added || 3)) * (m.result.msPerMin || ON_MS_PER_MIN); }
+const ON_PEN_PICK_MS = 20000; // mesmo tempo do servidor para escolher os cobradores
+function onGoesToPens(m) { return m.stage === 'ko' && m.home_goals === m.away_goals; }
+function onSettleAt(m) { return onLiveEnd(m) + (onGoesToPens(m) ? ON_PEN_PICK_MS : 0); }
+function onRunClock(total, step) {
+  clearTimer();
+  let shown = 0;
+  UI.timer = setInterval(() => {
+    if (!ON.anim) { clearTimer(); return; }
+    const target = Math.min(total, Math.floor((onServerNow() - ON.anim.t0) / ON_MS_PER_MIN));
+    while (shown < target && UI.timer) { shown++; ON.anim.min = shown; step(shown); }
+  }, 40);
+}
+// eventos de uma partida até agora; se a partida mudou (troca de tática), recomeça do minuto atual
+function onEventsUpTo(st, m, min) {
+  const ev = m.result.events;
+  if (st.ref !== ev) { st.ref = ev; st.ei = ev.filter(e => e.min < min).length; }
+  const out = [];
+  while (st.ei < ev.length && ev[st.ei].min <= min) out.push(ev[st.ei++]);
+  return out;
+}
+const onScoreAt = (m, min) => [0, 1].map(i => m.result.events.filter(e => e.type === 'goal' && e.min <= min && e.side === 'AB'[i]).length);
+function onScheduleSettle(ms) {
+  const live = ms.filter(onMatchLive); if (!live.length) return;
+  const wait = Math.max(0, Math.max(...live.map(onSettleAt)) + 800 - onServerNow());
+  const roomId = ON.roomId;
+  clearTimeout(ON.settleT);
+  ON.settleT = setTimeout(() => { if (ON.roomId === roomId) onCall('settle', { room_id: roomId }).then(() => onRefresh(true)).catch(() => { }); }, wait);
+}
+
 function onAnimHTML() {
   const m = ON.matches.find(x => x.id === ON.anim.id); if (!m) { ON.anim = null; return ''; }
   const meHome = m.home === ON.user.id, oppId = meHome ? m.away : m.home;
@@ -748,8 +802,9 @@ function onAnimHTML() {
       <div class="sb-progress"><i id="mbar"></i></div>
     </div>
     <div id="flash" class="goal-flash"></div>
+    <div id="pens-area"></div>
+    <div class="btn-row center">${onMatchLive(m) ? '<button class="btn primary" id="on-live-tac" data-act="on-lt-open">📋 Mudar tática</button>' : ''}<button class="btn ghost" data-act="on-skip">Pular para o resultado ⏭</button></div>
     <div class="panel feed-panel"><ul id="feed" class="feed"></ul></div>
-    <div class="btn-row center"><button class="btn ghost" data-act="on-skip">Pular para o resultado ⏭</button></div>
   </div>`;
 }
 function onEvText(e, m, mySide) {
@@ -759,38 +814,116 @@ function onEvText(e, m, mySide) {
   if (e.type === 'yellow') return `Cartão amarelo para ${n} <span class="muted">(${team})</span>`;
   if (e.type === 'red') return `<b>Expulso!</b> ${n} <span class="muted">(${team})</span>`;
   if (e.type === 'tactic') return e.side === 'N' ? 'Duelo tático equilibrado: ninguém leva vantagem no esquema.' : `<b>Leitura tática:</b> o ${STYLES[e.style].name} de ${team} está funcionando!`;
+  if (e.type === 'tacswap') return `<b>Mudança tática!</b> ${team} passa a jogar no ${STYLES[e.style].icon} ${STYLES[e.style].name} · ${MENTALITIES[e.mentality].icon} ${MENTALITIES[e.mentality].name}`;
   if (e.type === 'chance') return { save: `Grande defesa após chute de ${n}!`, post: `NA TRAVE! ${n} quase marca.`, wide: `${n} finaliza para fora.` }[e.kind];
   return '';
 }
 function onPlayAnim() {
-  const m = ON.matches.find(x => x.id === ON.anim.id); if (!m) return;
-  const r = m.result, total = 90 + (r.added || 3), mySide = m.home === ON.user.id ? 'A' : 'B';
-  let min = 0, a = 0, b = 0, ei = 0;
+  const m0 = ON.matches.find(x => x.id === ON.anim.id); if (!m0) return;
+  const total = 90 + (m0.result.added || 3), mySide = m0.home === ON.user.id ? 'A' : 'B';
+  ON.anim.t0 = ON.anim.t0 || (onMatchLive(m0) ? m0.result.liveStart : onServerNow());
+  const st = {};
   const $ = id => document.getElementById(id);
-  const add = (h, cls = '') => $('feed').insertAdjacentHTML('afterbegin', `<li class="ev ${cls}">${h}</li>`);
-  add(`<span class="ev-min">0'</span><span class="ev-ic">📣</span><span>Bola rolando! Rodada ${m.round}</span>`, 'info');
-  clearTimer();
-  UI.timer = setInterval(() => {
-    min++; $('clock').textContent = fmtMin(min); $('mbar').style.width = (min / total * 100) + '%';
-    while (ei < r.events.length && r.events[ei].min <= min) {
-      const e = r.events[ei++];
+  const add = (h, cls = '') => { const f = $('feed'); if (f) f.insertAdjacentHTML('afterbegin', `<li class="ev ${cls}">${h}</li>`); };
+  add(`<span class="ev-min">0'</span><span class="ev-ic">📣</span><span>${onMatchLive(m0) ? 'Ao vivo' : 'Replay'} · Rodada ${m0.round}</span>`, 'info');
+  onRunClock(total, min => {
+    const m = ON.matches.find(x => x.id === ON.anim.id) || m0;
+    if (!$('clock')) { clearTimer(); return; }
+    $('clock').textContent = fmtMin(min); $('mbar').style.width = (min / total * 100) + '%';
+    for (const e of onEventsUpTo(st, m, min)) {
       if (e.type === 'goal') {
-        const mine = e.side === mySide; if (mine) a++; else b++;
-        $('sa').textContent = a; $('sb').textContent = b;
+        const mine = e.side === mySide;
         const fl = $('flash'); fl.className = 'goal-flash show ' + (mine ? 'mine' : 'theirs'); fl.innerHTML = `<span>GOOOL!</span><small>${esc(PLAYERS[e.player].name)}</small>`;
         setTimeout(() => { fl.className = 'goal-flash'; }, 1300);
       }
       add(`<span class="ev-min">${fmtMin(e.min)}</span><span class="ev-ic">${evIcon[e.type]}</span><span>${onEvText(e, m, mySide)}</span>`, e.type + ' side-' + (e.side === mySide ? 'A' : 'B'));
     }
+    const sc = onScoreAt(m, min), a = mySide === 'A' ? sc[0] : sc[1], b = mySide === 'A' ? sc[1] : sc[0];
+    if ($('sa').textContent !== String(a)) $('sa').textContent = a;
+    if ($('sb').textContent !== String(b)) $('sb').textContent = b;
+    if (min >= total - 3) { const tb = $('on-live-tac'); if (tb) tb.remove(); if (ON.liveT) { ON.liveT = null; closeModal(); } }
     if (min === 45) add(`<span class="ev-min">45'</span><span class="ev-ic">⏸️</span><span>Intervalo: ${a} × ${b}</span>`, 'info');
-    if (min >= total) { clearTimer(); add(`<span class="ev-min">FIM</span><span class="ev-ic">🏁</span><span>Fim de jogo! ${a} × ${b}</span>`, 'info'); setTimeout(onEndAnim, 1300); }
-  }, SPEED.lenta.ms); // no online a partida passa sempre na velocidade lenta, igual para todos
+    if (min >= total) {
+      clearTimer(); add(`<span class="ev-min">FIM</span><span class="ev-ic">🏁</span><span>Fim de jogo! ${a} × ${b}${onGoesToPens(m) ? ' · vai para os pênaltis!' : ''}</span>`, 'info'); onScheduleSettle([m]);
+      if (onGoesToPens(m) && (onMatchLive(m) || m.result.shootout)) onPensPhase(m.id); else setTimeout(onEndAnim, 1300);
+    }
+  });
 }
+/* ---------- pênaltis no online: 20 s para escolher os cobradores, depois todos veem a disputa ---------- */
+const ON_PEN_KIND = { gol: 'GOL!', defesa: 'DEFENDEU!', fora: 'PRA FORA!', trave: 'NA TRAVE!' };
+function onPensPhase(matchId) {
+  const m = ON.matches.find(x => x.id === matchId); if (!m || !ON.anim) return;
+  const side = m.home === ON.user.id ? 'A' : m.away === ON.user.id ? 'B' : null;
+  const lineup = side ? (side === 'A' ? m.result.home : m.result.away).lineup : [];
+  const saved = (ON.myTakers || []).filter(id => lineup.includes(id)).slice(0, 5);
+  ON.anim.pen = { id: matchId, side, takers: saved.length === 5 ? saved : autoTakers(lineup), sent: false, shown: -1, revealAt: 0, doneAt: 0 };
+  const tb = document.getElementById('on-live-tac'); if (tb) tb.remove();
+  document.querySelector('.feed-panel') && document.querySelector('.feed-panel').classList.add('dim');
+  onPensDraw();
+  clearTimer();
+  UI.timer = setInterval(onPensTick, 250);
+}
+function onPensTick() {
+  const P = ON.anim && ON.anim.pen; if (!P) { clearTimer(); return; }
+  const m = ON.matches.find(x => x.id === P.id); if (!m) return;
+  const sh = m.result.shootout, now = onServerNow();
+  if (!sh) {
+    const el = document.getElementById('pen-count'); if (el) el.textContent = Math.max(0, Math.ceil((onSettleAt(m) - now) / 1000)) + ' s';
+    if (now > onSettleAt(m) + 6000 && !P.asked) { P.asked = true; onCall('settle', { room_id: ON.roomId }).then(() => onRefresh(true)).catch(() => { }); }
+    return;
+  }
+  if (!P.revealAt) P.revealAt = Date.now();
+  const n = Math.min(sh.kicks.length, Math.floor((Date.now() - P.revealAt) / 1500) + 1);
+  if (n !== P.shown) { P.shown = n; onPensDraw(); }
+  if (P.shown >= sh.kicks.length) { if (!P.doneAt) P.doneAt = Date.now(); else if (Date.now() - P.doneAt > 3500) onEndAnim(); }
+}
+function onPensDraw() {
+  const P = ON.anim && ON.anim.pen, box = document.getElementById('pens-area'); if (!P || !box) return;
+  const m = ON.matches.find(x => x.id === P.id); if (!m) return;
+  const sh = m.result.shootout;
+  const nameOf = s => esc(onName(s === 'A' ? m.home : m.away));
+  if (!sh) {
+    if (!P.side) { box.innerHTML = `<section class="panel pens-head"><h2>🎯 Pênaltis!</h2><p class="muted">Os técnicos estão escolhendo os cobradores… <b id="pen-count"></b></p></section>`; return; }
+    const opp = P.side === 'A' ? m.result.away : m.result.home, mine = P.side === 'A' ? m.result.home : m.result.away;
+    const keeper = keeperOf(opp.lineup, opp.formation);
+    const list = mine.lineup.filter(id => PLAYERS[id]).sort((a, b) => penSkill(PLAYERS[b]) - penSkill(PLAYERS[a]));
+    box.innerHTML = `<section class="panel pens-head"><h2>🎯 Pênaltis!</h2>
+      <p class="muted">Escolha a ordem dos 5 cobradores em <b id="pen-count"></b>. Se não confirmar, valem os da sua última disputa (ou os melhores batedores). Goleiro deles: <b>${PLAYERS[keeper] ? esc(PLAYERS[keeper].name) + ' (' + PLAYERS[keeper].ovr + ')' : '—'}</b>.</p>
+      <div class="pen-list">${list.map(id => { const p = PLAYERS[id], k = P.takers.indexOf(id), pct = Math.round(penChance(id, keeper) * 100);
+        return `<button class="pen-row ${k >= 0 ? 'on' : ''}" data-act="on-pen-pick" data-id="${id}" ${P.sent ? 'disabled' : ''}><span class="pen-n">${k >= 0 ? k + 1 : ''}</span><span class="prow-av">${photo(p)}</span><span class="prow-name"><b>${esc(p.shirt)}</b><small>${p.pos} · OVR ${p.ovr}</small></span><span class="pen-pct ${pct >= 80 ? 'up' : pct < 70 ? 'down' : ''}">${pct}%<small>chance de gol</small></span></button>`; }).join('')}</div>
+      <div class="btn-row center">${P.sent ? '<span class="res-badge w">✔ Cobradores confirmados</span>' : `<button class="btn ghost" data-act="on-pen-auto">Automático</button><button class="btn primary" data-act="on-pen-send" ${P.takers.length ? '' : 'disabled'}>Confirmar cobradores</button>`}</div></section>`;
+    return;
+  }
+  const k = sh.kicks.slice(0, Math.max(0, P.shown)), last = k[k.length - 1];
+  const sc = s => k.filter(x => x.side === s && x.scored).length;
+  const dots = s => { const ks = k.filter(x => x.side === s); return Array.from({ length: Math.max(5, ks.length) }, (_, i) => `<i class="pd ${ks[i] ? (ks[i].scored ? 'ok' : 'x') : ''}"></i>`).join(''); };
+  const done = P.shown >= sh.kicks.length, win = sh.winner === 'A' ? m.home : m.away;
+  box.innerHTML = `<section class="scoreboard panel pens-sb">
+      <div class="sb-team"><span>${nameOf('A')}</span><div class="pen-dots">${dots('A')}</div></div>
+      <div class="sb-center"><div class="sb-score"><span>${sc('A')}</span><i>:</i><span>${sc('B')}</span></div><div class="sb-clock">${done ? (win === ON.user.id ? '🎉 VOCÊ AVANÇA!' : P.side ? '😢 ELIMINADO' : esc(onName(win)) + ' avança') : 'Pênaltis'}</div></div>
+      <div class="sb-team"><span>${nameOf('B')}</span><div class="pen-dots">${dots('B')}</div></div></section>
+    ${last ? `<div class="panel pen-kick ${last.scored ? 'ok' : 'x'}"><span class="pk-who">${esc(PLAYERS[last.taker].name)} <small>(${nameOf(last.side)})</small></span><b>${ON_PEN_KIND[last.kind]}</b>${last.kind === 'defesa' ? `<small>${esc(PLAYERS[last.keeper].name)} pegou!</small>` : ''}</div>` : '<div class="panel pen-kick"><span class="pk-who">Os jogadores se preparam…</span></div>'}`;
+}
+/* Troca de tática no online: o jogo NÃO pausa (o outro está assistindo junto) */
+function onLiveTacticModal() {
+  const m = ON.anim && ON.matches.find(x => x.id === ON.anim.id);
+  if (!m || !onMatchLive(m)) return;
+  const side = m.home === ON.user.id ? 'A' : 'B', r = m.result;
+  const left = 3 - (r.changes || []).filter(c => c.side === side).length;
+  ON.liveT = ON.liveT || { ...(side === 'A' ? r.home.tactic : r.away.tactic) };
+  const t = ON.liveT;
+  modal(`<div class="live-tac"><h3>📋 Mudar a tática</h3>
+    <p class="muted">O jogo continua rolando (o rival está assistindo junto). A tática nova vale a partir de 2 minutos depois de confirmar. ${left > 0 ? `Trocas restantes neste jogo: <b>${left}</b>.` : '<b>Você já fez as 3 trocas deste jogo.</b>'}</p>
+    <div class="tpick-group"><h4>Estilo de jogo</h4><div class="lt-styles">${Object.entries(STYLES).map(([k, x]) => `<button class="lt-btn ${t.style === k ? 'on' : ''}" data-act="on-lt-style" data-v="${k}">${x.icon} ${x.name}<small class="muted">${x.desc}</small></button>`).join('')}</div></div>
+    <div class="tpick-group"><h4>Mentalidade</h4><div class="seg ment">${Object.entries(MENTALITIES).map(([k, x]) => `<button class="${t.mentality === k ? 'on' : ''}" data-act="on-lt-ment" data-v="${k}">${x.icon} ${x.name}</button>`).join('')}</div></div>
+    <div class="modal-btns"><button class="btn ghost" data-act="on-lt-close">Voltar ao jogo</button>${left > 0 ? '<button class="btn primary" data-act="on-lt-apply">Confirmar troca</button>' : ''}</div></div>`, 'wide');
+}
+
 /* ---------- quem está de fora assiste aos jogos da rodada ao vivo ---------- */
 function onSpecMatches() { return (ON.anim.ids || []).map(id => ON.matches.find(x => x.id === id)).filter(Boolean); }
 function onSpecHTML() {
   const ms = onSpecMatches(); if (!ms.length) { ON.anim = null; return ''; }
-  const team = (u, side) => `<div class="sb-team">${onCrest(ON.players.find(p => p.user_id === u), 40)}<span>${esc(onName(u))}</span></div>`;
+  const team = u => `<div class="sb-team">${onCrest(ON.players.find(p => p.user_id === u), 40)}<span>${esc(onName(u))}</span></div>`;
   return `<div class="match spec">
     <div class="panel spec-head"><div class="kicker">👀 Você está de fora nesta rodada · assistindo ao vivo</div>
       <h3>${esc(ms[0].label || 'Rodada ' + ms[0].round)}${ms.length > 1 ? ` · ${ms.length} jogos` : ''}</h3>
@@ -804,41 +937,74 @@ function onSpecHTML() {
   </div>`;
 }
 function onPlaySpec() {
-  const ms = onSpecMatches(); if (!ms.length) return;
-  const total = Math.max(...ms.map(m => 90 + (m.result.added || 3)));
-  const sc = ms.map(() => [0, 0]), ei = ms.map(() => 0);
+  const ms0 = onSpecMatches(); if (!ms0.length) return;
+  const total = Math.max(...ms0.map(m => 90 + (m.result.added || 3)));
+  ON.anim.t0 = ON.anim.t0 || (ms0.some(onMatchLive) ? Math.min(...ms0.filter(onMatchLive).map(m => m.result.liveStart)) : onServerNow());
+  const sts = ms0.map(() => ({}));
   const $ = id => document.getElementById(id);
-  const add = (h, cls = '') => $('feed').insertAdjacentHTML('afterbegin', `<li class="ev ${cls}">${h}</li>`);
+  const add = (h, cls = '') => { const f = $('feed'); if (f) f.insertAdjacentHTML('afterbegin', `<li class="ev ${cls}">${h}</li>`); };
   const vs = m => `${esc(onName(m.home))} × ${esc(onName(m.away))}`;
-  add(`<span class="ev-min">0'</span><span class="ev-ic">📣</span><span>Bola rolando! ${esc(ms[0].label || 'Rodada ' + ms[0].round)}</span>`, 'info');
-  let min = 0;
-  clearTimer();
-  UI.timer = setInterval(() => {
-    min++; $('clock').textContent = fmtMin(Math.min(min, total)); $('mbar').style.width = (min / total * 100) + '%';
+  add(`<span class="ev-min">0'</span><span class="ev-ic">📣</span><span>Bola rolando! ${esc(ms0[0].label || 'Rodada ' + ms0[0].round)}</span>`, 'info');
+  onRunClock(total, min => {
+    if (!$('clock')) { clearTimer(); return; }
+    $('clock').textContent = fmtMin(min); $('mbar').style.width = (min / total * 100) + '%';
+    const ms = ms0.map(m => ON.matches.find(x => x.id === m.id) || m);
+    const scs = ms.map(m => onScoreAt(m, min));
     ms.forEach((m, i) => {
-      const r = m.result, end = 90 + (r.added || 3);
-      while (ei[i] < r.events.length && r.events[ei[i]].min <= min) {
-        const e = r.events[ei[i]++];
+      const end = 90 + (m.result.added || 3);
+      for (const e of onEventsUpTo(sts[i], m, min)) {
         if (e.type === 'chance' || e.type === 'tactic') continue; // vários jogos: só o que importa
         if (e.type === 'goal') {
-          sc[i][e.side === 'A' ? 0 : 1]++;
-          const el = $((e.side === 'A' ? 'sa' : 'sb') + i); el.textContent = sc[i][e.side === 'A' ? 0 : 1]; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+          const el = $((e.side === 'A' ? 'sa' : 'sb') + i); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
           const fl = $('flash'); fl.className = 'goal-flash show mine'; fl.innerHTML = `<span>GOOOL!</span><small>${esc(PLAYERS[e.player].name)} · ${esc(onName(e.side === 'A' ? m.home : m.away))}</small>`;
           setTimeout(() => { fl.className = 'goal-flash'; }, 1300);
         }
         add(`<span class="ev-min">${fmtMin(e.min)}</span><span class="ev-ic">${evIcon[e.type]}</span><span>${onEvText(e, m, 'A')}${ms.length > 1 ? `<small>${vs(m)}</small>` : ''}</span>`, e.type + ' side-' + e.side);
       }
-      if (min === end) {
-        const p = r.penalties;
-        if (p) $('pen' + i).textContent = `pênaltis ${p.home} × ${p.away}`;
-        add(`<span class="ev-min">FIM</span><span class="ev-ic">🏁</span><span>${vs(m)}: ${sc[i][0]} × ${sc[i][1]}${p ? ` (pênaltis ${p.home} × ${p.away}, passa ${esc(onName(p.winner))})` : ''}</span>`, 'info');
-      }
+      $('sa' + i).textContent = scs[i][0]; $('sb' + i).textContent = scs[i][1];
+      if (min === end) add(`<span class="ev-min">FIM</span><span class="ev-ic">🏁</span><span>${vs(m)}: ${scs[i][0]} × ${scs[i][1]}${onGoesToPens(m) ? ' · vai para os pênaltis!' : ''}</span>`, 'info');
     });
-    if (min === 45) add(`<span class="ev-min">45'</span><span class="ev-ic">⏸️</span><span>Intervalo: ${ms.map((m, i) => `${vs(m)} ${sc[i][0]} × ${sc[i][1]}`).join(' · ')}</span>`, 'info');
-    if (min >= total) { clearTimer(); setTimeout(onEndAnim, 2500); }
-  }, SPEED.lenta.ms); // mesma velocidade da partida de quem está jogando
+    if (min === 45) add(`<span class="ev-min">45'</span><span class="ev-ic">⏸️</span><span>Intervalo: ${ms.map((m, i) => `${vs(m)} ${scs[i][0]} × ${scs[i][1]}`).join(' · ')}</span>`, 'info');
+    if (min >= total) {
+      clearTimer(); onScheduleSettle(ms);
+      const pen = ms.filter(onGoesToPens);
+      if (!pen.length) { setTimeout(onEndAnim, 2500); return; }
+      // pênaltis de quem está de fora: espera os cobradores e mostra a disputa cobrança a cobrança
+      pen.forEach(m => { const i = ms.indexOf(m); $('pen' + i).textContent = 'pênaltis…'; });
+      add(`<span class="ev-min">🎯</span><span class="ev-ic">⏳</span><span>Pênaltis! Os técnicos estão escolhendo os cobradores…</span>`, 'info');
+      const shown = pen.map(() => 0); let revealAt = 0, doneAt = 0, asked = false;
+      UI.timer = setInterval(() => {
+        const cur = pen.map(m => ON.matches.find(x => x.id === m.id) || m);
+        if (!cur.every(m => m.result.shootout)) {
+          if (!asked && onServerNow() > Math.max(...cur.map(onSettleAt)) + 6000) { asked = true; onCall('settle', { room_id: ON.roomId }).then(() => onRefresh(true)).catch(() => { }); }
+          return;
+        }
+        if (!revealAt) revealAt = Date.now();
+        const n = Math.floor((Date.now() - revealAt) / 1500) + 1;
+        let all = true;
+        cur.forEach((m, j) => {
+          const sh = m.result.shootout, i = ms.findIndex(x => x.id === m.id), upto = Math.min(sh.kicks.length, n);
+          while (shown[j] < upto) {
+            const k = sh.kicks[shown[j]++];
+            add(`<span class="ev-min">P${shown[j]}</span><span class="ev-ic">${k.scored ? '⚽' : '❌'}</span><span>${esc(PLAYERS[k.taker].name)} <span class="muted">(${esc(onName(k.side === 'A' ? m.home : m.away))})</span> · ${ON_PEN_KIND[k.kind]}${cur.length > 1 ? `<small>${vs(m)}</small>` : ''}</span>`, k.scored ? 'goal' : 'chance');
+            const ks = sh.kicks.slice(0, shown[j]);
+            $('pen' + i).textContent = `pênaltis ${ks.filter(x => x.side === 'A' && x.scored).length} × ${ks.filter(x => x.side === 'B' && x.scored).length}`;
+          }
+          if (shown[j] < sh.kicks.length) all = false;
+          else if (shown[j] === sh.kicks.length && !m._penDone) { m._penDone = true; add(`<span class="ev-min">🎯</span><span class="ev-ic">🏁</span><span>${vs(m)}: ${esc(onName(sh.winner === 'A' ? m.home : m.away))} avança nos pênaltis (${sh.a} × ${sh.b})</span>`, 'info'); }
+        });
+        if (all) { if (!doneAt) doneAt = Date.now(); else if (Date.now() - doneAt > 3500) onEndAnim(); }
+      }, 250);
+    }
+  });
 }
-function onEndAnim() { clearTimer(); ON.anim = null; if (UI.screen === 'oroom') { render(); window.scrollTo(0, 0); } }
+function onEndAnim() {
+  clearTimer();
+  if (ON.anim) onScheduleSettle(ON.anim.spec ? onSpecMatches() : [ON.matches.find(x => x.id === ON.anim.id)].filter(Boolean)); // pulou: o resultado é gravado quando o jogo acabar
+  if (ON.anim) { ON.animDone = ON.animDone || new Set(); (ON.anim.ids || [ON.anim.id]).forEach(id => ON.animDone.add(id)); }
+  ON.anim = null; ON.liveT = null;
+  if (UI.screen === 'oroom') { render(); window.scrollTo(0, 0); }
+}
 
 /* =========================================================================
    DRAFT ONLINE (reaproveita a tela de montagem do modo individual)
@@ -938,8 +1104,10 @@ Object.assign(ACTIONS, {
   'on-pick': async d => {
     if (ON.busy) return;
     const p = PLAYERS[d.id], k = ON.room.draft_pick, turn = onDraftTurn(k);
+    const slot = turn.bench ? turn.slot : draftSlotFor(onFormOf(ON.user.id), onSlotsOf(ON.user.id), p.pos);
+    if (slot === undefined) { toast('Essa posição já está completa no seu time.'); return; }
     // resposta imediata: a escolha aparece na hora; o servidor confirma em seguida
-    ON.picks = [...ON.picks, { room_id: ON.roomId, pick_no: k, user_id: ON.user.id, slot: turn.slot, player_id: d.id, auto: false }];
+    ON.picks = [...ON.picks, { room_id: ON.roomId, pick_no: k, user_id: ON.user.id, slot, player_id: d.id, auto: false }];
     ON.room = { ...ON.room, draft_pick: k + 1 }; ON.draftQ = ''; onRenderKeepScroll();
     const r = await onAct('draft_pick', { room_id: ON.roomId, player_id: d.id }, `Você escolheu ${p.shirt}!`);
     if (!r) onRefresh(true); // recusado: volta ao estado do servidor
@@ -986,6 +1154,23 @@ Object.assign(ACTIONS, {
   'on-replay': d => { ON.anim = { id: d.id }; render(); window.scrollTo(0, 0); },
   'on-view': d => onShowSquad(d.id),
   'on-skip': () => onEndAnim(),
+  'on-pen-pick': d => { const P = ON.anim && ON.anim.pen; if (!P || P.sent) return; const i = P.takers.indexOf(d.id); if (i >= 0) P.takers.splice(i, 1); else if (P.takers.length < 5) P.takers.push(d.id); onPensDraw(); },
+  'on-pen-auto': () => { const P = ON.anim && ON.anim.pen; const m = P && ON.matches.find(x => x.id === P.id); if (!m || P.sent) return; P.takers = autoTakers((P.side === 'A' ? m.result.home : m.result.away).lineup); onPensDraw(); },
+  'on-pen-send': async () => {
+    const P = ON.anim && ON.anim.pen; if (!P || P.sent || !P.takers.length) return;
+    const r = await onAct('set_takers', { room_id: ON.roomId, match_id: P.id, takers: P.takers });
+    if (r) { P.sent = true; ON.myTakers = r.takers; toast('Cobradores confirmados!'); onPensDraw(); }
+  },
+  'on-lt-open': () => { ON.liveT = null; onLiveTacticModal(); },
+  'on-lt-style': d => { ON.liveT.style = d.v; onLiveTacticModal(); },
+  'on-lt-ment': d => { ON.liveT.mentality = d.v; onLiveTacticModal(); },
+  'on-lt-close': () => { ON.liveT = null; closeModal(); },
+  'on-lt-apply': async () => {
+    const m = ON.anim && ON.matches.find(x => x.id === ON.anim.id), t = ON.liveT; if (!m || !t) return;
+    ON.liveT = null; closeModal();
+    const r = await onAct('live_tactic', { room_id: ON.roomId, match_id: m.id, tactic: t });
+    if (r) { toast(`Tática nova em campo a partir dos ${r.from}'!`); ON.myTactic = { ...t }; onRefresh(true); }
+  },
   'nav-online': () => go('online'),
 });
 function onEditSwap(cur) {

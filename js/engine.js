@@ -39,8 +39,9 @@ const FOREIGN_LIST = []; // clubes sul-americanos: só jogam as copas (não entr
       // mv = valor de mercado real (Transfermarkt, só informativo)
       // value = preço no jogo: depende SOMENTE do overall (maior overall = sempre mais caro)
       const realMv = +mv > 0 ? +mv : 0;
-      // nacionalidade (Transfermarkt); sem o dado, assume o país do clube
-      const nat = (typeof PLAYER_NATIONS !== 'undefined' && PLAYER_NATIONS[id]) || c.country || 'BRA';
+      // nacionalidade (Transfermarkt). Sem o dado: brasileiro se joga no Brasileirão; em clube estrangeiro fica
+      // sem nacionalidade (não dá química de nação), para não virar "espanhol" só por jogar na Espanha
+      const nat = (typeof PLAYER_NATIONS !== 'undefined' && PLAYER_NATIONS[id]) || (c.country ? null : 'BRA');
       PLAYERS[id] = { id, name, shirt: (SHIRT_NAMES && SHIRT_NAMES[name]) || name, pos, ovr: o, club: c.id, photo, value: gamePrice(o), mv: realMv, nat };
       if (isForeign) PLAYERS[id].foreign = true;
       club.players.push(id);
@@ -68,6 +69,17 @@ const FORMATIONS = {
 /* Ordem das posições no draft online por turnos, para qualquer formação:
    goleiro, zagueiros, laterais, volantes, meias, pontas e atacantes (11 rodadas). */
 const DRAFT_ROLE_ORDER = ["GOL", "ZAG", "LD", "LE", "VOL", "MEI", "PD", "PE", "ATA"];
+/* Draft online livre: nas rodadas de titulares cada um escolhe, na sua vez, qualquer vaga que ainda
+   falta na própria formação. takenSlots = vagas (0 a 10) já preenchidas. */
+function draftOpenSlots(formation, takenSlots) {
+  const f = FORMATIONS[formation] || FORMATIONS['4-3-3'];
+  return f.map((s, i) => i).filter(i => !takenSlots.includes(i));
+}
+/* vaga onde entra um jogador da posição "pos" (a primeira vaga aberta dessa função) ou undefined */
+function draftSlotFor(formation, takenSlots, pos) {
+  const f = FORMATIONS[formation] || FORMATIONS['4-3-3'];
+  return draftOpenSlots(formation, takenSlots).find(i => f[i].role === pos);
+}
 function draftSeq(formation) {
   const f = FORMATIONS[formation] || FORMATIONS["4-3-3"];
   return f.map((s, i) => i).sort((a, b) => DRAFT_ROLE_ORDER.indexOf(f[a].role) - DRAFT_ROLE_ORDER.indexOf(f[b].role) || a - b);
@@ -111,10 +123,10 @@ function effOvr(p, role) {
 
 /* Preço no draft em € milhões INTEIROS: cresce com o overall (nunca diminui quando o overall
    sobe). Mínimo de €1 mi. Dobra a cada 6 pontos de overall: craque é caro, mas dá para comprar.
-   Ex.: 60 → €2 mi · 70 → €6 mi · 75 → €11 mi · 80 → €20 mi · 85 → €36 mi · 90 → €63 mi
-   Com €135 mi dá um time inteiro de ~75, ou um craque e o resto mais barato. */
+   Ex.: 60 → €2 mi · 70 → €5 mi · 75 → €10 mi · 80 → €17 mi · 85 → €30 mi · 90 → €54 mi
+   Com €135 mi dá um time inteiro de ~77, ou um craque e o resto mais barato. */
 function gamePrice(ovr) {
-  return Math.max(1, Math.round(20 * Math.pow(2, (ovr - 80) / 6)));
+  return Math.max(1, Math.round(17 * Math.pow(2, (ovr - 80) / 6)));
 }
 /* Estimativa de valor de mercado pelo overall (usada só quando faltar o dado do Transfermarkt) */
 function marketValue(ovr, pos) {
@@ -157,12 +169,12 @@ function chemistry(ids, formation) {
   for (const p of on) if (p) {
     cnt.c[p.club] = (cnt.c[p.club] || 0) + 1;
     const lg = playerLeague(p); cnt.l[lg] = (cnt.l[lg] || 0) + 1;
-    cnt.n[p.nat] = (cnt.n[p.nat] || 0) + 1;
+    if (p.nat) cnt.n[p.nat] = (cnt.n[p.nat] || 0) + 1;
   }
   const by = on.map(p => {
     if (!p) return 0;
     const lg = playerLeague(p);
-    return Math.min(3, chemSteps(cnt.c[p.club], CHEM_CLUB) + (lg === 'BRA' ? 0 : chemSteps(cnt.l[lg], CHEM_LEAGUE)) + chemSteps(cnt.n[p.nat], CHEM_NATION));
+    return Math.min(3, chemSteps(cnt.c[p.club], CHEM_CLUB) + (lg === 'BRA' ? 0 : chemSteps(cnt.l[lg], CHEM_LEAGUE)) + (p.nat ? chemSteps(cnt.n[p.nat], CHEM_NATION) : 0));
   });
   return { by, total: by.reduce((a, b) => a + b, 0) };
 }
@@ -315,20 +327,23 @@ const ASSIST_W = { MEI: 4, PD: 3.2, PE: 3.2, ATA: 2.2, LD: 2, LE: 2, VOL: 1.5, Z
 const FOUL_W = { ZAG: 3, VOL: 3.5, LD: 2.5, LE: 2.5, MEI: 1.5, PD: 1.2, PE: 1.2, ATA: 1.2, GOL: .3 };
 
 /* Simulação completa de uma partida.
-   side: {lineup, formation, boost}. Retorna placar, eventos e estatísticas. */
-function simulateMatch(A, B) {
+   side: {lineup, formation, boost}. Retorna placar, eventos e estatísticas.
+   opt.from / opt.added: simula só o trecho depois do minuto "from" (usado na troca de tática durante o jogo). */
+function simulateMatch(A, B, opt = {}) {
+  const from = opt.from || 0;
   const pa = teamProfile(A.lineup, A.formation, A.boost || 0);
   const pb = teamProfile(B.lineup, B.formation, B.boost || 0);
   const fa = 1 + gauss() * 0.025, fb = 1 + gauss() * 0.025; // fase do dia (imprevisibilidade)
   const tm = tacticMods(A.tactic, B.tactic, pa, pb);
-  const xa = clamp(expectedGoals(pa, pb, fa, fb) * tm.a, 0.1, 5.5), xb = clamp(expectedGoals(pb, pa, fb, fa) * tm.b, 0.1, 5.5);
+  const added = opt.added != null ? opt.added : rint(2, 6);
+  const end = 90 + added, frac = from ? Math.max(0, end - from) / end : 1; // parte do jogo que falta
+  const xa = clamp(expectedGoals(pa, pb, fa, fb) * tm.a, 0.1, 5.5) * frac, xb = clamp(expectedGoals(pb, pa, fb, fa) * tm.b, 0.1, 5.5) * frac;
   const ga = poisson(xa), gb = poisson(xb);
-  const added = rint(2, 6);
   const events = [];
 
   const roster = side => side.lineup.map((id, i) => ({ id, role: FORMATIONS[side.formation][i].role })).filter(x => PLAYERS[x.id]);
   const ra = roster(A), rb = roster(B);
-  const randMin = () => Math.random() < 0.5 ? rint(1, 45) : rint(46, 90 + added);
+  const randMin = from ? () => rint(Math.min(from + 1, end), end) : () => Math.random() < 0.5 ? rint(1, 45) : rint(46, 90 + added);
 
   function goals(side, r, n) {
     for (let k = 0; k < n; k++) {
@@ -343,8 +358,8 @@ function simulateMatch(A, B) {
   }
   goals('A', ra, ga); goals('B', rb, gb);
 
-  const shotsA = Math.max(ga + 1, Math.round(xa * 5.5 + 3 + Math.random() * 4));
-  const shotsB = Math.max(gb + 1, Math.round(xb * 5.5 + 3 + Math.random() * 4));
+  const shotsA = Math.max(ga + (from ? 0 : 1), Math.round(xa * 5.5 + (3 + Math.random() * 4) * frac));
+  const shotsB = Math.max(gb + (from ? 0 : 1), Math.round(xb * 5.5 + (3 + Math.random() * 4) * frac));
   const onA = Math.min(shotsA, ga + Math.round((shotsA - ga) * (0.25 + Math.random() * 0.2)));
   const onB = Math.min(shotsB, gb + Math.round((shotsB - gb) * (0.25 + Math.random() * 0.2)));
 
@@ -356,20 +371,25 @@ function simulateMatch(A, B) {
       events.push({ min: randMin(), type: 'chance', kind, side, player: pl.id, keeper: gkOpp ? gkOpp.id : null });
     }
   }
-  chances('A', ra, rb, Math.min(4, Math.max(0, shotsA - ga - rint(2, 5))));
-  chances('B', rb, ra, Math.min(4, Math.max(0, shotsB - gb - rint(2, 5))));
+  chances('A', ra, rb, Math.round(Math.min(4, Math.max(0, shotsA - ga - rint(2, 5))) * (from ? Math.min(1, frac * 1.6) : 1)));
+  chances('B', rb, ra, Math.round(Math.min(4, Math.max(0, shotsB - gb - rint(2, 5))) * (from ? Math.min(1, frac * 1.6) : 1)));
 
-  const yA = poisson(1.8), yB = poisson(1.9);
+  const yA = poisson(1.8 * frac), yB = poisson(1.9 * frac);
   const cardsFor = (side, r, n) => {
     for (let k = 0; k < n; k++) events.push({ min: randMin(), type: 'yellow', side, player: weightedPick(r, x => FOUL_W[x.role]).id });
   };
   cardsFor('A', ra, yA); cardsFor('B', rb, yB);
   let rA = 0, rB = 0;
-  if (Math.random() < 0.05) { rA = 1; events.push({ min: rint(30, 88), type: 'red', side: 'A', player: weightedPick(ra, x => x.role === 'GOL' ? .2 : 1).id }); }
-  if (Math.random() < 0.06) { rB = 1; events.push({ min: rint(30, 88), type: 'red', side: 'B', player: weightedPick(rb, x => x.role === 'GOL' ? .2 : 1).id }); }
+  const redMin = () => from ? rint(Math.min(from + 1, end), end) : rint(30, 88);
+  if (Math.random() < 0.05 * frac) { rA = 1; events.push({ min: redMin(), type: 'red', side: 'A', player: weightedPick(ra, x => x.role === 'GOL' ? .2 : 1).id }); }
+  if (Math.random() < 0.06 * frac) { rB = 1; events.push({ min: redMin(), type: 'red', side: 'B', player: weightedPick(rb, x => x.role === 'GOL' ? .2 : 1).id }); }
 
   // narração tática: como os estilos se encaixaram
-  if (A.tactic && B.tactic) {
+  if (A.tactic && B.tactic && from) {
+    // depois de uma troca: um comentário se o novo encaixe deu vantagem a alguém
+    const winner = tm.edge === 1 ? 'A' : tm.edge === -1 ? 'B' : null;
+    if (winner && end - from > 6) events.push({ min: rint(from + 3, Math.min(end, from + 15)), type: 'tactic', side: winner, style: (winner === 'A' ? A.tactic : B.tactic).style, good: true, late: true });
+  } else if (A.tactic && B.tactic) {
     const winner = tm.edge === 1 ? 'A' : tm.edge === -1 ? 'B' : null;
     if (winner) {
       const t = winner === 'A' ? A.tactic : B.tactic;
@@ -396,4 +416,70 @@ function simulateMatch(A, B) {
     xg: [+xa.toFixed(2), +xb.toFixed(2)],
   };
   return { ga, gb, added, events, stats, profA: pa, profB: pb, tactic: { edge: tm.edge, fitA: tm.fitA, fitB: tm.fitB } };
+}
+
+/* Troca de tática durante o jogo: mantém tudo o que aconteceu até o minuto "min" e simula o resto
+   com as táticas novas. prev: { events, stats, added }. side: 'A' ou 'B' (quem trocou, para a narração).
+   Devolve o jogo completo (eventos, placar e estatísticas juntando as duas partes). */
+function resimulateFrom(prev, A, B, min, side, newTactic) {
+  const end = 90 + prev.added;
+  min = clamp(Math.round(min), 0, end);
+  const rest = simulateMatch(A, B, { from: min, added: prev.added });
+  const keep = prev.events.filter(e => e.min <= min);
+  const change = { min, type: 'tacswap', side, style: newTactic.style, mentality: newTactic.mentality };
+  const events = [...keep, change, ...rest.events];
+  const goals = s => events.filter(e => e.type === 'goal' && e.side === s).length;
+  const w = min / end, st = prev.stats, ns = rest.stats;
+  const mixSum = k => [0, 1].map(i => Math.round(st[k][i] * w + ns[k][i]));
+  const mixAvg = k => [0, 1].map(i => Math.round(st[k][i] * w + ns[k][i] * (1 - w)));
+  const possA = Math.round(st.poss[0] * w + ns.poss[0] * (1 - w));
+  const stats = {
+    poss: [possA, 100 - possA], shots: mixSum('shots'), onTarget: mixSum('onTarget'), corners: mixSum('corners'), fouls: mixSum('fouls'),
+    yellows: [0, 1].map(i => events.filter(e => e.type === 'yellow' && e.side === 'AB'[i]).length),
+    reds: [0, 1].map(i => events.filter(e => e.type === 'red' && e.side === 'AB'[i]).length),
+    passAcc: mixAvg('passAcc'), xg: [0, 1].map(i => +(st.xg[i] * w + ns.xg[i]).toFixed(2)),
+  };
+  stats.shots = stats.shots.map((v, i) => Math.max(v, goals('AB'[i])));
+  stats.onTarget = stats.onTarget.map((v, i) => Math.min(stats.shots[i], Math.max(v, goals('AB'[i]))));
+  return { ga: goals('A'), gb: goals('B'), added: prev.added, events, stats, tactic: rest.tactic };
+}
+
+/* =========================================================================
+   PÊNALTIS — disputa cobrança a cobrança
+   Cada cobrador converte conforme a "qualidade de batida" (overall + bônus da posição)
+   contra o goleiro adversário. 5 cobranças alternadas (para antes se já estiver decidido)
+   e, empatado, alternadas até alguém errar. Depois dos 5 escolhidos, batem os demais titulares.
+   ========================================================================= */
+const PEN_POS = { ATA: 5, PD: 4, PE: 4, MEI: 4, VOL: 1, LD: 0, LE: 0, ZAG: -2, GOL: -10 };
+function penSkill(p) { return p.ovr + (PEN_POS[p.pos] || 0); }
+function penChance(takerId, keeperId) {
+  const t = PLAYERS[takerId], k = PLAYERS[keeperId];
+  return clamp(0.75 + (penSkill(t) - (k ? k.ovr : 60)) / 120, 0.5, 0.93);
+}
+function autoTakers(lineup) { return lineup.filter(id => PLAYERS[id]).sort((a, b) => penSkill(PLAYERS[b]) - penSkill(PLAYERS[a])).slice(0, 5); }
+function keeperOf(lineup, formation) { const i = FORMATIONS[formation].findIndex(s => s.role === 'GOL'); return lineup[i]; }
+function takerOrder(lineup, takers) {
+  const valid = lineup.filter(id => PLAYERS[id]);
+  const chosen = (takers || []).filter((id, i, a) => valid.includes(id) && a.indexOf(id) === i).slice(0, 5);
+  // depois dos escolhidos (ou no lugar dos que faltarem), os melhores batedores que sobraram
+  return [...chosen, ...valid.filter(id => !chosen.includes(id)).sort((x, y) => penSkill(PLAYERS[y]) - penSkill(PLAYERS[x]))];
+}
+/* A, B: { lineup, formation, takers }. Devolve { kicks: [{ side, taker, keeper, scored, kind }], a, b, winner: 'A' | 'B' } */
+function shootout(A, B) {
+  const oA = takerOrder(A.lineup, A.takers), oB = takerOrder(B.lineup, B.takers);
+  const kA = keeperOf(B.lineup, B.formation), kB = keeperOf(A.lineup, A.formation); // quem defende o chute de A é o goleiro de B
+  const kicks = []; let a = 0, b = 0;
+  const kick = (side, n) => {
+    const order = side === 'A' ? oA : oB, taker = order[n % order.length], keeper = side === 'A' ? kA : kB;
+    const scored = Math.random() < penChance(taker, keeper);
+    const kind = scored ? 'gol' : weightedPick(['defesa', 'fora', 'trave'], k => ({ defesa: 6, fora: 2.5, trave: 1.5 })[k]);
+    kicks.push({ side, taker, keeper, scored, kind });
+    if (scored) { if (side === 'A') a++; else b++; }
+  };
+  for (let n = 0; n < 5; n++) {
+    kick('A', n); if (a > b + (5 - n) || b > a + (5 - n - 1)) break;
+    kick('B', n); if (a > b + (5 - n - 1) || b > a + (5 - n - 1)) break;
+  }
+  for (let n = 5; a === b && n < 60; n++) { kick('A', n); kick('B', n); }
+  return { kicks, a, b, winner: a > b ? 'A' : 'B' };
 }

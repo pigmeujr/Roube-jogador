@@ -286,6 +286,8 @@ function modal(html, cls = '') {
   $modal.innerHTML = `<div class="modal-bg" data-act="modal-bg"><div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;
 }
 function closeModal() { $modal.innerHTML = ''; }
+/* fechar a janela de tática pelo fundo ou Esc volta o jogo a rodar */
+function closeModalOrResume() { closeModal(); if (UI.liveT) { UI.liveT = null; if (UI.screen === 'match' && !UI.timer) matchResume(); } }
 function confirmModal(title, text, okAct, okLabel = 'Confirmar', extra = '') {
   modal(`<h3>${title}</h3><p>${text}</p><div class="modal-btns"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn primary" data-act="${okAct}" ${extra}>${okLabel}</button></div>`);
 }
@@ -294,6 +296,7 @@ function confirmModal(title, text, okAct, okLabel = 'Confirmar', extra = '') {
 function clearTimer() { if (UI.timer) { clearInterval(UI.timer); UI.timer = null; } }
 function go(screen, params = {}) {
   clearTimer(); closeModal();
+  if (screen !== 'match' && screen !== 'pens' && S && S.live) finalizeLive();
   UI.screen = screen; Object.assign(UI, params); UI.sel = null;
   render(); window.scrollTo(0, 0);
 }
@@ -359,6 +362,8 @@ function showHowto() {
       <li><b>Objetivo:</b> terminar em 1º lugar. Os 4 últimos são rebaixados!</li>
       <li><b>Temporadas e copas:</b> ao fim do Brasileirão, continue na temporada seguinte com o mesmo elenco. Todo ano tem a 🏅 Copa do Brasil (mata-mata com ida e volta). Do 1º ao 6º lugar você vai à 🏆 Libertadores; os 6 seguintes, à 🌎 Sul-Americana. Os campeões da Copa do Brasil, da Libertadores e da Sul-Americana também ganham vaga na Libertadores, e se já estavam no G-6 a vaga desce para o próximo da tabela. Quem ganha a Libertadores joga o 🌍 Mundial de Clubes contra o campeão da CONCACAF, um campeão da Ásia/África e um gigante europeu. O roubo vale em todas as copas.</li>
       <li><b>Gerencie:</b> troque titulares e reservas, mude a formação e acompanhe a evolução do overall.</li>
+      <li><b>Tática durante o jogo:</b> no meio da partida, toque em <b>📋 Mudar tática</b>. O que já aconteceu fica, e o resto do jogo é jogado com o estilo e a mentalidade novos. No modo individual o jogo pausa enquanto você escolhe; no online ele continua rolando (o rival assiste junto), a troca vale 2 minutos depois e cada um pode trocar até 3 vezes por jogo.</li>
+      <li><b>Pênaltis:</b> mata-mata empatado vai para a disputa. Você escolhe a ordem dos 5 cobradores (a tela mostra a chance de gol de cada um contra o goleiro deles) e assiste cobrança por cobrança. No online são 20 segundos para escolher depois do apito; se não confirmar, valem os da sua última disputa.</li>
       <li><b>Química (igual ao Ultimate Team):</b> cada titular tem de 0 a 3 pontos, e o time vai até 33. Os pontos vêm de quantos titulares dividem com ele o clube (2 → +1, 5 → +2, 7 → +3), a nacionalidade (2 → +1, 5 → +2, 8 → +3) e, no online, uma liga estrangeira (3 → +1, 5 → +2, 8 → +3). Só ganha química, e só conta para os outros, quem joga na posição dele. Cada ponto soma +0,67 ao overall do jogador (3 pontos = +2). Fora de posição o jogador perde pouco em funções parecidas (meia na ponta, volante na zaga) e muito em funções sem relação — e o craque não leva o talento junto: um atacante excelente vira um zagueiro fraco.</li>
     </ol>
     <div class="modal-btns"><button class="btn primary" data-act="close">Bora!</button></div>`);
@@ -1045,7 +1050,9 @@ function playMatch() {
   const id = g.opp;
   const opp = opponentTeam(id);
   const myT = { ...myTactic() }, oppT = oppTacticFor(S.round, id, g.home);
-  const sim = simulateMatch({ lineup: S.lineup, formation: S.formation, boost: g.home ? HOME_BOOST : 0, tactic: myT }, { lineup: opp.lineup, formation: opp.formation, boost: aiBoost() + (g.home ? 0 : HOME_BOOST), tactic: oppT });
+  const sideA = { lineup: [...S.lineup], formation: S.formation, boost: g.home ? HOME_BOOST : 0, tactic: myT };
+  const sideB = { lineup: opp.lineup, formation: opp.formation, boost: aiBoost() + (g.home ? 0 : HOME_BOOST), tactic: oppT };
+  const sim = simulateMatch(sideA, sideB);
   const m = {
     round: S.round, club: id, home: g.home, gf: sim.ga, ga: sim.gb, added: sim.added, events: sim.events, stats: sim.stats,
     myTactic: myT, oppTactic: oppT, tactic: sim.tactic,
@@ -1053,15 +1060,39 @@ function playMatch() {
     formation: S.formation, lineup: [...S.lineup], oppFormation: opp.formation, oppLineup: opp.lineup, stolen: null, lostPlayer: null, compPlayer: null,
   };
   S.results.push(m);
+  // o jogo fica "ao vivo" até acabar: dá para trocar a tática no meio. Tabela, roubo e o resto da rodada
+  // só entram no fim. Salvo antes da animação: recarregar a página encerra o jogo com o placar salvo (não sorteia de novo).
+  S.live = { kind: 'league', idx: S.results.length - 1, A: sideA, B: sideB };
+  save();
+  go('match', { matchIdx: S.results.length - 1 });
+}
+function finishLeagueLive(L) {
+  const m = S.results[L.idx], id = m.club, g = myGame();
   if (g.home) applyResult('ME', id, m.gf, m.ga); else applyResult(id, 'ME', m.ga, m.gf);
-  addLeagueStats(sim.events, 'ME', id);
+  addLeagueStats(m.events, 'ME', id);
   S.roundResults[S.round] = simulateOtherGames(S.round);
-  if (m.gf > m.ga) S.pendingSteal = { club: id, idx: S.results.length - 1 };
+  if (m.gf > m.ga) S.pendingSteal = { club: id, idx: L.idx };
   else if (m.gf < m.ga) { const st = rivalSteals(id, S.round); if (st && st.skipped) m.rivalSkipped = true; else if (st) { m.lostPlayer = st.id; m.compPlayer = st.comp; } }
   S.round++;
   if (!S.pendingSteal && S.round >= totalRounds()) finishTournament();
-  save(); // salvo antes da animação: recarregar a página não refaz o jogo
-  go('match', { matchIdx: S.results.length - 1 });
+}
+/* Encerra o jogo ao vivo (fim da animação, pular, sair da tela ou recarregar a página) */
+function finalizeLive() {
+  if (!S || !S.live) return;
+  const L = S.live; S.live = null;
+  if (L.kind === 'cup') finishCupLive(L); else finishLeagueLive(L);
+  save();
+}
+/* Troca de tática durante o jogo (modo individual): refaz o resto da partida a partir do minuto atual */
+function liveChangeTactic(min, t) {
+  const L = S.live; if (!L) return false;
+  const m = S.results[L.idx];
+  L.A.tactic = { ...t };
+  const r = resimulateFrom(m, L.A, L.B, min, 'A', t);
+  Object.assign(m, { gf: r.ga, ga: r.gb, events: r.events, stats: r.stats, tactic: r.tactic, myTactic: { ...t } });
+  (m.tacticChanges = m.tacticChanges || []).push({ min, ...t });
+  save();
+  return true;
 }
 
 /* =========================================================================
@@ -1085,13 +1116,14 @@ function evText(e, m) {
     }[e.style];
     return `<b>Leitura tática:</b> ${lines[e.late ? 1 : 0]}`;
   }
+  if (e.type === 'tacswap') return `<b>Mudança tática!</b> O ${team} passa a jogar no ${STYLES[e.style].icon} ${STYLES[e.style].name} · ${MENTALITIES[e.mentality].icon} ${MENTALITIES[e.mentality].name}`;
   if (e.type === 'chance') {
     const k = e.keeper && PLAYERS[e.keeper] ? esc(PLAYERS[e.keeper].name) : 'o goleiro';
     return { save: `Grande defesa de ${k} após chute de ${n}!`, post: `NA TRAVE! ${n} quase marca para o ${team}.`, wide: `${n} finaliza para fora. Perigo do ${team}!` }[e.kind];
   }
   return '';
 }
-const evIcon = { goal: '⚽', yellow: '🟨', red: '🟥', chance: '💨', tactic: '📋' };
+const evIcon = { goal: '⚽', yellow: '🟨', red: '🟥', chance: '💨', tactic: '📋', tacswap: '🔄' };
 function tacticReport(m) {
   if (!m.myTactic || !m.oppTactic) return '';
   const e = m.tactic ? m.tactic.edge : styleEdge(m.myTactic.style, m.oppTactic.style);
@@ -1118,12 +1150,23 @@ SCREENS.match = () => {
   const m = S.results[UI.matchIdx], c = CLUBS[m.club];
   const total = 90 + m.added;
   post = () => {
-    let min = 0, a = 0, b = 0, ei = 0;
-    const $clock = document.getElementById('clock'), $feed = document.getElementById('feed'), $bar = document.getElementById('mbar');
-    const $a = document.getElementById('sa'), $b = document.getElementById('sb'), $flash = document.getElementById('flash');
-    const add = (html, cls = '') => { $feed.insertAdjacentHTML('afterbegin', `<li class="ev ${cls}">${html}</li>`); };
-    add(`<span class="ev-min">0'</span><span class="ev-ic">📣</span><span>Bola rolando! ${esc(S.teamName)} × ${esc(c.name)}</span>`, 'info');
-    UI.timer = setInterval(() => {
+    UI.anim = { min: 0, a: 0, b: 0, ei: 0 };
+    matchFeedAdd(`<span class="ev-min">0'</span><span class="ev-ic">📣</span><span>Bola rolando! ${esc(S.teamName)} × ${esc(c.name)}</span>`, 'info');
+    matchResume();
+  };
+  return matchScreenHTML(m, c);
+};
+function matchFeedAdd(html, cls = '') { const f = document.getElementById('feed'); if (f) f.insertAdjacentHTML('afterbegin', `<li class="ev ${cls}">${html}</li>`); }
+function matchResume() { clearTimer(); UI.timer = setInterval(matchStep, SPEED[settings.speed].ms); }
+/* Um minuto do jogo ao vivo (modo individual). O estado fica em UI.anim para poder pausar e trocar a tática. */
+function matchStep() {
+  const m = S.results[UI.matchIdx], st = UI.anim, total = 90 + m.added;
+  const $clock = document.getElementById('clock'); if (!$clock) { clearTimer(); return; }
+  const $bar = document.getElementById('mbar'), $a = document.getElementById('sa'), $b = document.getElementById('sb'), $flash = document.getElementById('flash');
+  const add = matchFeedAdd;
+  let { min, a, b, ei } = st;
+  {
+    {
       min++;
       $clock.textContent = fmtMin(min);
       $bar.style.width = (min / total * 100) + '%';
@@ -1143,11 +1186,28 @@ SCREENS.match = () => {
       if (min === 90) add(`<span class="ev-min">90'</span><span class="ev-ic">⏱️</span><span>Acréscimo de ${m.added} minutos</span>`, 'info');
       if (min >= total) {
         clearTimer();
+        const tb = document.getElementById('live-tac'); if (tb) tb.remove();
         add(`<span class="ev-min">FIM</span><span class="ev-ic">🏁</span><span>Apita o árbitro! ${a} × ${b}</span>`, 'info');
-        setTimeout(() => { if (UI.screen === 'match') go('result'); }, 1400);
+        setTimeout(() => { if (UI.screen === 'match') goAfterMatch(); }, 1400);
       }
-    }, SPEED[settings.speed].ms);
-  };
+    }
+  }
+  Object.assign(st, { min, a, b, ei });
+}
+/* Janela de troca de tática: o jogo pausa enquanto ela está aberta */
+function liveTacticModal() {
+  const m = S.results[UI.matchIdx]; if (!S.live || S.live.idx !== UI.matchIdx || !UI.anim || UI.anim.min >= 90 + m.added) return;
+  clearTimer();
+  UI.liveT = UI.liveT || { ...S.live.A.tactic };
+  const t = UI.liveT, opp = S.live.B.tactic;
+  modal(`<div class="live-tac"><h3>📋 Mudar a tática · ${fmtMin(UI.anim.min)}</h3>
+    <p class="muted">O jogo está pausado. O que já aconteceu fica; o resto do jogo é jogado com a tática nova.${opp ? ` O rival está no ${STYLES[opp.style].icon} ${STYLES[opp.style].name}.` : ''}</p>
+    <div class="tpick-group"><h4>Estilo de jogo</h4><div class="lt-styles">${Object.entries(STYLES).map(([k, s]) => { const e = opp ? styleEdge(k, opp.style) : 0; return `<button class="lt-btn ${t.style === k ? 'on' : ''}" data-act="lt-style" data-v="${k}">${s.icon} ${s.name}${opp ? `<small class="edge e${e}">${e > 0 ? '✅ vence o rival' : e < 0 ? '❌ perde p/ rival' : '➖ neutro'}</small>` : ''}</button>`; }).join('')}</div></div>
+    <div class="tpick-group"><h4>Mentalidade</h4><div class="seg ment">${Object.entries(MENTALITIES).map(([k, x]) => `<button class="${t.mentality === k ? 'on' : ''}" data-act="lt-ment" data-v="${k}">${x.icon} ${x.name}</button>`).join('')}</div></div>
+    <div class="modal-btns"><button class="btn ghost" data-act="lt-cancel">Voltar ao jogo</button><button class="btn primary" data-act="lt-apply">Confirmar troca</button></div></div>`, 'wide');
+}
+function matchScreenHTML(m, c) {
+  const canTac = S.live && S.live.idx === UI.matchIdx;
   return `<div class="match">
     <div class="scoreboard panel">
       <div class="sb-team">${crest(myClub(), 64)}<span>${esc(S.teamName)}</span></div>
@@ -1156,10 +1216,73 @@ SCREENS.match = () => {
       <div class="sb-progress"><i id="mbar"></i></div>
     </div>
     <div id="flash" class="goal-flash"></div>
-    <div class="btn-row center skip-row"><button class="btn ghost" data-act="skip">Pular para o resultado ⏭</button></div>
+    <div class="btn-row center skip-row">${canTac ? '<button class="btn primary" id="live-tac" data-act="lt-open">📋 Mudar tática</button>' : ''}<button class="btn ghost" data-act="skip">Pular para o resultado ⏭</button></div>
     <div class="panel feed-panel"><ul id="feed" class="feed"></ul></div>
   </div>`;
+}
+
+/* ---------- PÊNALTIS (copas): escolher os cobradores e ver a disputa ---------- */
+/* depois do apito final: precisa de pênaltis? vai para a tela de cobradores; senão, resultado */
+function goAfterMatch() {
+  if (S && S.live && typeof liveNeedsPens === 'function' && liveNeedsPens()) {
+    const m = S.results[S.live.idx];
+    UI.pen = { takers: (S.penTakers || []).filter(id => m.lineup.includes(id)).slice(0, 5), sh: null, shown: 0 };
+    if (UI.pen.takers.length < 5) UI.pen.takers = autoTakers(m.lineup);
+    return go('pens');
+  }
+  go('result');
+}
+const PEN_KIND = { gol: 'GOL!', defesa: 'DEFENDEU!', fora: 'PRA FORA!', trave: 'NA TRAVE!' };
+function penDotsHTML(kicks, side, shown) {
+  const mine = kicks.slice(0, shown).filter(k => k.side === side);
+  const n = Math.max(5, mine.length);
+  return Array.from({ length: n }, (_, i) => `<i class="pd ${mine[i] ? (mine[i].scored ? 'ok' : 'x') : ''}"></i>`).join('');
+}
+SCREENS.pens = () => {
+  const m = S.results[UI.matchIdx], c = CLUBS[m.club], P = UI.pen;
+  if (!P || !S.live) { setTimeout(() => go('result')); return ''; }
+  const keeper = PLAYERS[keeperOf(m.oppLineup, m.oppFormation)];
+  if (!P.sh) {
+    const list = m.lineup.filter(id => PLAYERS[id]).sort((a, b) => penSkill(PLAYERS[b]) - penSkill(PLAYERS[a]));
+    return `<div class="pens-screen">
+      <div class="panel pens-head"><div class="kicker">${m.gf} × ${m.ga} no tempo normal${m.agg ? '' : ''}</div><h2>🎯 Disputa de pênaltis!</h2>
+        <p class="muted">Escolha a ordem dos 5 cobradores (toque para marcar 1º, 2º…). Se precisar de mais, batem os outros titulares, dos melhores para os piores. Goleiro deles: <b>${keeper ? esc(keeper.name) + ' (' + keeper.ovr + ')' : '—'}</b>.</p></div>
+      <div class="panel"><div class="pen-list">${list.map(id => { const p = PLAYERS[id], k = P.takers.indexOf(id); const pct = Math.round(penChance(id, keeper && keeper.id) * 100);
+        return `<button class="pen-row ${k >= 0 ? 'on' : ''}" data-act="pen-pick" data-id="${id}"><span class="pen-n">${k >= 0 ? k + 1 : ''}</span><span class="prow-av">${photo(p)}</span><span class="prow-name"><b>${esc(p.shirt)}</b><small>${p.pos} · OVR ${p.ovr}</small></span><span class="pen-pct ${pct >= 80 ? 'up' : pct < 70 ? 'down' : ''}">${pct}%<small>chance de gol</small></span></button>`; }).join('')}</div>
+        <div class="btn-row center"><button class="btn ghost" data-act="pen-auto">Escolher automático</button><button class="btn primary big" data-act="pen-start" ${P.takers.length === 5 ? '' : 'disabled'}>${P.takers.length === 5 ? 'Começar a disputa ⚽' : `Escolha mais ${5 - P.takers.length}`}</button></div></div>
+    </div>`;
+  }
+  const sh = P.sh, k = sh.kicks.slice(0, P.shown);
+  const a = k.filter(x => x.side === 'A' && x.scored).length, b = k.filter(x => x.side === 'B' && x.scored).length, done = P.shown >= sh.kicks.length;
+  const last = k[k.length - 1];
+  return `<div class="pens-screen">
+    <div class="scoreboard panel pens-sb">
+      <div class="sb-team">${crest(myClub(), 56)}<span>${esc(S.teamName)}</span><div class="pen-dots">${penDotsHTML(sh.kicks, 'A', P.shown)}</div></div>
+      <div class="sb-center"><div class="sb-score"><span>${a}</span><i>:</i><span>${b}</span></div><div class="sb-clock">${done ? (sh.winner === 'A' ? '🎉 VOCÊ AVANÇA!' : '😢 ELIMINADO') : 'Pênaltis'}</div></div>
+      <div class="sb-team">${crest(c, 56)}<span>${esc(c.name)}</span><div class="pen-dots">${penDotsHTML(sh.kicks, 'B', P.shown)}</div></div>
+    </div>
+    ${last ? `<div class="panel pen-kick ${last.scored ? 'ok' : 'x'}" id="pen-kick"><span class="pk-who">${last.side === 'A' ? '⚽' : '🧤'} ${esc(PLAYERS[last.taker].name)} <small>(${esc(last.side === 'A' ? S.teamName : c.name)})</small></span><b>${PEN_KIND[last.kind]}</b>${!last.scored && last.kind === 'defesa' ? `<small>${esc(PLAYERS[last.keeper].name)} pegou!</small>` : ''}</div>` : '<div class="panel pen-kick"><span class="pk-who">Os jogadores se preparam…</span></div>'}
+    <div class="panel"><ul class="feed compact">${k.map((x, i) => `<li class="ev ${x.scored ? 'goal' : 'chance'} side-${x.side}"><span class="ev-min">${i + 1}</span><span class="ev-ic">${x.scored ? '⚽' : '❌'}</span><span>${esc(PLAYERS[x.taker].name)} <span class="muted">(${esc(x.side === 'A' ? S.teamName : c.name)})</span> · ${PEN_KIND[x.kind]}</span></li>`).reverse().join('')}</ul></div>
+    <div class="btn-row center">${done ? '<button class="btn primary big" data-act="pen-done">Ver resultado →</button>' : '<button class="btn ghost" data-act="pen-skip">Pular a disputa ⏭</button>'}</div>
+  </div>`;
 };
+function startShootout() {
+  const P = UI.pen, m = S.results[S.live.idx]; if (!P || P.takers.length < 5) return;
+  S.penTakers = [...P.takers]; // lembra para a próxima disputa
+  P.sh = shootout({ lineup: m.lineup, formation: m.formation, takers: P.takers }, { lineup: m.oppLineup, formation: m.oppFormation });
+  m.shootout = P.sh; save(); // salvo antes de mostrar: recarregar não refaz a disputa
+  P.shown = 0; render();
+  clearTimer();
+  UI.timer = setInterval(() => {
+    if (UI.screen !== 'pens' || !UI.pen) { clearTimer(); return; }
+    P.shown++; render();
+    if (P.shown >= P.sh.kicks.length) clearTimer();
+  }, 1500);
+}
+function shootoutReportHTML(m) {
+  const c = CLUBS[m.club], sh = m.shootout;
+  return `<section class="panel"><h3 class="panel-title">🎯 Pênaltis · ${sh.a} × ${sh.b}</h3><ul class="feed compact">${sh.kicks.map((x, i) => `<li class="ev ${x.scored ? 'goal' : 'chance'} side-${x.side}"><span class="ev-min">${i + 1}</span><span class="ev-ic">${x.scored ? '⚽' : '❌'}</span><span>${esc(PLAYERS[x.taker].name)} <span class="muted">(${esc(x.side === 'A' ? S.teamName : c.name)})</span> · ${PEN_KIND[x.kind]}</span></li>`).join('')}</ul></section>`;
+}
 
 SCREENS.result = () => {
   const m = S.results[UI.matchIdx], c = CLUBS[m.club];
@@ -1187,6 +1310,7 @@ SCREENS.result = () => {
           : `<div class="cq-ic">😤</div><div><h3>Sem pontos e sem roubo</h3><p>O ${esc(c.name)} levou a melhor. Ajuste o time e volte mais forte.</p></div>`}
     </div>
     ${isLast && !m.comp ? `<div class="panel round-pos">📊 ${myPosition()}º lugar na classificação · ${record().pts} pontos</div>` : ''}
+    ${m.shootout ? shootoutReportHTML(m) : ''}
     ${tacticReport(m)}
     <div class="res-grid">
       <section class="panel"><h3 class="panel-title">Estatísticas</h3>
@@ -1480,7 +1604,7 @@ const ACTIONS = {
     if (open) { if (menu.getBoundingClientRect().right > window.innerWidth - 8) menu.classList.add('to-right'); const on = menu.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
   },
   'draft-club': (d, el) => { draft.club = d.v; const dd = el.closest('.club-dd'); if (dd) dd.outerHTML = clubDropdownHTML(d.v, 'draft-club', [['Brasileirão', CLUB_LIST]]); renderPool(); },
-  'modal-bg': (d, el, ev) => { if (ev.target === el) closeModal(); },
+  'modal-bg': (d, el, ev) => { if (ev.target === el) closeModalOrResume(); },
   close: () => closeModal(),
   nav: d => go(d.to),
   continue: () => { if (!S) return; go(S.pendingSteal ? 'steal' : S.phase === 'done' ? 'final' : 'hub'); },
@@ -1539,7 +1663,22 @@ const ACTIONS = {
 
   // match
   play: () => playMatch(),
-  skip: () => go('result'),
+  skip: () => goAfterMatch(),
+  // pênaltis
+  'pen-pick': d => { const P = UI.pen; const i = P.takers.indexOf(d.id); if (i >= 0) P.takers.splice(i, 1); else if (P.takers.length < 5) P.takers.push(d.id); render(); },
+  'pen-auto': () => { UI.pen.takers = autoTakers(S.results[S.live.idx].lineup); render(); },
+  'pen-start': () => startShootout(),
+  'pen-skip': () => { const P = UI.pen; if (P && P.sh) { P.shown = P.sh.kicks.length; clearTimer(); render(); } },
+  'pen-done': () => go('result'),
+  'lt-open': () => { UI.liveT = null; liveTacticModal(); },
+  'lt-style': d => { UI.liveT.style = d.v; liveTacticModal(); },
+  'lt-ment': d => { UI.liveT.mentality = d.v; liveTacticModal(); },
+  'lt-cancel': () => { closeModal(); UI.liveT = null; if (UI.screen === 'match') matchResume(); },
+  'lt-apply': () => {
+    const t = UI.liveT, cur = S.live && S.live.A.tactic; closeModal(); UI.liveT = null;
+    if (t && cur && (t.style !== cur.style || t.mentality !== cur.mentality)) { liveChangeTactic(UI.anim.min, t); toast('Tática alterada! O resto do jogo segue com o novo esquema.'); }
+    if (UI.screen === 'match') matchResume();
+  },
   'view-result': d => go('result', { matchIdx: +d.i }),
 
   // steal
@@ -1591,6 +1730,8 @@ document.addEventListener('change', ev => {
   if (k === 'draft-price') { draft.price = v; renderPool(); }
   if (k === 'team-formation') { S.formation = v; S.lineup = assignLineup(S.lineup, v); UI.sel = null; save(); render(); toast(`Formação alterada para ${v}.`); }
 });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $modal.innerHTML) closeModal(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $modal.innerHTML) closeModalOrResume(); });
 
 render();
+// jogo que ficou ao vivo quando a página fechou: encerra com o placar salvo (depois de carregar as copas)
+setTimeout(() => { if (S && S.live) { finalizeLive(); if (UI.screen !== 'match') render(); } });

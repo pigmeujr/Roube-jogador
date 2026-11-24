@@ -132,6 +132,14 @@ function penaltyShootout(ovrA, ovrB) {
   while (a === b) { a += Math.random() < pa ? 1 : 0; b += Math.random() < pb ? 1 : 0; }
   return [a, b];
 }
+/* O jogo ao vivo do jogador vai para os pênaltis? (mesma regra do fim do jogo) */
+function liveNeedsPens() {
+  const L = S.live; if (!L || L.kind !== 'cup') return false;
+  const c = dueCup(); if (!c) return false;
+  const m = S.results[L.idx], g = nextFixture();
+  const hg = g.home ? m.gf : m.ga, ag = g.home ? m.ga : m.gf;
+  return needsPens(c, c.md, g.idx, hg, ag);
+}
 /* Precisa de pênaltis? (jogo único empatado, ou volta com agregado empatado) */
 function needsPens(c, md, i, hg, ag) {
   const kind = planOf(c)[md].k;
@@ -200,7 +208,9 @@ function playCupMatch() {
   const id = g.opp, opp = opponentTeam(id);
   const [mb, ob] = homeBoosts(g);
   const myT = { ...myTactic() }, oppT = oppTacticFor(`${c.comp}${c.season}-${md}`, id, g.home);
-  const sim = simulateMatch({ lineup: S.lineup, formation: S.formation, boost: mb, tactic: myT }, { lineup: opp.lineup, formation: opp.formation, boost: aiBoost() + ob, tactic: oppT });
+  const sideA = { lineup: [...S.lineup], formation: S.formation, boost: mb, tactic: myT };
+  const sideB = { lineup: opp.lineup, formation: opp.formation, boost: aiBoost() + ob, tactic: oppT };
+  const sim = simulateMatch(sideA, sideB);
   const m = {
     comp: c.comp, cupSeason: c.season, cupMd: md, stage: st.n, short: st.k === 'group' ? 'G' + (md + 1) : ({ 'Primeira fase': '1ªF', Oitavas: 'OIT', Quartas: 'QF', 'Quartas de final': 'QF', Semifinal: 'SF', Final: 'F', 'Derby das Américas': 'DER', 'Copa Challenger': 'CHA', 'Final do Mundial': 'F' }[st.n.split(' · ')[0]] || '') + (st.k === 'leg1' ? '-i' : st.k === 'leg2' ? '-v' : ''),
     neutral: !!st.neutral, round: S.round, club: id, home: g.home, gf: sim.ga, ga: sim.gb, added: sim.added, events: sim.events, stats: sim.stats,
@@ -208,22 +218,32 @@ function playCupMatch() {
     myOvr: +teamProfile(S.lineup, S.formation).ovr.toFixed(1), oppOvr: +opp.profile.ovr.toFixed(1),
     formation: S.formation, lineup: [...S.lineup], oppFormation: opp.formation, oppLineup: opp.lineup, stolen: null, lostPlayer: null, compPlayer: null,
   };
+  S.results.push(m);
+  // jogo ao vivo: dá para trocar a tática; o resultado só entra na copa no fim (ver finishCupLive)
+  S.live = { kind: 'cup', idx: S.results.length - 1, A: sideA, B: sideB };
+  save();
+  go('match', { matchIdx: S.results.length - 1 });
+}
+function finishCupLive(L) {
+  const c = dueCup(); if (!c) return;
+  const m = S.results[L.idx], md = c.md, g = nextFixture(), id = m.club, opp = opponentTeam(id);
   const h = g.home ? 'ME' : id, a = g.home ? id : 'ME', hg = g.home ? m.gf : m.ga, ag = g.home ? m.ga : m.gf;
   let pens = null;
-  if (needsPens(c, md, g.idx, hg, ag)) { m.pens = penaltyShootout(myProfile().ovr, opp.profile.ovr); pens = g.home ? m.pens : [m.pens[1], m.pens[0]]; }
+  if (needsPens(c, md, g.idx, hg, ag)) {
+    // disputa vista na tela de pênaltis (com os cobradores escolhidos); se pulou tudo, é decidida agora com os automáticos
+    if (!m.shootout) m.shootout = shootout({ lineup: m.lineup, formation: m.formation, takers: S.penTakers }, { lineup: m.oppLineup, formation: m.oppFormation });
+    m.pens = [m.shootout.a, m.shootout.b]; pens = g.home ? m.pens : [m.pens[1], m.pens[0]];
+  }
   if (g.firstLeg) { const t = legTotals(g.firstLeg); m.agg = [t.ME + m.gf, t[id] + m.ga]; }
-  S.results.push(m);
   if (c.table) applyResult(h, a, hg, ag, c.table);
-  addLeagueStats(sim.events, 'ME', id, 'cupStats_' + c.comp);
+  addLeagueStats(m.events, 'ME', id, 'cupStats_' + c.comp);
   const mine = [h, a, hg, ag, null, pens];
   const others = simCupGames(c, md);
   c.results[md] = c.fixtures[md].map((f, i) => i === g.idx ? mine : others[i]);
-  if (m.gf > m.ga) S.pendingSteal = { club: id, idx: S.results.length - 1 };
+  if (m.gf > m.ga) S.pendingSteal = { club: id, idx: L.idx };
   else if (m.gf < m.ga) { const r = rivalSteals(id, S.round); if (r && r.skipped) m.rivalSkipped = true; else if (r) { m.lostPlayer = r.id; m.compPlayer = r.comp; } }
   cupAdvance(c);
   m.cupNote = cupNoteAfter(c, md);
-  save();
-  go('match', { matchIdx: S.results.length - 1 });
 }
 function myElimination(c) {
   const plan = planOf(c);

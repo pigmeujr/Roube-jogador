@@ -2,7 +2,8 @@
    CLUBES DO MUNDIAL — México, Ásia, África e Europa (modo individual)
    -------------------------------------------------------------------------
    Mesmo formato de data.js: Nome;POSIÇÃO;OVERALL;VALOR (€ mi).
-   Elencos do Transfermarkt (temporada 2026/27). Overall calculado pelo valor de mercado e idade.
+   Elencos do Transfermarkt (temporada 2026/27). Overall: clubes europeus com o overall oficial do EA FC 27;
+   os demais calculados pelo valor de mercado e idade.
    Estes clubes só aparecem nas copas: não entram no draft nem no modo online.
    ========================================================================= */
 const MUNDIAL_DATA = [
@@ -111,204 +112,204 @@ Hamza Alaa;GOL;54;0.08
 Omar Moawad;PD;53;` },
 
   { id: 'RMA', name: 'Real Madrid', country: 'ESP', style: 'contra', c1: '#ffffff', c2: '#febe10', crest: 'https://tmssl.akamaized.net/images/wappen/head/418.png', elenco: `
-Kylian Mbappé;ATA;90;200
-Vinicius Junior;PE;88;130
+Kylian Mbappé;ATA;91;200
+Vinicius Junior;PE;89;130
 Federico Valverde;VOL;87;90
-Jude Bellingham;MEI;87;160
+Jude Bellingham;MEI;90;160
 Marc Cucurella;LE;86;60
-Trent Alexander-Arnold;LD;86;60
-Aurélien Tchouaméni;VOL;86;70
-Thibaut Courtois;GOL;85;15
-Ibrahima Konaté;ZAG;85;45
-Arda Güler;MEI;85;100
-Bernardo Silva;MEI;85;22
-Álvaro Carreras;LE;84;50
-Denzel Dumfries;LD;84;25
-Eduardo Camavinga;VOL;84;50
+Trent Alexander-Arnold;LD;84;60
+Aurélien Tchouaméni;VOL;84;70
+Thibaut Courtois;GOL;90;15
+Ibrahima Konaté;ZAG;84;45
+Arda Güler;MEI;83;100
+Bernardo Silva;MEI;84;22
+Álvaro Carreras;LE;81;50
+Denzel Dumfries;LD;83;25
+Eduardo Camavinga;VOL;81;50
 Yan Diomande;PD;84;120
 Rodrygo;PD;84;45
-Brahim Díaz;PD;84;35
-Dean Huijsen;ZAG;83;60
-Éder Militão;ZAG;82;18
-Carlos Espí;ATA;82;40
-Andriy Lunin;GOL;81;12
-Raúl Asencio;ZAG;81;18
-Antonio Rüdiger;ZAG;81;6
-Endrick;ATA;81;40
-Thiago Pitarch;VOL;78;20
-Ferland Mendy;LE;77;4
-Jorge Cestero;VOL;73;7.5` },
+Brahim Díaz;PD;81;35
+Dean Huijsen;ZAG;81;60
+Éder Militão;ZAG;84;18
+Carlos Espí;ATA;77;40
+Andriy Lunin;GOL;80;12
+Raúl Asencio;ZAG;78;18
+Antonio Rüdiger;ZAG;83;6
+Endrick;ATA;79;40
+Thiago Pitarch;VOL;70;20
+Ferland Mendy;LE;80;4
+Jorge Cestero;VOL;64;7.5` },
 
   { id: 'PSG', name: 'Paris Saint-Germain', country: 'FRA', style: 'pressao', c1: '#004170', c2: '#da291c', crest: 'https://tmssl.akamaized.net/images/wappen/head/583.png', elenco: `
-Vitinha;VOL;88;140
-Khvicha Kvaratskhelia;PE;88;140
-Achraf Hakimi;LD;87;80
-Ousmane Dembélé;ATA;87;100
-Willian Pacho;ZAG;86;80
-Marquinhos;ZAG;86;28
-João Neves;VOL;86;140
+Vitinha;VOL;90;140
+Khvicha Kvaratskhelia;PE;89;140
+Achraf Hakimi;LD;88;80
+Ousmane Dembélé;ATA;90;100
+Willian Pacho;ZAG;89;80
+Marquinhos;ZAG;87;28
+João Neves;VOL;88;140
 Désiré Doué;PD;86;120
-Nuno Mendes;LE;85;80
-Fabián Ruiz;VOL;85;30
-Ferran Torres;ATA;85;55
-Matvey Safonov;GOL;84;30
-Maghnes Akliouche;PD;84;50
-Ilya Zabarnyi;ZAG;83;40
-Lucas Hernández;LE;83;18
+Nuno Mendes;LE;89;80
+Fabián Ruiz;VOL;86;30
+Ferran Torres;ATA;84;55
+Matvey Safonov;GOL;83;30
+Maghnes Akliouche;PD;81;50
+Ilya Zabarnyi;ZAG;80;40
+Lucas Hernández;LE;81;18
 Warren Zaïre-Emery;VOL;83;80
-Lucas Chevalier;GOL;82;22
-Mika Godts;PE;82;40
-Lucas Digne;LE;81;6
-Senny Mayulu;VOL;81;40
-Lucas Beraldo;ZAG;80;22
-Dro Fernández;MEI;76;15
-Quentin Ndjantou;PE;72;6
-Alessandro Longoni;GOL;56;0.3
+Lucas Chevalier;GOL;80;22
+Mika Godts;PE;78;40
+Lucas Digne;LE;80;6
+Senny Mayulu;VOL;79;40
+Lucas Beraldo;ZAG;79;22
+Dro Fernández;MEI;73;15
+Quentin Ndjantou;PE;70;6
+Alessandro Longoni;GOL;65;0.3
 David Boly;LD;56;0.3` },
 
   { id: 'BAY', name: 'Bayern de Munique', country: 'ALE', style: 'pressao', c1: '#dc052d', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/27.png', elenco: `
-Michael Olise;PD;88;180
-Harry Kane;ATA;88;60
-Dayot Upamecano;ZAG;86;75
-Luis Díaz;PE;86;70
-Manuel Neuer;GOL;85;4
-Aleksandar Pavlovic;VOL;85;90
-Joshua Kimmich;VOL;85;35
-Jamal Musiala;MEI;85;80
-Ismael Saibari;MEI;85;55
-Jonathan Tah;ZAG;84;28
-Nathaniel Brown;LE;84;50
-Alphonso Davies;LE;84;45
-Josip Stanisic;LD;84;40
-Konrad Laimer;LD;84;32
+Michael Olise;PD;90;180
+Harry Kane;ATA;90;60
+Dayot Upamecano;ZAG;87;75
+Luis Díaz;PE;88;70
+Manuel Neuer;GOL;81;4
+Aleksandar Pavlovic;VOL;83;90
+Joshua Kimmich;VOL;88;35
+Jamal Musiala;MEI;87;80
+Ismael Saibari;MEI;83;55
+Jonathan Tah;ZAG;87;28
+Nathaniel Brown;LE;81;50
+Alphonso Davies;LE;82;45
+Josip Stanisic;LD;80;40
+Konrad Laimer;LD;85;32
 Min-jae Kim;ZAG;83;20
-Tom Bischof;VOL;83;45
+Tom Bischof;VOL;79;45
 Serge Gnabry;ATA;83;18
-Hiroki Ito;ZAG;82;18
-Lennart Karl;MEI;82;60
-Jonas Urbig;GOL;81;18
-Sacha Boey;LD;78;7
-Sven Ulreich;GOL;76;0.5
-Bara Sapoko Ndiaye;VOL;73;8
-David Santos Daiber;VOL;68;3` },
+Hiroki Ito;ZAG;78;18
+Lennart Karl;MEI;77;60
+Jonas Urbig;GOL;79;18
+Sacha Boey;LD;75;7
+Sven Ulreich;GOL;73;0.5
+Bara Sapoko Ndiaye;VOL;64;8
+David Santos Daiber;VOL;59;3` },
 
   { id: 'MCI', name: 'Manchester City', country: 'ING', style: 'posse', c1: '#6cabdd', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/281.png', elenco: `
-Erling Haaland;ATA;89;220
-Enzo Fernández;VOL;87;120
-Marc Guéhi;ZAG;86;75
-Elliot Anderson;VOL;86;120
+Erling Haaland;ATA;91;220
+Enzo Fernández;VOL;86;120
+Marc Guéhi;ZAG;85;75
+Elliot Anderson;VOL;84;120
 Rayan Cherki;MEI;86;110
-Antoine Semenyo;PD;86;80
-Gianluigi Donnarumma;GOL;85;45
-Rúben Dias;ZAG;85;50
+Antoine Semenyo;PD;85;80
+Gianluigi Donnarumma;GOL;89;45
+Rúben Dias;ZAG;87;50
 Josko Gvardiol;LE;85;75
-Matheus Nunes;LD;85;45
-Phil Foden;MEI;85;65
-Jérémy Doku;PE;85;75
-Iliman Ndiaye;PE;85;65
-Nico O'Reilly;LE;84;70
-Rayan Aït-Nouri;LE;84;35
-Abdukodir Khusanov;ZAG;83;50
-Ayyoub Bouaddi;VOL;83;90
-Gerónimo Rulli;GOL;82;5
-Mateo Kovacic;VOL;82;10
-Rico Lewis;LD;81;25
+Matheus Nunes;LD;83;45
+Phil Foden;MEI;84;65
+Jérémy Doku;PE;84;75
+Iliman Ndiaye;PE;82;65
+Nico O'Reilly;LE;83;70
+Rayan Aït-Nouri;LE;81;35
+Abdukodir Khusanov;ZAG;82;50
+Ayyoub Bouaddi;VOL;80;90
+Gerónimo Rulli;GOL;80;5
+Mateo Kovacic;VOL;81;10
+Rico Lewis;LD;77;25
 Allan;PD;81;30
-Vitor Reis;ZAG;80;30
+Vitor Reis;ZAG;76;30
 Ryan McAidoo;PD;73;8
-Marcus Bettinelli;GOL;68;0.3` },
+Marcus Bettinelli;GOL;69;0.3` },
 
   { id: 'LIV', name: 'Liverpool', country: 'ING', style: 'pressao', c1: '#c8102e', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/31.png', elenco: `
-Dominik Szoboszlai;MEI;87;100
-Alexander Isak;ATA;87;90
-Alexis Mac Allister;VOL;86;70
-Bradley Barcola;PE;86;100
-Cody Gakpo;PE;86;75
-Alisson;GOL;85;15
-Virgil van Dijk;ZAG;85;15
+Dominik Szoboszlai;MEI;86;100
+Alexander Isak;ATA;86;90
+Alexis Mac Allister;VOL;84;70
+Bradley Barcola;PE;85;100
+Cody Gakpo;PE;82;75
+Alisson;GOL;87;15
+Virgil van Dijk;ZAG;88;15
 Ryan Gravenberch;VOL;85;75
-Florian Wirtz;MEI;85;85
+Florian Wirtz;MEI;86;85
 Hugo Ekitiké;ATA;85;80
-Jérémy Jacquet;ZAG;84;65
+Jérémy Jacquet;ZAG;77;65
 Giorgi Mamardashvili;GOL;83;28
-Ronald Araújo;ZAG;83;25
-Milos Kerkez;LE;83;35
-Jeremie Frimpong;LD;83;30
-Víctor Muñoz;PE;83;40
-Rio Ngumoha;PE;82;50
-Joe Gomez;ZAG;81;11
-Conor Bradley;LD;81;20
+Ronald Araújo;ZAG;80;25
+Milos Kerkez;LE;81;35
+Jeremie Frimpong;LD;81;30
+Víctor Muñoz;PE;79;40
+Rio Ngumoha;PE;75;50
+Joe Gomez;ZAG;79;11
+Conor Bradley;LD;79;20
 Federico Chiesa;PD;80;10
-Giovanni Leoni;ZAG;79;25
-Konstantinos Tsimikas;LE;78;4.5
+Giovanni Leoni;ZAG;71;25
+Konstantinos Tsimikas;LE;76;4.5
 Wataru Endo;VOL;78;3
-Trey Nyoni;VOL;77;18
-Vítězslav Jaroš;GOL;76;5
-Lewis Koumas;ATA;75;8
-Freddie Woodman;GOL;74;3
-James McConnell;VOL;67;1.5
-Luke Chambers;LE;64;1
-Harvey Davies;GOL;62;0.5
+Trey Nyoni;VOL;67;18
+Vítězslav Jaroš;GOL;72;5
+Lewis Koumas;ATA;69;8
+Freddie Woodman;GOL;71;3
+James McConnell;VOL;68;1.5
+Luke Chambers;LE;66;1
+Harvey Davies;GOL;61;0.5
 Jayden Danns;ATA;61;0.8` },
 
   { id: 'BAR', name: 'Barcelona', country: 'ESP', style: 'posse', c1: '#a50044', c2: '#004d98', crest: 'https://tmssl.akamaized.net/images/wappen/head/131.png', elenco: `
-Rodri;VOL;87;60
-Pedri;VOL;87;150
-Jules Koundé;LD;86;55
-Fermín López;MEI;86;110
-Dani Olmo;MEI;86;60
-Anthony Gordon;PE;86;80
-Lamine Yamal;PD;86;220
-Raphinha;ATA;86;70
-Joan García;GOL;84;45
-Pau Cubarsí;ZAG;84;100
-Eric García;ZAG;84;45
-Gerard Martín;ZAG;83;40
-Alejandro Balde;LE;83;40
-Frenkie de Jong;VOL;83;25
-Karim Adeyemi;PD;83;40
-Gabriel Jesus;ATA;82;17
-João Cancelo;LD;81;7
-Marc Bernal;VOL;81;40
-Gavi;VOL;81;25
-Andreas Christensen;ZAG;80;8
-Xavi Espart;LD;79;25
-Dominik Livakovic;GOL;77;4
-Wojciech Szczęsny;GOL;76;0.8
-Roony Bardghji;PD;75;8
-Jesse Bisiwu;PE;73;8
-Hamza Abdelkarim;ATA;73;8
+Rodri;VOL;90;60
+Pedri;VOL;90;150
+Jules Koundé;LD;85;55
+Fermín López;MEI;85;110
+Dani Olmo;MEI;84;60
+Anthony Gordon;PE;82;80
+Lamine Yamal;PD;90;220
+Raphinha;ATA;88;70
+Joan García;GOL;86;45
+Pau Cubarsí;ZAG;86;100
+Eric García;ZAG;85;45
+Gerard Martín;ZAG;79;40
+Alejandro Balde;LE;82;40
+Frenkie de Jong;VOL;86;25
+Karim Adeyemi;PD;82;40
+Gabriel Jesus;ATA;79;17
+João Cancelo;LD;83;7
+Marc Bernal;VOL;78;40
+Gavi;VOL;83;25
+Andreas Christensen;ZAG;79;8
+Xavi Espart;LD;67;25
+Dominik Livakovic;GOL;78;4
+Wojciech Szczęsny;GOL;81;0.8
+Roony Bardghji;PD;74;8
+Jesse Bisiwu;PE;67;8
+Hamza Abdelkarim;ATA;65;8
 Brian Fariñas;VOL;71;5` },
 
   { id: 'CHE', name: 'Chelsea', country: 'ING', style: 'contra', c1: '#034694', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/631.png', elenco: `
-Moisés Caicedo;VOL;87;100
-João Pedro;ATA;87;100
-Cole Palmer;MEI;86;110
-Morgan Rogers;PE;86;120
-Maxence Lacroix;ZAG;85;60
-Reece James;LD;85;60
-Pedro Neto;PD;85;60
-Emiliano Martínez;GOL;84;10
-Levi Colwill;ZAG;84;50
-Wesley Fofana;ZAG;83;32
-Marco Palestra;LD;83;45
-Malo Gusto;LD;83;35
-Estêvão;PD;83;80
-Pep Chavarría;LE;82;18
-Valentín Barco;VOL;82;40
-Mike Penders;GOL;81;25
-Jorrel Hato;LE;81;45
-Roméo Lavia;VOL;81;25
-Jamie Gittens;PE;81;25
-Geovany Quenda;PD;81;42
-Emmanuel Emegha;ATA;81;20
-Josh Acheampong;ZAG;80;30
+Moisés Caicedo;VOL;86;100
+João Pedro;ATA;83;100
+Cole Palmer;MEI;85;110
+Morgan Rogers;PE;84;120
+Maxence Lacroix;ZAG;82;60
+Reece James;LD;84;60
+Pedro Neto;PD;81;60
+Emiliano Martínez;GOL;85;10
+Levi Colwill;ZAG;80;50
+Wesley Fofana;ZAG;79;32
+Marco Palestra;LD;78;45
+Malo Gusto;LD;79;35
+Estêvão;PD;80;80
+Pep Chavarría;LE;79;18
+Valentín Barco;VOL;79;40
+Mike Penders;GOL;78;25
+Jorrel Hato;LE;78;45
+Roméo Lavia;VOL;78;25
+Jamie Gittens;PE;77;25
+Geovany Quenda;PD;76;42
+Emmanuel Emegha;ATA;78;20
+Josh Acheampong;ZAG;75;30
 Danny Welbeck;ATA;80;3
 Jordan Henderson;VOL;78;1.2
-Aarón Anselmino;ZAG;76;10
-Gabriel Slonina;GOL;70;3
+Aarón Anselmino;ZAG;72;10
+Gabriel Slonina;GOL;68;3
 Mahdi Nicoll-Jazuli;VOL;66;2
-Teddy Sharman-Lowe;GOL;62;0.5` },
+Teddy Sharman-Lowe;GOL;64;0.5` },
 ];
 /* Fotos (Transfermarkt) */
 const MUNDIAL_PHOTOS = {

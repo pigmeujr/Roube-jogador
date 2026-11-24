@@ -22,7 +22,7 @@
         com ajustes manuais em casos como Thiago Silva, Hulk e Neymar.
      4. Régua sul-americana (nov/2026): Brasileirão e clubes da Libertadores/Sul-Americana
         na mesma escala (parte do excesso sobre o valor de mercado foi retirada) e a
-        América do Sul comprimida abaixo da Europa: Flamengo ~79 de média, Real Madrid ~86.
+        América do Sul um pouco abaixo da Europa (escala 0,96): Flamengo ~82 de média, Real Madrid ~86.
    É uma estimativa do jogo, não uma nota oficial: ajuste à vontade.
    ========================================================================= */
 
@@ -30,710 +30,710 @@ const SEASON = '2026';
 
 const CLUBS_DATA = [
   { id: 'FLA', name: 'Flamengo', c1: '#c8102e', c2: '#111111', crest: 'https://tmssl.akamaized.net/images/wappen/head/614.png', elenco: `
-Agustín Rossi;GOL;79;10
-Andrew;GOL;68;5
-Dyogo Alves;GOL;59;0.4
-Léo Ortiz;ZAG;78;12
-Léo Pereira;ZAG;78;12
-Vitão;ZAG;76;10
-Danilo;ZAG;72;1.5
+Agustín Rossi;GOL;81;10
+Andrew;GOL;69;5
+Dyogo Alves;GOL;60;0.4
+Léo Ortiz;ZAG;80;12
+Léo Pereira;ZAG;80;12
+Vitão;ZAG;78;10
+Danilo;ZAG;74;1.5
 João Souza;ZAG;58;0.8
-Ayrton Lucas;LE;72;4
-Alex Sandro;LE;73;1
-Emerson Royal;LD;73;5
-Guillermo Varela;LD;71;1
-Evertton Araújo;VOL;72;14
-Erick Pulgar;VOL;75;4.5
-Jorginho;VOL;77;3.5
-Nicolás de la Cruz;VOL;77;7
-Saúl Ñíguez;VOL;71;1
-Lucas Paquetá;MEI;82;27
-Jorge Carrascal;MEI;78;15
-Giorgian de Arrascaeta;MEI;82;14
-Samuel Lino;PE;79;20
-Gonzalo Plata;PD;77;9
-Luiz Araújo;PD;75;7
-Anthony Valencia;PD;66;1.8
-Pedro;ATA;82;22
+Ayrton Lucas;LE;74;4
+Alex Sandro;LE;76;1
+Emerson Royal;LD;75;5
+Guillermo Varela;LD;74;1
+Evertton Araújo;VOL;73;14
+Erick Pulgar;VOL;78;4.5
+Jorginho;VOL;81;3.5
+Nicolás de la Cruz;VOL;80;7
+Saúl Ñíguez;VOL;74;1
+Lucas Paquetá;MEI;85;27
+Jorge Carrascal;MEI;80;15
+Giorgian de Arrascaeta;MEI;86;14
+Samuel Lino;PE;81;20
+Gonzalo Plata;PD;79;9
+Luiz Araújo;PD;77;7
+Anthony Valencia;PD;67;1.8
+Pedro;ATA;85;22
 Joaquín Freitas;ATA;64;2
-Bruno Henrique;ATA;70;0.75` },
+Bruno Henrique;ATA;73;0.75` },
 
   { id: 'PAL', name: 'Palmeiras', c1: '#006437', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/1023.png', elenco: `
-Carlos Miguel;GOL;77;9
-Marcelo Lomba;GOL;62;0.08
+Carlos Miguel;GOL;80;9
+Marcelo Lomba;GOL;64;0.08
 Bruno Bertinato;GOL;59;
-Murilo;ZAG;75;5
-Alexander Barboza;ZAG;75;4.5
-Bruno Fuchs;ZAG;73;4
+Murilo;ZAG;78;5
+Alexander Barboza;ZAG;77;4.5
+Bruno Fuchs;ZAG;75;4
 Luis Benedetti;ZAG;66;4
-Gustavo Gómez;ZAG;77;3.5
-Joaquín Piquerez;LE;78;12
-Jefté;LE;69;4
-Arthur Gabriel;LE;67;4
-Agustín Giay;LD;76;11
-Khellven;LD;73;6
-Marlon Freitas;VOL;77;6
-Emiliano Martínez;VOL;75;5
+Gustavo Gómez;ZAG;80;3.5
+Joaquín Piquerez;LE;80;12
+Jefté;LE;70;4
+Arthur Gabriel;LE;68;4
+Agustín Giay;LD;78;11
+Khellven;LD;74;6
+Marlon Freitas;VOL;80;6
+Emiliano Martínez;VOL;77;5
 Luis Pacheco;VOL;62;1.5
-Andreas Pereira;VOL;78;14
-Lucas Evangelista;VOL;72;4
+Andreas Pereira;VOL;81;14
+Lucas Evangelista;VOL;74;4
 Larson;VOL;62;1
-Mauricio;MEI;78;18
+Mauricio;MEI;80;18
 Erick Belé;MEI;59;1
-Ramón Sosa;PE;76;10
-Felipe Anderson;PE;71;1
-Jhon Arias;PD;80;15
-Paulinho;ATA;76;7
-Vitor Roque;ATA;80;38
-José Manuel López;ATA;82;30` },
+Ramón Sosa;PE;78;10
+Felipe Anderson;PE;74;1
+Jhon Arias;PD;83;15
+Paulinho;ATA;78;7
+Vitor Roque;ATA;82;38
+José Manuel López;ATA;85;30` },
 
   { id: 'BOT', name: 'Botafogo', c1: '#111111', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/537.png', elenco: `
-Gabriel Batista;GOL;71;4
-Warleson;GOL;66;2
+Gabriel Batista;GOL;72;4
+Warleson;GOL;67;2
 Cristhian Loor;GOL;54;0.35
-Arthur Chaves;ZAG;71;5
-Nahuel Ferraresi;ZAG;74;5
-Kaio;ZAG;68;1.8
+Arthur Chaves;ZAG;72;5
+Nahuel Ferraresi;ZAG;76;5
+Kaio;ZAG;69;1.8
 Lucas Monzón;ZAG;66;1.5
 Gabriel Justino;ZAG;64;1.5
 Anthony;ZAG;56;0.3
 Kawan;ZAG;54;
-Alex Telles;LE;74;2.8
+Alex Telles;LE;77;2.8
 Paulinho;LE;62;0.4
-Marçal;LE;66;0.2
+Marçal;LE;68;0.2
 Jhoan Hernández;LE;50;0.15
-Vitinho;LD;76;9
-Mateo Ponte;LD;71;3
+Vitinho;LD;78;9
+Mateo Ponte;LD;72;3
 Kadu Santos;LD;56;0.35
-Huguinho;VOL;67;3
+Huguinho;VOL;68;3
 Domingos Andrade;VOL;65;1.5
-Allan;VOL;70;1
-Wallace Davi;VOL;59;1
-Danilo;VOL;79;32
-Cristian Medina;VOL;75;8
-Edenilson;VOL;67;0.25
-Jordan Barrera;MEI;66;2.5
-Álvaro Montoro;PE;73;14
-Matheus Martins;PE;73;6
-Júnior Santos;PD;71;3
-Hakim Ziyech;PD;74;2.2
+Allan;VOL;72;1
+Wallace Davi;VOL;60;1
+Danilo;VOL;81;32
+Cristian Medina;VOL;77;8
+Edenilson;VOL;69;0.25
+Jordan Barrera;MEI;67;2.5
+Álvaro Montoro;PE;75;14
+Matheus Martins;PE;74;6
+Júnior Santos;PD;73;3
+Hakim Ziyech;PD;77;2.2
 Lucas Villalba;PD;66;1.5
-Kauan Toledo;PD;60;1
-Arthur Cabral;ATA;75;9
+Kauan Toledo;PD;61;1
+Arthur Cabral;ATA;77;9
 Kadir Barría;ATA;65;2
-Tiquinho Soares;ATA;69;0.8` },
+Tiquinho Soares;ATA;70;0.8` },
 
   { id: 'FLU', name: 'Fluminense', c1: '#7a0026', c2: '#00613c', crest: 'https://tmssl.akamaized.net/images/wappen/head/2462.png', elenco: `
 Vitor Eudes;GOL;62;0.4
 Marcelo Pitaluga;GOL;59;0.2
-Fábio;GOL;72;0.08
-Juan Pablo Freytes;ZAG;74;5
-Julián Millán;ZAG;70;4
-Ignácio;ZAG;72;3.5
-Jemmes;ZAG;70;3
-Igor Rabello;ZAG;69;1.4
-Thiago Silva;ZAG;76;0.5
-Guilherme Arana;LE;76;6
-Renê;LE;68;0.4
+Fábio;GOL;75;0.08
+Juan Pablo Freytes;ZAG;76;5
+Julián Millán;ZAG;71;4
+Ignácio;ZAG;73;3.5
+Jemmes;ZAG;71;3
+Igor Rabello;ZAG;70;1.4
+Thiago Silva;ZAG;80;0.5
+Guilherme Arana;LE;78;6
+Renê;LE;70;0.4
 Léo Jance;LE;52;
-Guga;LD;70;2
+Guga;LD;72;2
 Julio Fidelis;LD;56;0.5
 Jhonny;LD;58;0.35
-Samuel Xavier;LD;66;0.2
-Martinelli;VOL;79;18
-Otávio;VOL;68;1
+Samuel Xavier;LD;68;0.2
+Martinelli;VOL;81;18
+Otávio;VOL;70;1
 Luis Fernando;VOL;52;
-Hércules;VOL;76;15
-Nonato;VOL;70;2
-Alisson;VOL;67;0.8
-Luciano Acosta;MEI;77;5
-Ganso;MEI;69;0.3
+Hércules;VOL;78;15
+Nonato;VOL;72;2
+Alisson;VOL;69;0.8
+Luciano Acosta;MEI;79;5
+Ganso;MEI;72;0.3
 Yago Ferreira;MEI;55;
-Jefferson Savarino;PE;77;8
-Yeferson Soteldo;PE;73;3
-Wesley Natã;PE;59;1
+Jefferson Savarino;PE;79;8
+Yeferson Soteldo;PE;74;3
+Wesley Natã;PE;60;1
 Matheus Reis;PE;50;
-Agustín Canobbio;PD;76;9
-Riquelme;PD;67;6
-Kevin Serna;PD;74;5
-John Kennedy;ATA;73;12
-Rodrigo Castillo;ATA;73;6
-Hulk;ATA;75;1
-Germán Cano;ATA;69;0.5` },
+Agustín Canobbio;PD;78;9
+Riquelme;PD;68;6
+Kevin Serna;PD;76;5
+John Kennedy;ATA;75;12
+Rodrigo Castillo;ATA;74;6
+Hulk;ATA;79;1
+Germán Cano;ATA;71;0.5` },
 
   { id: 'SAO', name: 'São Paulo', c1: '#e4002b', c2: '#111111', crest: 'https://tmssl.akamaized.net/images/wappen/head/585.png', elenco: `
-Carlos Coronel;GOL;67;1.5
-Rafael;GOL;70;0.3
+Carlos Coronel;GOL;68;1.5
+Rafael;GOL;73;0.3
 Young;GOL;51;0.1
 João Pedro;GOL;50;
 Felipe Preis;GOL;52;
-Sabino;ZAG;70;1
-Matheus Belém;ZAG;61;0.8
-Rafael Tolói;ZAG;70;0.8
-Domingos Duarte;ZAG;67;0.8
-Luis Osorio;ZAG;60;0.5
-Robert Arboleda;ZAG;70;0.3
+Sabino;ZAG;72;1
+Matheus Belém;ZAG;62;0.8
+Rafael Tolói;ZAG;73;0.8
+Domingos Duarte;ZAG;68;0.8
+Luis Osorio;ZAG;61;0.5
+Robert Arboleda;ZAG;73;0.3
 Isac;ZAG;50;
-Iago;LE;70;3
-Enzo Díaz;LE;71;3
-Wendell;LE;70;1.2
+Iago;LE;71;3
+Enzo Díaz;LE;73;3
+Wendell;LE;72;1.2
 Nicolas;LE;50;
-Pedro Lima;LD;67;4
-Aurélio Buta;LD;67;1.5
-Lucas Ramon;LD;69;0.7
-Cédric Soares;LD;67;0.5
+Pedro Lima;LD;68;4
+Aurélio Buta;LD;68;1.5
+Lucas Ramon;LD;71;0.7
+Cédric Soares;LD;68;0.5
 Igor Felisberto;LD;50;
-Pablo Maia;VOL;73;4
-Newton;VOL;68;3
-Marcos Antônio;VOL;76;14
-Damián Bobadilla;VOL;75;8
-Djhordney;VOL;61;2
-Danielzinho;VOL;69;1
-Cauly;MEI;71;2
+Pablo Maia;VOL;75;4
+Newton;VOL;69;3
+Marcos Antônio;VOL;78;14
+Damián Bobadilla;VOL;77;8
+Djhordney;VOL;62;2
+Danielzinho;VOL;71;1
+Cauly;MEI;73;2
 Pedro Ferreira;MEI;51;
-Ferreirinha;PE;71;3
+Ferreirinha;PE;72;3
 Lucca;PE;65;3
-Victor Sá;PE;70;2
-Tetê;PE;59;1
-Artur;PD;73;8
-Lucas Moura;PD;75;2
+Victor Sá;PE;72;2
+Tetê;PE;60;1
+Artur;PD;75;8
+Lucas Moura;PD;78;2
 Ryan Francisco;ATA;66;4
-André Silva;ATA;70;2.5
-Jonathan Calleri;ATA;73;1.5
-Luciano;ATA;71;1
-Gustavo Santana;ATA;61;1` },
+André Silva;ATA;71;2.5
+Jonathan Calleri;ATA;76;1.5
+Luciano;ATA;74;1
+Gustavo Santana;ATA;62;1` },
 
   { id: 'COR', name: 'Corinthians', c1: '#111111', c2: '#f2f2f2', crest: 'https://tmssl.akamaized.net/images/wappen/head/199.png', elenco: `
-Hugo Souza;GOL;78;12
-Kauê;GOL;60;1
-Felipe Longo;GOL;60;0.5
-João Pedro Tchoca;ZAG;70;4
-André Ramalho;ZAG;69;0.6
-Gustavo Henrique;ZAG;70;0.6
-Gabriel Paulista;ZAG;70;0.5
+Hugo Souza;GOL;80;12
+Kauê;GOL;61;1
+Felipe Longo;GOL;61;0.5
+João Pedro Tchoca;ZAG;71;4
+André Ramalho;ZAG;72;0.6
+Gustavo Henrique;ZAG;72;0.6
+Gabriel Paulista;ZAG;73;0.5
 Renato Santos;ZAG;52;
-Matheus Bidu;LE;73;8
+Matheus Bidu;LE;75;8
 Hugo;LE;63;0.7
-Fabrizio Angileri;LE;68;0.4
-Matheuzinho;LD;76;10
-Pedro Milans;LD;67;1.5
+Fabrizio Angileri;LE;71;0.4
+Matheuzinho;LD;78;10
+Pedro Milans;LD;68;1.5
 Léo Mana;LD;58;0.5
-Raniele;VOL;72;4
-Allan;VOL;71;2
-Charles;VOL;67;0.75
-Breno Bidon;VOL;77;25
-André;VOL;73;16
-Matheus Pereira;VOL;68;1.5
-Alex Santana;VOL;67;1
-André Carrillo;VOL;70;0.8
+Raniele;VOL;74;4
+Allan;VOL;73;2
+Charles;VOL;68;0.75
+Breno Bidon;VOL;79;25
+André;VOL;74;16
+Matheus Pereira;VOL;69;1.5
+Alex Santana;VOL;68;1
+André Carrillo;VOL;73;0.8
 Bahia;VOL;50;
-Rodrigo Garro;MEI;78;12
-Jesse Lingard;MEI;73;1.5
-Zakaria Labyad;MEI;65;0.4
+Rodrigo Garro;MEI;81;12
+Jesse Lingard;MEI;76;1.5
+Zakaria Labyad;MEI;67;0.4
 Kayke;PE;65;1.5
-Vitinho;PE;69;0.7
-Kaio César;PD;71;5
+Vitinho;PE;71;0.7
+Kaio César;PD;72;5
 Dieguinho;PD;66;5
-Yuri Alberto;ATA;79;23
-Memphis Depay;ATA;78;6
-Gui Negão;ATA;68;6
-Pedro Raul;ATA;70;1.5` },
+Yuri Alberto;ATA;81;23
+Memphis Depay;ATA;81;6
+Gui Negão;ATA;69;6
+Pedro Raul;ATA;72;1.5` },
 
   { id: 'CAM', name: 'Atlético-MG', c1: '#1a1a1a', c2: '#d9d9d9', crest: 'https://tmssl.akamaized.net/images/wappen/head/330.png', elenco: `
-Gabriel Delfim;GOL;67;3
-Everson;GOL;73;0.9
+Gabriel Delfim;GOL;68;3
+Everson;GOL;76;0.9
 Pedro Cobra;GOL;57;0.6
 Robert;GOL;52;
-Lyanco;ZAG;73;4.5
-Ruan;ZAG;73;4
-Léo Duarte;ZAG;70;2
-Vitão;ZAG;60;1.5
-Vitor Hugo;ZAG;69;0.5
-Renan Lodi;LE;77;11
+Lyanco;ZAG;75;4.5
+Ruan;ZAG;75;4
+Léo Duarte;ZAG;72;2
+Vitão;ZAG;61;1.5
+Vitor Hugo;ZAG;71;0.5
+Renan Lodi;LE;79;11
 Kauã Pascini;LE;64;2.5
-Natanael;LD;72;4.5
-Angelo Preciado;LD;72;3.5
-Alexsander;VOL;72;5
-Kevin Castaño;VOL;73;5
-Tomás Pérez;VOL;70;3
-Victor Hugo;VOL;73;8
-Fred;VOL;74;4.5
-Alan Franco;VOL;73;4.5
+Natanael;LD;74;4.5
+Angelo Preciado;LD;73;3.5
+Alexsander;VOL;73;5
+Kevin Castaño;VOL;74;5
+Tomás Pérez;VOL;71;3
+Victor Hugo;VOL;74;8
+Fred;VOL;76;4.5
+Alan Franco;VOL;75;4.5
 Mamady Cissé;VOL;64;2.5
-Maycon;VOL;71;2
+Maycon;VOL;73;2
 Índio;VOL;50;
-Gustavo Scarpa;MEI;76;4.5
-Reinier;MEI;72;4
-Igor Gomes;MEI;71;2.5
-Tomás Cuello;PE;75;8
-Dudu;PE;70;0.8
-Bernard;PE;71;0.6
-Alan Minda;PD;72;6
-Mateo Cassierra;ATA;73;8
-Thiago Borbas;ATA;69;3.5
+Gustavo Scarpa;MEI;79;4.5
+Reinier;MEI;73;4
+Igor Gomes;MEI;72;2.5
+Tomás Cuello;PE;77;8
+Dudu;PE;72;0.8
+Bernard;PE;73;0.6
+Alan Minda;PD;73;6
+Mateo Cassierra;ATA;75;8
+Thiago Borbas;ATA;70;3.5
 Cauã Soares;ATA;62;1.5` },
 
   { id: 'CRU', name: 'Cruzeiro', c1: '#003da5', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/609.png', elenco: `
-Otávio;GOL;71;10
+Otávio;GOL;72;10
 Léo Aragão;GOL;63;0.8
-Cássio;GOL;70;0.25
-Jonathan Jesus;ZAG;73;12
-Fabrício Bruno;ZAG;77;10
-João Marcelo;ZAG;70;3
-Gabriel Rojas;LE;71;4
-Matías Viña;LE;71;2.5
-Lucas Villalba;LE;72;1.7
+Cássio;GOL;73;0.25
+Jonathan Jesus;ZAG;75;12
+Fabrício Bruno;ZAG;80;10
+João Marcelo;ZAG;71;3
+Gabriel Rojas;LE;72;4
+Matías Viña;LE;72;2.5
+Lucas Villalba;LE;74;1.7
 Kauã Moraes;LD;65;3
-William;LD;72;2.5
-Fagner;LD;68;0.2
-Zé Lucas;VOL;70;8
-Lucas Romero;VOL;75;2.5
-Lucas Silva;VOL;66;0.45
-Gerson;VOL;80;18
-Matheus Henrique;VOL;75;6
-Fabrizio Peralta;VOL;61;0.8
-Matheus Pereira;MEI;81;14
+William;LD;73;2.5
+Fagner;LD;71;0.2
+Zé Lucas;VOL;71;8
+Lucas Romero;VOL;77;2.5
+Lucas Silva;VOL;68;0.45
+Gerson;VOL;83;18
+Matheus Henrique;VOL;77;6
+Fabrizio Peralta;VOL;62;0.8
+Matheus Pereira;MEI;85;14
 Felipe Morais;MEI;63;2
-Luis Sinisterra;PE;76;11
-Wesley;PE;71;4
+Luis Sinisterra;PE;78;11
+Wesley;PE;72;4
 Kaique Kenji;PE;65;3
-Wanderson;PE;71;3
-Bruno Rodrigues;PE;70;1.2
-Keny Arroyo;PD;73;12
-Gabriel Pec;PD;72;7
-Marquinhos;PD;67;2.5
+Wanderson;PE;73;3
+Bruno Rodrigues;PE;71;1.2
+Keny Arroyo;PD;75;12
+Gabriel Pec;PD;73;7
+Marquinhos;PD;68;2.5
 João Costa;PD;66;2.5
-Kaio Jorge;ATA;81;25
-Luciano Rodríguez;ATA;73;9
-Néiser Villarreal;ATA;68;4` },
+Kaio Jorge;ATA;84;25
+Luciano Rodríguez;ATA;74;9
+Néiser Villarreal;ATA;69;4` },
 
   { id: 'INT', name: 'Internacional', c1: '#e30613', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/6600.png', elenco: `
-Anthoni;GOL;67;3
-Matheus Cunha;GOL;66;2.5
-Sergio Rochet;GOL;74;1.8
-Kauan;GOL;59;
+Anthoni;GOL;68;3
+Matheus Cunha;GOL;67;2.5
+Sergio Rochet;GOL;77;1.8
+Kauan;GOL;60;
 Diego Esser;GOL;52;
-Victor Gabriel;ZAG;70;4
-Guillermo Maripán;ZAG;71;2
-Félix Torres;ZAG;69;0.8
-Juninho;ZAG;67;0.7
-Gabriel Mercado;ZAG;68;0.1
-Alexandro Bernabei;LE;75;8
-Matheus Bahia;LE;71;2.5
-Bruno Gomes;LD;72;7
-Braian Aguirre;LD;70;2.5
-Rodrigo Villagra;VOL;73;3.5
-Ronaldo;VOL;70;2
-Thiago Maia;VOL;71;2
+Victor Gabriel;ZAG;71;4
+Guillermo Maripán;ZAG;73;2
+Félix Torres;ZAG;70;0.8
+Juninho;ZAG;69;0.7
+Gabriel Mercado;ZAG;71;0.1
+Alexandro Bernabei;LE;77;8
+Matheus Bahia;LE;72;2.5
+Bruno Gomes;LD;73;7
+Braian Aguirre;LD;71;2.5
+Rodrigo Villagra;VOL;74;3.5
+Ronaldo;VOL;71;2
+Thiago Maia;VOL;73;2
 Benjamin;VOL;50;
 Paulinho Paula;VOL;66;1
-Bruno Henrique;VOL;69;0.3
-Niclas Eliasson;MEI;71;3
-Alan Patrick;MEI;75;2
-Calebe;MEI;67;1.5
-Allex;MEI;59;1
+Bruno Henrique;VOL;71;0.3
+Niclas Eliasson;MEI;72;3
+Alan Patrick;MEI;79;2
+Calebe;MEI;68;1.5
+Allex;MEI;60;1
 Yago Noal;MEI;56;0.5
-Johan Carbonero;PE;75;7
-Vitinho;PE;73;4
-Kayky;PD;69;4
-Alerrandro;ATA;72;2.5
-Antonio Sanabria;ATA;69;1.8
+Johan Carbonero;PE;77;7
+Vitinho;PE;75;4
+Kayky;PD;70;4
+Alerrandro;ATA;74;2.5
+Antonio Sanabria;ATA;70;1.8
 Raykkonen;ATA;59;1` },
 
   { id: 'GRE', name: 'Grêmio', c1: '#0d80bf', c2: '#111111', crest: 'https://tmssl.akamaized.net/images/wappen/head/210.png', elenco: `
 Gabriel Grando;GOL;66;1.5
-Weverton;GOL;74;0.7
+Weverton;GOL;78;0.7
 Thiago Beltrame;GOL;53;
 Gabriel Menegon;GOL;50;
-Gustavo Martins;ZAG;72;5
-Wallace;ZAG;66;3
-Wagner Leonardo;ZAG;70;2
-Fabián Balbuena;ZAG;70;0.7
+Gustavo Martins;ZAG;73;5
+Wallace;ZAG;67;3
+Wagner Leonardo;ZAG;72;2
+Fabián Balbuena;ZAG;72;0.7
 Luis Eduardo;ZAG;56;0.5
-Walter Kannemann;ZAG;70;0.35
+Walter Kannemann;ZAG;73;0.35
 Athos Thawan;ZAG;52;
-Marlon;LE;71;3.5
+Marlon;LE;72;3.5
 Pedro Gabriel;LE;64;2
-Caio Paulista;LE;68;1.5
+Caio Paulista;LE;69;1.5
 Diego Caito;LD;64;1.5
-João Pedro;LD;68;1
-Marcos Rocha;LD;64;0.15
-Erick Noriega;VOL;73;6
-Mathías Villasanti;VOL;73;4
-Danilo Barbosa;VOL;70;2
-Filip Krovinovic;VOL;69;1.5
-Dodi;VOL;67;0.5
-Juan Nardoni;VOL;73;7
+João Pedro;LD;69;1
+Marcos Rocha;LD;66;0.15
+Erick Noriega;VOL;75;6
+Mathías Villasanti;VOL;75;4
+Danilo Barbosa;VOL;71;2
+Filip Krovinovic;VOL;71;1.5
+Dodi;VOL;68;0.5
+Juan Nardoni;VOL;74;7
 Tiago Augusto;VOL;56;0.5
 Riquelme;MEI;62;2
-Francis Amuzu;PE;75;8
-Jovane Cabral;PE;67;1.5
-Tetê;PD;72;7
-Cristian Pavón;PD;72;2.5
-José Enamorado;PD;70;2.5
+Francis Amuzu;PE;77;8
+Jovane Cabral;PE;68;1.5
+Tetê;PD;73;7
+Cristian Pavón;PD;74;2.5
+José Enamorado;PD;71;2.5
 Roger;PD;55;0.4
-Carlos Vinícius;ATA;75;6
+Carlos Vinícius;ATA;76;6
 Matheus Nascimento;ATA;64;2
-Martin Braithwaite;ATA;70;0.75` },
+Martin Braithwaite;ATA;72;0.75` },
 
   { id: 'BAH', name: 'Bahia', c1: '#0055a4', c2: '#e30613', crest: 'https://tmssl.akamaized.net/images/wappen/head/10010.png', elenco: `
-Ronaldo;GOL;71;2
-Guido Herrera;GOL;70;1.5
-Léo Vieira;GOL;64;0.2
+Ronaldo;GOL;73;2
+Guido Herrera;GOL;72;1.5
+Léo Vieira;GOL;65;0.2
 Victor;GOL;50;
-Kanu;ZAG;71;2.5
-David Duarte;ZAG;71;1.5
+Kanu;ZAG;72;2.5
+David Duarte;ZAG;73;1.5
 Marco Moreno;ZAG;65;0.9
-Luiz Gustavo;ZAG;61;0.6
+Luiz Gustavo;ZAG;62;0.6
 Marcos Victor;ZAG;64;0.45
 Fredi Gomes;ZAG;50;
-Luciano Juba;LE;78;16
-Zé Guilherme;LE;60;0.4
-Román Gómez;LD;67;1.5
-Nicolás Acevedo;VOL;76;10
-Caio Alexandre;VOL;75;7
-Erick;VOL;73;5
-Lautaro López;VOL;60;0.4
-Jean Lucas;VOL;77;15
-Rodrigo Nestor;VOL;75;9
-Everton Ribeiro;MEI;73;1
+Luciano Juba;LE;80;16
+Zé Guilherme;LE;61;0.4
+Román Gómez;LD;68;1.5
+Nicolás Acevedo;VOL;78;10
+Caio Alexandre;VOL;77;7
+Erick;VOL;74;5
+Lautaro López;VOL;61;0.4
+Jean Lucas;VOL;79;15
+Rodrigo Nestor;VOL;77;9
+Everton Ribeiro;MEI;77;1
 David Martins;MEI;59;1
 Roger Gabriel;MEI;50;
-Erick Pulga;PE;76;13
-Ruan Pablo;PE;68;8
-Mateo Sanabria;PE;66;2
-Cristian Olivera;PD;73;5
-Michel Araújo;PD;71;2.5
-Ademir;PD;69;1.2
-Alejo Veliz;ATA;73;7
+Erick Pulga;PE;78;13
+Ruan Pablo;PE;69;8
+Mateo Sanabria;PE;67;2
+Cristian Olivera;PD;75;5
+Michel Araújo;PD;72;2.5
+Ademir;PD;71;1.2
+Alejo Veliz;ATA;74;7
 Dell;ATA;66;4
-Willian José;ATA;70;1.2
-Everaldo;ATA;66;0.35` },
+Willian José;ATA;72;1.2
+Everaldo;ATA;68;0.35` },
 
   { id: 'VAS', name: 'Vasco da Gama', c1: '#111111', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/978.png', elenco: `
-Léo Jardim;GOL;77;7
+Léo Jardim;GOL;80;7
 Daniel Fuzato;GOL;65;0.9
 Pablo;GOL;50;0.05
-Robert Renan;ZAG;75;12
-Carlos Cuesta;ZAG;74;8
-Gabriel Pereira;ZAG;70;6
-Lucas Freitas;ZAG;70;4
-Alan Saldivia;ZAG;69;1.2
+Robert Renan;ZAG;77;12
+Carlos Cuesta;ZAG;76;8
+Gabriel Pereira;ZAG;71;6
+Lucas Freitas;ZAG;71;4
+Alan Saldivia;ZAG;71;1.2
 Walace Falcão;ZAG;52;
-Cuiabano;LE;73;12
-Lucas Piton;LE;73;6
-Riquelme;LE;61;0.7
+Cuiabano;LE;75;12
+Lucas Piton;LE;74;6
+Riquelme;LE;62;0.7
 Paulinho;LE;59;0.6
-Paulo Henrique;LD;73;6
-José Luis Rodríguez;LD;71;2
+Paulo Henrique;LD;74;6
+José Luis Rodríguez;LD;73;2
 João Mutano;LD;58;0.5
-Santiago Sosa;VOL;74;8
-Cauan Barros;VOL;68;7
+Santiago Sosa;VOL;76;8
+Cauan Barros;VOL;69;7
 Mateus Carvalho;VOL;63;1.2
-Thiago Mendes;VOL;71;1
-Jair;VOL;67;0.6
+Thiago Mendes;VOL;73;1
+Jair;VOL;69;0.6
 Euder;VOL;52;
-Ramon Rique;VOL;67;5
-Tchê Tchê;VOL;69;0.8
-Alan Lescano;MEI;76;7.5
-Johan Rojas;MEI;70;3.8
-Guilherme Estrella;MEI;61;1
-Andrés Gómez;PE;76;15
-David;PE;70;1.5
-Nuno Moreira;PD;73;7
-Marino Hinestroza;PD;70;4
-Adson;PD;70;2.5
+Ramon Rique;VOL;68;5
+Tchê Tchê;VOL;71;0.8
+Alan Lescano;MEI;78;7.5
+Johan Rojas;MEI;71;3.8
+Guilherme Estrella;MEI;62;1
+Andrés Gómez;PE;78;15
+David;PE;72;1.5
+Nuno Moreira;PD;74;7
+Marino Hinestroza;PD;71;4
+Adson;PD;71;2.5
 Loide Augusto;PD;64;1.2
-Facundo Colidio;ATA;74;6
-Bruno Duarte;ATA;72;4
-Brenner;ATA;70;4
-Claudio Spinelli;ATA;70;3` },
+Facundo Colidio;ATA;76;6
+Bruno Duarte;ATA;74;4
+Brenner;ATA;71;4
+Claudio Spinelli;ATA;71;3` },
 
   { id: 'SAN', name: 'Santos', c1: '#f5f5f5', c2: '#111111', crest: 'https://tmssl.akamaized.net/images/wappen/head/221.png', elenco: `
-Gabriel Brazão;GOL;76;12
-João Paulo;GOL;69;2
-Diógenes;GOL;62;0.2
+Gabriel Brazão;GOL;78;12
+João Paulo;GOL;70;2
+Diógenes;GOL;63;0.2
 João Fernandes;GOL;52;
 Rodrigo Falcão;GOL;52;
-João Ananias;ZAG;66;5
-Lucas Veríssimo;ZAG;74;4
+João Ananias;ZAG;67;5
+Lucas Veríssimo;ZAG;76;4
 Alexis Duarte;ZAG;66;1.8
-Willian Arão;ZAG;70;0.8
-Luan Peres;ZAG;69;0.7
+Willian Arão;ZAG;73;0.8
+Luan Peres;ZAG;71;0.7
 João Alencar;ZAG;51;
-Vinicius Lira;LE;66;4
-Gonzalo Escobar;LE;69;0.8
-Gabriel Menino;LD;73;7
-Igor Vinícius;LD;70;2
-Rodinei;LD;69;0.8
-Arthur Melo;VOL;72;3.5
-Gustavinho;VOL;68;2
-Christian Oliva;VOL;70;1.4
-João Schmidt;VOL;68;0.7
-Gabriel Bontempo;VOL;73;12
-Neymar;MEI;81;8
-Miguelito;MEI;70;5
-Philippe Coutinho;MEI;75;2.5
-Lima;MEI;70;2
-Thaciano;MEI;69;1
+Vinicius Lira;LE;67;4
+Gonzalo Escobar;LE;71;0.8
+Gabriel Menino;LD;74;7
+Igor Vinícius;LD;71;2
+Rodinei;LD;70;0.8
+Arthur Melo;VOL;73;3.5
+Gustavinho;VOL;69;2
+Christian Oliva;VOL;72;1.4
+João Schmidt;VOL;70;0.7
+Gabriel Bontempo;VOL;74;12
+Neymar;MEI;85;8
+Miguelito;MEI;71;5
+Philippe Coutinho;MEI;78;2.5
+Lima;MEI;71;2
+Thaciano;MEI;70;1
 Nadson;MEI;59;1
 Pepê Fermino;MEI;50;
-Álvaro Barreal;PE;73;7
-Everton;PE;73;6
-Moisés;PE;69;2
-Gustavo Caballero;PE;66;1
+Álvaro Barreal;PE;75;7
+Everton;PE;75;6
+Moisés;PE;70;2
+Gustavo Caballero;PE;67;1
 Mateus Xavier;PE;55;0.4
-Benjamín Rollheiser;PD;73;11
+Benjamín Rollheiser;PD;75;11
 Andrey Quintino;PD;54;
 Enzo Boer;PD;52;
-Gabriel Barbosa;ATA;76;4
-Rony;ATA;72;3` },
+Gabriel Barbosa;ATA;79;4
+Rony;ATA;74;3` },
 
   { id: 'RBB', name: 'Red Bull Bragantino', c1: '#ffffff', c2: '#d50032', crest: 'https://tmssl.akamaized.net/images/wappen/head/8793.png', elenco: `
-Cleiton;GOL;72;3.5
-Tiago Volpi;GOL;71;0.9
+Cleiton;GOL;74;3.5
+Tiago Volpi;GOL;73;0.9
 Fabrício;GOL;57;0.1
 Gustavo Reis;GOL;52;
-Gustavo Marques;ZAG;73;7
-Alix;ZAG;72;4
-Guzmán Rodríguez;ZAG;70;3.5
+Gustavo Marques;ZAG;75;7
+Alix;ZAG;74;4
+Guzmán Rodríguez;ZAG;71;3.5
 Eduardo;ZAG;64;0.75
-Juninho Capixaba;LE;75;8
-Vanderlan;LE;68;3
+Juninho Capixaba;LE;77;8
+Vanderlan;LE;69;3
 Cauê Nascimento;LE;56;0.5
-Agustín Sant'Anna;LD;71;3.5
-José Andrés Hurtado;LD;68;3
-Ryan Augusto;LD;61;1
-Fabinho;VOL;70;5
+Agustín Sant'Anna;LD;72;3.5
+José Andrés Hurtado;LD;69;3
+Ryan Augusto;LD;62;1
+Fabinho;VOL;71;5
 Patrick;VOL;66;1.5
-Matheus Fernandes;VOL;68;1
-Gabriel;VOL;69;0.9
-Ignacio Sosa;VOL;68;5
-Eric Ramires;VOL;72;3.5
-Gustavo Neves;VOL;66;3.5
-Rodriguinho;MEI;70;7
+Matheus Fernandes;VOL;69;1
+Gabriel;VOL;71;0.9
+Ignacio Sosa;VOL;69;5
+Eric Ramires;VOL;73;3.5
+Gustavo Neves;VOL;67;3.5
+Rodriguinho;MEI;71;7
 Bruninho;MEI;62;1
 Marcelinho Braz;MEI;58;0.4
-Henry Mosquera;PE;73;5
+Henry Mosquera;PE;74;5
 Vinicinho;PE;66;3.5
 Davi Gomes;PE;57;0.4
-Lucas Barbosa;PD;73;8
-José Herrera;PD;68;2.5
-Isidro Pitta;ATA;73;7.5
-Wallace Yan;ATA;68;4
-Fernando;ATA;67;1.5
-Eduardo Sasha;ATA;69;0.5` },
+Lucas Barbosa;PD;75;8
+José Herrera;PD;69;2.5
+Isidro Pitta;ATA;75;7.5
+Wallace Yan;ATA;69;4
+Fernando;ATA;68;1.5
+Eduardo Sasha;ATA;71;0.5` },
 
   { id: 'MIR', name: 'Mirassol', c1: '#ffd200', c2: '#00873e', crest: 'https://tmssl.akamaized.net/images/wappen/head/3876.png', elenco: `
-Walter;GOL;67;0.15
-Alex Muralha;GOL;61;0.08
+Walter;GOL;70;0.15
+Alex Muralha;GOL;62;0.08
 Georgemy;GOL;52;0.05
 Thomazella;GOL;63;
-Willian Machado;ZAG;70;2
-João Victor;ZAG;70;1.5
-Lucas Oliveira;ZAG;68;1
+Willian Machado;ZAG;72;2
+João Victor;ZAG;72;1.5
+Lucas Oliveira;ZAG;69;1
 Gabriel;ZAG;64;0.7
-Reinaldo;LE;69;0.35
-Victor Luís;LE;64;0.3
-Igor Formiga;LD;72;4
+Reinaldo;LE;72;0.35
+Victor Luís;LE;65;0.3
+Igor Formiga;LD;73;4
 Elias;LD;64;0.55
-Daniel Borges;LD;64;0.3
-Neto Moura;VOL;71;1.8
+Daniel Borges;LD;65;0.3
+Neto Moura;VOL;72;1.8
 Wallisson;VOL;66;0.9
 Gustavo Cazonatti;VOL;64;0.45
-Denilson;VOL;70;2
-Aldo Filho;VOL;67;1.5
+Denilson;VOL;72;2
+Aldo Filho;VOL;68;1.5
 Japa;VOL;65;1
-Shaylon;MEI;69;1
-Eduardo;MEI;71;0.6
-Chico Kim;MEI;64;0.15
-Alesson;PE;71;2.5
-Fernandinho;PE;66;0.6
-Negueba;PD;70;2.5
-Gustavo Silva;PD;66;1
-Carlos Eduardo;PD;66;0.5
+Shaylon;MEI;70;1
+Eduardo;MEI;73;0.6
+Chico Kim;MEI;66;0.15
+Alesson;PE;73;2.5
+Fernandinho;PE;67;0.6
+Negueba;PD;71;2.5
+Gustavo Silva;PD;67;1
+Carlos Eduardo;PD;67;0.5
 Luiz Filipe;PD;53;0.1
-Edson Carioca;ATA;67;1.5
-André Luis;ATA;67;1
-Zé Roberto;ATA;64;0.3
-Bruno Santos;ATA;63;0.2` },
+Edson Carioca;ATA;68;1.5
+André Luis;ATA;68;1
+Zé Roberto;ATA;65;0.3
+Bruno Santos;ATA;65;0.2` },
 
   { id: 'VIT', name: 'Vitória', c1: '#e30613', c2: '#111111', crest: 'https://tmssl.akamaized.net/images/wappen/head/2125.png', elenco: `
-Lucas Arcanjo;GOL;73;4
+Lucas Arcanjo;GOL;75;4
 Fintelman;GOL;53;0.1
 Yuri Sena;GOL;59;
-Riccieli;ZAG;66;1.8
-Cacá;ZAG;70;1.5
+Riccieli;ZAG;67;1.8
+Cacá;ZAG;72;1.5
 Zé Marcos;ZAG;64;1
 Edu Ribeiro;ZAG;62;0.8
-Emanuel Brítez;ZAG;69;0.5
-Edenilson;ZAG;61;0.5
-Camutanga;ZAG;64;0.25
+Emanuel Brítez;ZAG;71;0.5
+Edenilson;ZAG;62;0.5
+Camutanga;ZAG;66;0.25
 Darlan;ZAG;59;
-Luan Cândido;LE;71;3
-Ramon;LE;70;2
-Jamerson;LE;67;0.8
+Luan Cândido;LE;72;3
+Ramon;LE;71;2
+Jamerson;LE;68;0.8
 Nathan Mendes;LD;66;1.5
 Fabiano;LD;66;1.5
 Mateus Silva;LD;65;0.8
-Baralhas;VOL;71;2.5
-Walace;VOL;70;2
-Rúben Ismael;VOL;66;1.2
+Baralhas;VOL;73;2.5
+Walace;VOL;71;2
+Rúben Ismael;VOL;67;1.2
 Dudu;VOL;65;0.6
-Caíque Gonçalves;VOL;67;0.5
-Zé Vitor;VOL;66;0.75
-Matheuzinho;MEI;72;3
-Tomás Pochettino;MEI;71;2.5
-Emmanuel Martínez;MEI;70;1.2
-Renê;PE;72;5
-Diego Tarzia;PE;67;2.5
+Caíque Gonçalves;VOL;68;0.5
+Zé Vitor;VOL;67;0.75
+Matheuzinho;MEI;74;3
+Tomás Pochettino;MEI;72;2.5
+Emmanuel Martínez;MEI;71;1.2
+Renê;PE;73;5
+Diego Tarzia;PE;68;2.5
 Anderson Pato;PE;57;0.25
-Erick;PD;72;4
-Ignacio Laquintana;PD;66;1
+Erick;PD;74;4
+Ignacio Laquintana;PD;67;1
 Lucas Silva;PD;64;0.7
-Marinho;PD;66;0.2
-Osvaldo;PD;62;0.08
-Renato Kayzer;ATA;69;1
+Marinho;PD;68;0.2
+Osvaldo;PD;64;0.08
+Renato Kayzer;ATA;71;1
 Fabri;ATA;65;0.9
-Alex Bruno;ATA;59;0.3` },
+Alex Bruno;ATA;60;0.3` },
 
   { id: 'CAP', name: 'Athletico-PR', c1: '#c8102e', c2: '#111111', crest: 'https://tmssl.akamaized.net/images/wappen/head/679.png', elenco: `
-Mycael;GOL;70;5
-Santos;GOL;72;0.4
+Mycael;GOL;71;5
+Santos;GOL;75;0.4
 Matheus Soares;GOL;57;
-Arthur Dias;ZAG;72;15
-Carlos Terán;ZAG;72;4
-Juan Felipe Aguirre;ZAG;71;2
-Léo;ZAG;66;1.2
+Arthur Dias;ZAG;73;15
+Carlos Terán;ZAG;73;4
+Juan Felipe Aguirre;ZAG;73;2
+Léo;ZAG;67;1.2
 Dantas;ZAG;64;0.7
-Lucas Esquivel;LE;74;8
-Léo Derik;LE;67;3
-Claudinho;LE;60;
-Gastón Benavídez;LD;72;3.5
+Lucas Esquivel;LE;76;8
+Léo Derik;LE;68;3
+Claudinho;LE;61;
+Gastón Benavídez;LD;74;3.5
 Gilberto Junior;LD;66;2.5
-Gilberto;LD;71;2.2
-Diogo Riquelme;VOL;61;1
-Luiz Gustavo;VOL;68;0.2
-João Cruz;VOL;70;8
-Juan Portilla;VOL;71;5
+Gilberto;LD;73;2.2
+Diogo Riquelme;VOL;62;1
+Luiz Gustavo;VOL;71;0.2
+João Cruz;VOL;71;8
+Juan Portilla;VOL;72;5
 Felipinho;VOL;66;1
-Jádson;VOL;69;1
+Jádson;VOL;71;1
 Alejandro García;VOL;66;0.7
-Dudu;MEI;68;7
-Bruno Zapelli;MEI;72;4.5
-Chiqueti;MEI;66;3
-Stiven Mendoza;PE;70;0.6
-Kerwin Vargas;PD;72;3.5
-Leozinho;PD;70;3
-Kevin Viveros;ATA;79;20
-Jorge Rivaldo;ATA;66;2
-Renan Peixoto;ATA;66;1.5
+Dudu;MEI;69;7
+Bruno Zapelli;MEI;73;4.5
+Chiqueti;MEI;67;3
+Stiven Mendoza;PE;72;0.6
+Kerwin Vargas;PD;73;3.5
+Leozinho;PD;71;3
+Kevin Viveros;ATA;81;20
+Jorge Rivaldo;ATA;67;2
+Renan Peixoto;ATA;67;1.5
 Renan Viana;ATA;56;0.22` },
 
   { id: 'CHA', name: 'Chapecoense', c1: '#00843d', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/17776.png', elenco: `
-Anderson;GOL;65;0.45
+Anderson;GOL;66;0.45
 Matheus Aurélio;GOL;58;0.25
-Rafael Santos;GOL;59;0.08
+Rafael Santos;GOL;60;0.08
 Gabriel Werner;GOL;59;
-Doma;ZAG;67;1.2
+Doma;ZAG;68;1.2
 João Paulo;ZAG;65;0.6
 Victor Caetano;ZAG;65;0.6
-Kauan Faria;ZAG;61;0.3
-Rafael Thyere;ZAG;64;0.25
+Kauan Faria;ZAG;62;0.3
+Rafael Thyere;ZAG;65;0.25
 Vinicius Eduardo;ZAG;52;
 Mancha;LE;63;0.5
 Fernando;LE;64;0.4
-Bruno Pacheco;LE;65;0.25
+Bruno Pacheco;LE;67;0.25
 Da Silva;LE;56;
 Dudu;LD;63;0.7
 Heitor;LD;64;0.45
-Everton;LD;65;0.3
-Carvalheira;VOL;67;2.5
-Camilo;VOL;68;2
+Everton;LD;66;0.3
+Carvalheira;VOL;68;2.5
+Camilo;VOL;69;2
 Vinicius Balieiro;VOL;63;0.4
 Rosivan;VOL;55;
-Yago Felipe;VOL;67;1.2
+Yago Felipe;VOL;68;1.2
 Bruno Matias;VOL;65;0.5
-David Antunes;VOL;59;0.2
+David Antunes;VOL;60;0.2
 Robert Santos;MEI;64;1
 Max;MEI;62;0.6
 Miguel Carvalho;MEI;57;0.32
-Giovanni Augusto;MEI;67;0.15
+Giovanni Augusto;MEI;69;0.15
 Dylan Borrero;PE;65;1
 Maurício Garcez;PE;66;0.8
-Kevin Ramírez;PE;64;0.4
-Marcinho;PD;67;0.65
-Rubens;PD;59;0.5
+Kevin Ramírez;PE;65;0.4
+Marcinho;PD;69;0.65
+Rubens;PD;60;0.5
 Bruno Tubarão;PD;63;0.4
 Tulio Eduardo;ATA;65;1.5
 Franco Rossi;ATA;66;1.5
-Yannick Bolasie;ATA;65;0.15` },
+Yannick Bolasie;ATA;67;0.15` },
 
   { id: 'CFC', name: 'Coritiba', c1: '#00544e', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/776.png', elenco: `
-Pedro Morisco;GOL;72;9
-Pedro Rangel;GOL;67;1
+Pedro Morisco;GOL;73;9
+Pedro Rangel;GOL;68;1
 Keiller;GOL;64;0.5
 Benassi;GOL;50;0.05
-Jacy;ZAG;71;3
-Tiago Cóser;ZAG;69;1.5
-Maicon;ZAG;65;0.1
-Rodrigo Moledo;ZAG;64;0.1
-Thiago Santos;ZAG;64;0.1
-Felipe Jonatan;LE;67;2
+Jacy;ZAG;73;3
+Tiago Cóser;ZAG;71;1.5
+Maicon;ZAG;67;0.1
+Rodrigo Moledo;ZAG;66;0.1
+Thiago Santos;ZAG;66;0.1
+Felipe Jonatan;LE;68;2
 Rodrigo Gelado;LE;57;0.3
-Bruno Melo;LE;66;0.25
-Fabricio Bustos;LD;70;1.8
+Bruno Melo;LE;68;0.25
+Fabricio Bustos;LD;71;1.8
 Lucas Taverna;LD;56;0.5
-Tinga;LD;68;0.45
-Nicolás Fonseca;VOL;70;3
+Tinga;LD;70;0.45
+Nicolás Fonseca;VOL;71;3
 Tissi;VOL;58;0.6
 Richard;VOL;65;0.5
-Sebastián Gómez;VOL;71;1.8
-Vini Paulista;VOL;64;0.4
+Sebastián Gómez;VOL;72;1.8
+Vini Paulista;VOL;65;0.4
 Gustavo;MEI;59;0.5
-Josué;MEI;69;0.35
-Joaquín Lavega;PE;71;6
-Breno Lopes;PE;71;3
-Brian Ocampo;PE;67;1
-Keno;PE;66;0.3
-Lucas Ronier;PD;70;6
+Josué;MEI;72;0.35
+Joaquín Lavega;PE;72;6
+Breno Lopes;PE;73;3
+Brian Ocampo;PE;68;1
+Keno;PE;68;0.3
+Lucas Ronier;PD;71;6
 Fabinho;PD;66;1
 Paulo Roberto;ATA;64;1.5
-Pedro Rocha;ATA;71;1.5
-Renato Marques;ATA;61;1
+Pedro Rocha;ATA;72;1.5
+Renato Marques;ATA;62;1
 Rodrigo Rodrigues;ATA;64;0.5
 Éberth;ATA;56;0.25` },
 
   { id: 'REM', name: 'Remo', c1: '#0b1f4b', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/10997.png', elenco: `
 Ivan;GOL;63;0.7
-Marcelo Rangel;GOL;66;0.05
+Marcelo Rangel;GOL;69;0.05
 Ygor Vinhas;GOL;58;0.05
-Zé Ivaldo;ZAG;69;1.5
-Tchamba;ZAG;68;1
+Zé Ivaldo;ZAG;71;1.5
+Tchamba;ZAG;69;1
 Matheus Felipe;ZAG;62;0.65
 Léo Andrade;ZAG;63;0.35
-Marllon;ZAG;68;0.35
-Cristian Tassano;ZAG;61;0.35
-Mayk;LE;64;0.4
-Marlon;LE;65;0.3
+Marllon;ZAG;70;0.35
+Cristian Tassano;ZAG;62;0.35
+Mayk;LE;65;0.4
+Marlon;LE;66;0.3
 Edson Kauã;LE;52;
 João Lucas;LD;66;1
 Matheus Alexandre;LD;66;0.7
-Marcelinho;LD;67;0.6
-Leonel Picco;VOL;71;2.5
-Zé Welison;VOL;68;1
-David Braga;VOL;61;0.65
-Zé Ricardo;VOL;66;0.5
-Edson Fernando;VOL;61;0.4
-Patrick;VOL;68;0.4
+Marcelinho;LD;68;0.6
+Leonel Picco;VOL;72;2.5
+Zé Welison;VOL;69;1
+David Braga;VOL;62;0.65
+Zé Ricardo;VOL;67;0.5
+Edson Fernando;VOL;62;0.4
+Patrick;VOL;71;0.4
 Franco Catarozzi;VOL;59;0.35
-Vitor Bueno;MEI;69;1
-Jajá;PE;70;1.5
+Vitor Bueno;MEI;70;1
+Jajá;PE;72;1.5
 Jáderson;PE;64;0.6
-Antonio Galeano;PD;67;3
-Yago Pikachu;PD;69;0.5
+Antonio Galeano;PD;68;3
+Yago Pikachu;PD;71;0.5
 Tico;PD;50;
-Gabriel Taliari;ATA;68;1.5
+Gabriel Taliari;ATA;69;1.5
 Gabriel Poveda;ATA;64;0.4
 Eduardo Melo;ATA;58;0.08` },
 ];
@@ -796,150 +796,150 @@ const SHIRT_NAMES = {
    ========================================================================= */
 const SULA_DATA = [
   { id: 'RIV', name: 'River Plate', country: 'ARG', style: 'posse', c1: '#ffffff', c2: '#e30613', crest: 'https://tmssl.akamaized.net/images/wappen/head/209.png', elenco: `
-Thiago Almada;MEI;80;20
-Ángel Correa;ATA;78;8
-Nicolás Otamendi;ZAG;76;1
-Francisco Ortega;LE;76;7
-Aníbal Moreno;VOL;76;7
-Mauro Arambarri;VOL;76;6
-Lucas Beltrán;ATA;75;8
-Sebastián Driussi;ATA;75;4.5
-Santiago Beltrán;GOL;74;11
-Lucas Martínez Quarta;ZAG;74;3.8
-Gonzalo Montiel;LD;73;4.5
-Giovanni González;LD;73;2
-Rafael Santos Borré;ATA;73;3.5
-Lautaro Rivero;ZAG;73;6
-Fausto Vera;VOL;73;4.5
-Tomás Galván;MEI;73;4
-Marcos Acuña;LE;72;1
-Tobías Andrada;VOL;72;10
-Juan Carlos Portillo;ZAG;71;3.2
-Ezequiel Centurión;GOL;67;1.2
-Tobías Ramírez;ZAG;67;3.5
+Thiago Almada;MEI;82;20
+Ángel Correa;ATA;80;8
+Nicolás Otamendi;ZAG;78;1
+Francisco Ortega;LE;78;7
+Aníbal Moreno;VOL;78;7
+Mauro Arambarri;VOL;78;6
+Lucas Beltrán;ATA;77;8
+Sebastián Driussi;ATA;77;4.5
+Santiago Beltrán;GOL;76;11
+Lucas Martínez Quarta;ZAG;76;3.8
+Gonzalo Montiel;LD;75;4.5
+Giovanni González;LD;75;2
+Rafael Santos Borré;ATA;75;3.5
+Lautaro Rivero;ZAG;74;6
+Fausto Vera;VOL;74;4.5
+Tomás Galván;MEI;74;4
+Marcos Acuña;LE;73;1
+Tobías Andrada;VOL;73;10
+Juan Carlos Portillo;ZAG;72;3.2
+Ezequiel Centurión;GOL;68;1.2
+Tobías Ramírez;ZAG;68;3.5
 Juan Cruz Meza;MEI;64;1.8
 Agustín Ruberto;ATA;64;1.7
-Lautaro Pereyra;VOL;60;0.7
+Lautaro Pereyra;VOL;61;0.7
 Facundo González;ZAG;56;0.3
 Lucas Silva;VOL;56;0.3` },
 
   { id: 'BOC', name: 'Boca Juniors', country: 'ARG', style: 'pressao', c1: '#00338d', c2: '#fcd116', crest: 'https://tmssl.akamaized.net/images/wappen/head/189.png', elenco: `
-Leandro Paredes;VOL;77;5
-Sebastián Villa;PE;76;6
-Miguel Merentiel;ATA;75;4.5
-Ayrton Costa;ZAG;74;5
-Santiago Ascacíbar;VOL;74;5.5
-Enner Valencia;ATA;74;1
-Agustín Marchesín;GOL;73;0.5
-Lautaro Blanco;LE;73;4
-Leandro Lozano;LD;73;4
-Milton Delgado;VOL;73;10
-Adam Bareiro;ATA;73;3.5
-Álvaro Montero;GOL;73;2.5
-Lautaro Di Lollo;ZAG;73;7
-Tomás Aranda;MEI;73;12
-Tomás Belmonte;VOL;72;3
-Milton Giménez;ATA;72;2
-Malcom Braida;LE;71;2.5
-Williams Alarcón;VOL;71;2.8
-Carlos Palacios;MEI;71;3
-Leonel Flores;PD;71;8
-Marco Pellegrino;ZAG;70;3.5
-Facundo Herrera;ZAG;69;5
-Rodrigo Battaglia;VOL;69;0.5
-Alan Velasco;PE;69;2.8
-Dylan Gorosito;LD;67;3.5
-Leandro Brey;GOL;66;1.5
-Ángel Romero;PD;66;0.3
+Leandro Paredes;VOL;79;5
+Sebastián Villa;PE;78;6
+Miguel Merentiel;ATA;77;4.5
+Ayrton Costa;ZAG;76;5
+Santiago Ascacíbar;VOL;76;5.5
+Enner Valencia;ATA;76;1
+Agustín Marchesín;GOL;75;0.5
+Lautaro Blanco;LE;75;4
+Leandro Lozano;LD;75;4
+Milton Delgado;VOL;75;10
+Adam Bareiro;ATA;75;3.5
+Álvaro Montero;GOL;74;2.5
+Lautaro Di Lollo;ZAG;74;7
+Tomás Aranda;MEI;74;12
+Tomás Belmonte;VOL;73;3
+Milton Giménez;ATA;73;2
+Malcom Braida;LE;72;2.5
+Williams Alarcón;VOL;72;2.8
+Carlos Palacios;MEI;72;3
+Leonel Flores;PD;72;8
+Marco Pellegrino;ZAG;71;3.5
+Facundo Herrera;ZAG;70;5
+Rodrigo Battaglia;VOL;70;0.5
+Alan Velasco;PE;70;2.8
+Dylan Gorosito;LD;68;3.5
+Leandro Brey;GOL;67;1.5
+Ángel Romero;PD;67;0.3
 Nicolás Figal;ZAG;64;0.25
 Camilo Rey Domenech;VOL;62;1.2
-Matías Satas;ZAG;61;1
-Juan Ramírez;VOL;61;0.15
-Javier García;GOL;59;0.03` },
+Matías Satas;ZAG;62;1
+Juan Ramírez;VOL;62;0.15
+Javier García;GOL;60;0.03` },
 
   { id: 'RAC', name: 'Racing', country: 'ARG', style: 'pressao', c1: '#5fb4e5', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/1444.png', elenco: `
-Adrián Martínez;ATA;75;2
-Facundo Cambeses;GOL;74;5
-Gastón Lodico;VOL;73;3.8
-Valentín Carboni;MEI;73;7
-Matko Miljevic;MEI;73;4
-Matías Zaracho;MEI;73;3.5
-Marco Di Césare;ZAG;72;5
-Nazareno Colombo;ZAG;72;2.8
-Matías Pérez;ZAG;72;2.7
-Juan Barinaga;LD;71;2.8
-Leonel Pérez;VOL;71;5.5
-Tomás Conechny;PE;71;2.5
-Duván Vergara;PE;71;1.8
-Alfonso Espino;LE;70;0.6
-Ezequiel Cannavo;LD;70;3
-Ulises Ortegoza;VOL;69;1.8
-Lautaro Díaz;ATA;69;1.5
-Matías Tagliamonte;GOL;67;1.2
-Matías Kranevitter;VOL;67;0.6
+Adrián Martínez;ATA;77;2
+Facundo Cambeses;GOL;76;5
+Gastón Lodico;VOL;74;3.8
+Valentín Carboni;MEI;74;7
+Matko Miljevic;MEI;74;4
+Matías Zaracho;MEI;74;3.5
+Marco Di Césare;ZAG;73;5
+Nazareno Colombo;ZAG;73;2.8
+Matías Pérez;ZAG;73;2.7
+Juan Barinaga;LD;72;2.8
+Leonel Pérez;VOL;72;5.5
+Tomás Conechny;PE;72;2.5
+Duván Vergara;PE;72;1.8
+Alfonso Espino;LE;71;0.6
+Ezequiel Cannavo;LD;71;3
+Ulises Ortegoza;VOL;70;1.8
+Lautaro Díaz;ATA;70;1.5
+Matías Tagliamonte;GOL;68;1.2
+Matías Kranevitter;VOL;68;0.6
 Ignacio Rodríguez;LE;66;1.2
 Elías Torres;ATA;66;0.85
 Adrián Fernández;MEI;65;0.7
-Alan Forneris;VOL;61;0.6
-Mateo Martínez;ZAG;60;0.8
+Alan Forneris;VOL;62;0.6
+Mateo Martínez;ZAG;61;0.8
 Alejandro Tello;MEI;58;0.4
 Leandro Córdoba;PD;58;0.3
 Gonzalo Escudero;ZAG;50;0.05` },
 
   { id: 'EST', name: 'Estudiantes', country: 'ARG', style: 'contra', c1: '#e30613', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/288.png', elenco: `
-Fernando Muslera;GOL;77;0.7
-Tomás Palacios;ZAG;74;8
-Tiago Palacios;PD;73;4.5
-Eros Mancuso;LD;72;2.8
-Edwuin Cetré;PE;72;3
-Joaquín Correa;ATA;72;1.5
-Santiago Arzamendia;LE;71;2.3
-Eric Meza;LD;71;2.5
-Jalil Elías;VOL;71;1.8
-Ezequiel Piovi;VOL;71;0.8
-Alexis Castro;VOL;71;1.2
-Baltasar Rodríguez;MEI;71;4
-Brian Aguirre;PE;70;3
-Santiago Núñez;ZAG;69;2
-Gastón Benedetti;LE;69;2
-Miguel Monsalve;MEI;69;3.5
-Gabriel Neves;VOL;68;1.3
-Joaquín Tobio Burgos;PE;68;3.2
-Leandro González Pírez;ZAG;67;0.35
-Fabricio Pérez;PD;67;3.5
-Adolfo Gaich;ATA;66;1
-Guido Carrillo;ATA;66;0.3
+Fernando Muslera;GOL;79;0.7
+Tomás Palacios;ZAG;76;8
+Tiago Palacios;PD;74;4.5
+Eros Mancuso;LD;73;2.8
+Edwuin Cetré;PE;73;3
+Joaquín Correa;ATA;73;1.5
+Santiago Arzamendia;LE;72;2.3
+Eric Meza;LD;72;2.5
+Jalil Elías;VOL;72;1.8
+Ezequiel Piovi;VOL;72;0.8
+Alexis Castro;VOL;72;1.2
+Baltasar Rodríguez;MEI;72;4
+Brian Aguirre;PE;71;3
+Santiago Núñez;ZAG;70;2
+Gastón Benedetti;LE;70;2
+Miguel Monsalve;MEI;70;3.5
+Gabriel Neves;VOL;69;1.3
+Joaquín Tobio Burgos;PE;69;3.2
+Leandro González Pírez;ZAG;68;0.35
+Fabricio Pérez;PD;68;3.5
+Adolfo Gaich;ATA;67;1
+Guido Carrillo;ATA;67;0.3
 Marcos Rojo;ZAG;66;0.13
 Lucas Alario;ATA;66;0.25
 José Sosa;MEI;65;0.05
-Fabricio Iacovich;GOL;61;0.5
-Bautista Kociubinski;VOL;61;0.35
+Fabricio Iacovich;GOL;62;0.5
+Bautista Kociubinski;VOL;62;0.35
 Rodrigo Borzone;GOL;55;
 Ramiro Funes Mori;ZAG;55;0.03
 Valente Pierani;ZAG;54;0.2
 Joaquín Pereyra;LE;50;0.03` },
 
   { id: 'VEL', name: 'Vélez Sarsfield', country: 'ARG', style: 'posse', c1: '#ffffff', c2: '#0047ab', crest: 'https://tmssl.akamaized.net/images/wappen/head/1029.png', elenco: `
-Diego Valdés;MEI;74;2.8
-Ronaldo Martínez;ATA;74;4
-Emanuel Mammana;ZAG;73;2.5
-Tomás Marchiori;GOL;72;2
-Elías Gómez;LE;71;1.2
-Joaquín García;LD;71;3
-Claudio Baeza;VOL;71;1.2
-Facundo Sanguinetti;GOL;70;2.5
-Lisandro Magallán;ZAG;70;1
-Lucas Robertone;VOL;70;2
-Thiago Silvero;ZAG;69;5
-Manuel Lanzini;MEI;69;0.9
-Leo Cristaldo;ZAG;68;4
-Matías Pellegrini;PD;68;1.7
-Rodrigo Aliendro;VOL;67;0.33
+Diego Valdés;MEI;76;2.8
+Ronaldo Martínez;ATA;76;4
+Emanuel Mammana;ZAG;74;2.5
+Tomás Marchiori;GOL;73;2
+Elías Gómez;LE;72;1.2
+Joaquín García;LD;72;3
+Claudio Baeza;VOL;72;1.2
+Facundo Sanguinetti;GOL;71;2.5
+Lisandro Magallán;ZAG;71;1
+Lucas Robertone;VOL;71;2
+Thiago Silvero;ZAG;70;5
+Manuel Lanzini;MEI;70;0.9
+Leo Cristaldo;ZAG;69;4
+Matías Pellegrini;PD;69;1.7
+Rodrigo Aliendro;VOL;68;0.33
 Álex Verón;PD;64;1.5
 Jano Gordon;LD;63;1
-Thiago Aguirre;ATA;61;1
-Luca Feler;MEI;60;0.7
-Dilan Godoy;ATA;60;0.7
+Thiago Aguirre;ATA;62;1
+Luca Feler;MEI;61;0.7
+Dilan Godoy;ATA;61;0.7
 Franco Villalba;GOL;53;
 Agustín Cortez;GOL;53;
 Simón Prima;PD;53;
@@ -948,22 +948,22 @@ Joaquín Vaquero;LE;50;0.03
 Matías Arias;MEI;50;0.05` },
 
   { id: 'IND', name: 'Independiente', country: 'ARG', style: 'direto', c1: '#d00000', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/1234.png', elenco: `
-Santiago Arias;LD;73;1.2
-Santiago Montiel;PD;73;4
-Rodrigo Rey;GOL;72;1
-Iván Marcone;VOL;71;0.4
-Matías Abaldo;PE;71;5
-Santiago Mele;GOL;70;2
-Sebastián Valdez;ZAG;70;1.5
-Chimy Ávila;ATA;70;1
-Facundo Zabala;LE;69;1.8
-Iván Morales;ATA;69;1.5
-Leonardo Godoy;LD;68;1
-Maximiliano Meza;PD;68;0.7
-Franco Calderón;ZAG;67;1.2
-Lautaro Millán;MEI;67;2.5
-Nahuel Banegas;LE;66;0.75
-Luciano Cabral;MEI;66;0.75
+Santiago Arias;LD;74;1.2
+Santiago Montiel;PD;74;4
+Rodrigo Rey;GOL;73;1
+Iván Marcone;VOL;72;0.4
+Matías Abaldo;PE;72;5
+Santiago Mele;GOL;71;2
+Sebastián Valdez;ZAG;71;1.5
+Chimy Ávila;ATA;71;1
+Facundo Zabala;LE;70;1.8
+Iván Morales;ATA;70;1.5
+Leonardo Godoy;LD;69;1
+Maximiliano Meza;PD;69;0.7
+Franco Calderón;ZAG;68;1.2
+Lautaro Millán;MEI;68;2.5
+Nahuel Banegas;LE;67;0.75
+Luciano Cabral;MEI;67;0.75
 Mateo Pérez Curci;MEI;66;2.5
 Juan Miguel Arrayago;ZAG;65;2
 Juan Fedorco;ZAG;65;0.7
@@ -977,24 +977,24 @@ Joel Medina;VOL;50;0.05
 Felipe Tempone;ATA;50;0.1` },
 
   { id: 'TAL', name: 'Talleres', country: 'ARG', style: 'contra', c1: '#002b5c', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/3938.png', elenco: `
-Franco Cristaldo;MEI;73;3.5
-Matías Galarza;VOL;73;5.5
-Ezequiel Unsain;GOL;72;2
-Rick;PE;71;2.5
-Santiago Fernández;ZAG;70;4.5
-Federico Fattori;VOL;70;0.6
-Matías Catalán;ZAG;69;0.5
-Diego Valoyes;PD;69;1.2
-Agustín Álvarez;ATA;69;2
-Román Riquelme;ZAG;67;1.7
-Alexandro Maidana;LE;67;2.5
-Augusto Schott;LD;66;1.2
+Franco Cristaldo;MEI;75;3.5
+Matías Galarza;VOL;74;5.5
+Ezequiel Unsain;GOL;73;2
+Rick;PE;72;2.5
+Santiago Fernández;ZAG;71;4.5
+Federico Fattori;VOL;71;0.6
+Matías Catalán;ZAG;70;0.5
+Diego Valoyes;PD;70;1.2
+Agustín Álvarez;ATA;70;2
+Román Riquelme;ZAG;68;1.7
+Alexandro Maidana;LE;68;2.5
+Augusto Schott;LD;67;1.2
 Valentín Fascendini;ZAG;66;1.3
 Gabriel Báez;LE;66;0.6
 Juan Sforza;VOL;66;1.3
 Valentín Dávila;ATA;64;1.5
 Valentín Depietri;PE;63;0.5
-Mateo Cáceres;VOL;61;0.5
+Mateo Cáceres;VOL;62;0.5
 Timoteo Chamorro;LD;58;0.4
 Santino Barbi;GOL;56;0.2
 Tomás Olmos;LD;55;0.15
@@ -1007,17 +1007,17 @@ Ignacio Alastra;PD;50;0.05
 Emiliano Chiavassa;PD;50;0.03` },
 
   { id: 'PEN', name: 'Peñarol', country: 'URU', style: 'direto', c1: '#111111', c2: '#fcd116', crest: 'https://tmssl.akamaized.net/images/wappen/head/861.png', elenco: `
-Leonardo Fernández;MEI;73;4
-Matías Arezo;ATA;71;4
-Nicolás Fernández;VOL;70;2
-Nahuel Herrera;ZAG;68;3
-Lucas Ferreira;ZAG;68;1.5
-Germán Pezzella;ZAG;68;0.4
-Eric Remedi;VOL;68;1
-Diego Laxalt;LE;66;0.5
-Eduardo Darias;VOL;66;1
-Leonel Jaime;PE;66;3
-Jonathan Rodríguez;ATA;66;0.5
+Leonardo Fernández;MEI;75;4
+Matías Arezo;ATA;72;4
+Nicolás Fernández;VOL;71;2
+Nahuel Herrera;ZAG;69;3
+Lucas Ferreira;ZAG;69;1.5
+Germán Pezzella;ZAG;69;0.4
+Eric Remedi;VOL;69;1
+Diego Laxalt;LE;67;0.5
+Eduardo Darias;VOL;67;1
+Leonel Jaime;PE;67;3
+Jonathan Rodríguez;ATA;67;0.5
 Washington Aguerre;GOL;66;0.4
 Thiago Espinosa;LE;66;1.5
 Jesús Trindade;VOL;66;0.4
@@ -1029,8 +1029,8 @@ Abel Hernández;ATA;64;0.1
 Sebastián Britos;GOL;63;0.05
 Franco Romero;ZAG;63;0.3
 Leandro Umpiérrez;MEI;63;1
-Maximiliano Olivera;LE;61;0.1
-Lucas Hernández;LE;61;0.1
+Maximiliano Olivera;LE;62;0.1
+Lucas Hernández;LE;62;0.1
 Franco González;MEI;57;0.25
 Stiven Muhlethaler;MEI;56;0.3
 Brian Barboza;LD;55;0.25
@@ -1042,13 +1042,13 @@ Tomás Olase;VOL;50;0.05
 Luciano González;ATA;50;0.05` },
 
   { id: 'NAC', name: 'Nacional', country: 'URU', style: 'pressao', c1: '#ffffff', c2: '#0038a8', crest: 'https://tmssl.akamaized.net/images/wappen/head/866.png', elenco: `
-Gastón Martirena;LD;73;4
-Maxi Gómez;ATA;72;2
-Maximiliano Silvera;ATA;69;1.7
-Francisco Calvo;ZAG;68;0.4
-Sebastián Coates;ZAG;68;0.25
-Luciano Boggio;VOL;67;1.2
-Emiliano Ancheta;LD;66;1
+Gastón Martirena;LD;74;4
+Maxi Gómez;ATA;73;2
+Maximiliano Silvera;ATA;70;1.7
+Francisco Calvo;ZAG;69;0.4
+Sebastián Coates;ZAG;69;0.25
+Luciano Boggio;VOL;68;1.2
+Emiliano Ancheta;LD;67;1
 Tomás Verón Lupi;PD;66;0.9
 Luis Mejía;GOL;64;0.15
 Alexis Martín Arias;GOL;64;0.15
@@ -1059,9 +1059,9 @@ Rubén Botta;MEI;64;0.1
 Alejandro Martínez;PE;64;0.5
 Camilo Cándido;LE;63;0.3
 Santiago Silva;VOL;62;0.8
-Agustín Rogel;ZAG;61;0.3
-Benjamín Núñez;LE;60;0.38
-Tiziano Correa;ATA;59;0.45
+Agustín Rogel;ZAG;62;0.3
+Benjamín Núñez;LE;61;0.38
+Tiziano Correa;ATA;60;0.45
 Ignacio Suárez;GOL;59;0.25
 Agustín Dos Santos;VOL;58;0.45
 Tomás Viera;ZAG;57;0.35
@@ -1073,16 +1073,16 @@ Juan Ignacio García;VOL;53;0.15
 Luciano Gonzalez;VOL;50;0.05` },
 
   { id: 'OLI', name: 'Olimpia', country: 'PAR', style: 'direto', c1: '#111111', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/629.png', elenco: `
-Gabriel Ávalos;ATA;73;0.75
-Richard Sánchez;VOL;72;2
-Mateo Gamarra;ZAG;69;2
-Rubén Lezcano;MEI;69;3.5
-Gustavo Vargas;ZAG;68;1.5
-Braian Romero;ATA;67;0.35
-Gastón Olveira;GOL;66;0.5
-Richard Ortiz;VOL;66;0.15
-Iván Leguizamón;PE;66;1.5
-Rodney Redes;PD;66;1.2
+Gabriel Ávalos;ATA;75;0.75
+Richard Sánchez;VOL;73;2
+Mateo Gamarra;ZAG;70;2
+Rubén Lezcano;MEI;70;3.5
+Gustavo Vargas;ZAG;69;1.5
+Braian Romero;ATA;68;0.35
+Gastón Olveira;GOL;67;0.5
+Richard Ortiz;VOL;67;0.15
+Iván Leguizamón;PE;67;1.5
+Rodney Redes;PD;67;1.2
 Alan Rodríguez;LE;66;1
 Juan Fernando Alfaro;VOL;66;1
 Sebastián Ferreira;ATA;66;0.8
@@ -1100,31 +1100,31 @@ Fernando Cardozo;PD;63;0.5
 Javier Dominguez;VOL;62;0.45
 Eduardo Delmas;MEI;62;1.2
 Tiago Caballero;ATA;62;0.8
-Pedro Zarza;PE;61;1
-Romeo Benítez;PE;61;0.5
-Manuel Romero;PD;61;0.35
-Sebastián Quintana;VOL;60;0.38
-Hugo Sandoval;ATA;59;0.25
+Pedro Zarza;PE;62;1
+Romeo Benítez;PE;62;0.5
+Manuel Romero;PD;62;0.35
+Sebastián Quintana;VOL;61;0.38
+Hugo Sandoval;ATA;60;0.25
 Lucas Verza;GOL;59;0.2
 Franco Alfonso;PD;59;0.28` },
 
   { id: 'CCP', name: 'Cerro Porteño', country: 'PAR', style: 'pressao', c1: '#00205b', c2: '#c8102e', crest: 'https://tmssl.akamaized.net/images/wappen/head/1214.png', elenco: `
-Pablo Vegetti;ATA;71;0.3
-Manuel Roffo;GOL;70;2.5
-Lucas Quintana;ZAG;70;4
-Agustín Almendra;VOL;69;2
-Lucas Merolla;ZAG;68;1
-Gustavo Velázquez;ZAG;68;0.4
-Mateo Klimowicz;MEI;68;1.6
-Ignacio Aliseda;PE;68;1.8
-Cecilio Domínguez;PD;68;0.7
-Piris da Motta;VOL;67;0.6
-Blas Riveros;LE;66;1
-Fabricio Domínguez;LD;66;1
-Iván Ramírez;LD;66;0.65
-Jorge Morel;VOL;66;1
-Gastón Giménez;VOL;66;0.3
-Cristhian Paredes;VOL;66;1
+Pablo Vegetti;ATA;72;0.3
+Manuel Roffo;GOL;71;2.5
+Lucas Quintana;ZAG;71;4
+Agustín Almendra;VOL;70;2
+Lucas Merolla;ZAG;69;1
+Gustavo Velázquez;ZAG;69;0.4
+Mateo Klimowicz;MEI;69;1.6
+Ignacio Aliseda;PE;69;1.8
+Cecilio Domínguez;PD;69;0.7
+Piris da Motta;VOL;68;0.6
+Blas Riveros;LE;67;1
+Fabricio Domínguez;LD;67;1
+Iván Ramírez;LD;67;0.65
+Jorge Morel;VOL;67;1
+Gastón Giménez;VOL;67;0.3
+Cristhian Paredes;VOL;67;1
 Roberto Fernández;GOL;66;0.1
 Derlis Rodríguez;PE;66;0.75
 Gabriel Aguayo;PD;66;1.8
@@ -1135,22 +1135,22 @@ Abel Luciatti;ZAG;63;0.2
 Guillermo Benítez;LE;63;0.23
 Santiago Mosquera;PE;63;0.35
 Alexis Cañete;ZAG;62;0.6
-Marcelo Chaparro;LE;61;0.9
-Sergio Araujo;ATA;61;0.1
-Ángel Martínez;GOL;59;0.35
-César Bobadilla;VOL;59;0.6
+Marcelo Chaparro;LE;62;0.9
+Sergio Araujo;ATA;62;0.1
+Ángel Martínez;GOL;60;0.35
+César Bobadilla;VOL;60;0.6
 Carlos Franco;MEI;59;0.5
 Amín Cristaldo;VOL;54;0.2
 Carlos Chena;VOL;53;
 Freddy Noguera;ATA;52;0.1` },
 
   { id: 'LIB', name: 'Libertad', country: 'PAR', style: 'contra', c1: '#111111', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/9875.png', elenco: `
-Robert Rojas;ZAG;69;1.2
-Agustín Manzur;VOL;69;2
-Lorenzo Melgarejo;ATA;69;0.28
-Rodrigo Morínigo;GOL;66;0.9
-Néstor Giménez;LE;66;1
-Matías Espinoza;LE;66;0.9
+Robert Rojas;ZAG;70;1.2
+Agustín Manzur;VOL;70;2
+Lorenzo Melgarejo;ATA;70;0.28
+Rodrigo Morínigo;GOL;67;0.9
+Néstor Giménez;LE;67;1
+Matías Espinoza;LE;67;0.9
 Gilberto Flores;ZAG;66;1.2
 Álvaro Campuzano;VOL;66;0.6
 Lucas Sanabria;VOL;66;0.8
@@ -1167,9 +1167,9 @@ Rodrigo Villalba;PD;64;1.8
 Gustavo Aguilar;ATA;63;0.5
 Alexis Fretes;LE;62;0.8
 Marcelo Fernández;PD;62;0.4
-Amín Molinas;VOL;61;0.6
-Estiven Villalba;LD;60;0.8
-Joaquín Bogarín;MEI;60;0.8
+Amín Molinas;VOL;62;0.6
+Estiven Villalba;LD;61;0.8
+Joaquín Bogarín;MEI;61;0.8
 Thiago Fernández;ZAG;59;0.5
 Rodrigo Acuña;ATA;59;0.5
 Ángel González;GOL;58;0.2
@@ -1178,12 +1178,12 @@ Victor Rojas;GOL;52;0.1
 Christian Martínez;VOL;52;0.1` },
 
   { id: 'COL', name: 'Colo-Colo', country: 'CHI', style: 'posse', c1: '#ffffff', c2: '#111111', crest: 'https://tmssl.akamaized.net/images/wappen/head/2433.png', elenco: `
-Vozinha;GOL;75;0.5
-Maximiliano Romero;ATA;71;2.5
-Javier Correa;ATA;71;0.75
-Víctor Méndez;VOL;69;1.5
-Claudio Aquino;MEI;69;0.5
-Arturo Vidal;VOL;68;0.18
+Vozinha;GOL;77;0.5
+Maximiliano Romero;ATA;72;2.5
+Javier Correa;ATA;72;0.75
+Víctor Méndez;VOL;70;1.5
+Claudio Aquino;MEI;70;0.5
+Arturo Vidal;VOL;69;0.18
 Fernando de Paul;GOL;66;0.25
 Jonathan Villagra;ZAG;66;1
 Tomás Alarcón;VOL;66;0.7
@@ -1197,8 +1197,8 @@ Diego Ulloa;LE;63;0.75
 Matías Fernández;LD;63;0.3
 Lautaro Pastrán;MEI;62;0.6
 Marcos Bolados;PD;62;0.28
-Jeyson Rojas;LD;61;0.5
-Francisco Marchant;PD;60;0.7
+Jeyson Rojas;LD;62;0.5
+Francisco Marchant;PD;61;0.7
 Gabriel Maureira;GOL;59;0.5
 Yastin Cuevas;ATA;58;0.4
 Miguel Toledo;ZAG;55;
@@ -1206,44 +1206,44 @@ Bastián Silva;VOL;55;0.15
 Eduardo Villanueva;GOL;50;0.05` },
 
   { id: 'UCH', name: 'Universidad de Chile', country: 'CHI', style: 'pressao', c1: '#003399', c2: '#d52b1e', crest: 'https://tmssl.akamaized.net/images/wappen/head/1037.png', elenco: `
-Fabián Hormazábal;LD;71;1.8
-Javier Altamirano;MEI;70;2
-Igor Lichnovsky;ZAG;69;0.8
-Charles Aránguiz;VOL;69;0.3
-Juan Martín Lucero;ATA;69;0.5
-Matías Zaldivia;ZAG;67;0.35
-Octavio Rivero;ATA;67;0.35
-Gabriel Castellón;GOL;66;0.5
-Marcelo Morales;LE;66;1.5
-Israel Poblete;VOL;66;0.75
-Eduardo Vargas;ATA;66;0.18
+Fabián Hormazábal;LD;72;1.8
+Javier Altamirano;MEI;71;2
+Igor Lichnovsky;ZAG;70;0.8
+Charles Aránguiz;VOL;70;0.3
+Juan Martín Lucero;ATA;70;0.5
+Matías Zaldivia;ZAG;68;0.35
+Octavio Rivero;ATA;68;0.35
+Gabriel Castellón;GOL;67;0.5
+Marcelo Morales;LE;67;1.5
+Israel Poblete;VOL;67;0.75
+Eduardo Vargas;ATA;67;0.18
 Nicolás Ramírez;ZAG;66;0.8
 Maximiliano Guerrero;PD;66;1
 Tobías Reinhart;VOL;65;0.7
 Cristopher Toselli;GOL;63;0.05
 Nicolás Fernández;LD;63;0.4
 Agustín Arce;MEI;63;1
-Ignacio Vásquez;PE;60;0.7
-Marcelo Díaz;VOL;59;0.03
+Ignacio Vásquez;PE;61;0.7
+Marcelo Díaz;VOL;60;0.03
 Bianneider Tamayo;ZAG;59;0.38
 Lucas Barrera;VOL;58;0.4
 Diego Vargas;LE;54;0.2
 Gonzalo Reyna;PD;50;0.1` },
 
   { id: 'ANA', name: 'Atlético Nacional', country: 'COL', style: 'posse', c1: '#00843d', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/8172.png', elenco: `
-James Rodríguez;MEI;74;1.5
-Franco Armani;GOL;71;0.2
-Juan Manuel Rengifo;MEI;71;5
-Cristian Arango;ATA;71;1.8
-Jorman Campuzano;VOL;70;1.5
-Alfredo Morelos;ATA;70;1.5
-Matheus Uribe;VOL;68;0.4
-William Tesillo;ZAG;67;0.2
-Andrés Felipe Román;LD;67;0.8
-Elías Cabrera;MEI;67;1.8
-Edwin Cardona;MEI;66;0.45
-Marlos Moreno;PE;66;0.7
-Ian Poveda;PD;66;1.2
+James Rodríguez;MEI;76;1.5
+Franco Armani;GOL;72;0.2
+Juan Manuel Rengifo;MEI;72;5
+Cristian Arango;ATA;72;1.8
+Jorman Campuzano;VOL;71;1.5
+Alfredo Morelos;ATA;71;1.5
+Matheus Uribe;VOL;69;0.4
+William Tesillo;ZAG;68;0.2
+Andrés Felipe Román;LD;68;0.8
+Elías Cabrera;MEI;68;1.8
+Edwin Cardona;MEI;67;0.45
+Marlos Moreno;PE;67;0.7
+Ian Poveda;PD;67;1.2
 Andrés Reyes;ZAG;66;0.8
 Juan Zapata;VOL;66;0.9
 Andrés Sarmiento;PE;66;0.8
@@ -1253,21 +1253,21 @@ César Haydar;ZAG;63;0.55
 Samuel Velásquez;LE;63;0.65
 Nicolás Rodríguez;PD;63;0.9
 Néider Parra;ZAG;62;0.8
-Luis Marquinez;GOL;59;0.3
-Yeicar Perlaza;LD;59;0.3
+Luis Marquinez;GOL;60;0.3
+Yeicar Perlaza;LD;60;0.3
 Elkin Rivero;VOL;55;0.25
 Felipe Marín;VOL;54;0.2
 Xavi Ríos;LD;53;
 Emmanuel Benítez;PD;53;` },
 
   { id: 'JUN', name: 'Junior', country: 'COL', style: 'direto', c1: '#d50032', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/11854.png', elenco: `
-Luis Muriel;ATA;70;0.6
-Cristian Barrios;PD;67;1.2
-Jean Carlos Pestaña;ZAG;66;0.9
-Jermein Peña;ZAG;66;0.9
-Juan David Ríos;VOL;66;0.3
-Jesús Rivas;VOL;66;0.9
-Francisco Fydriszewski;ATA;66;0.45
+Luis Muriel;ATA;71;0.6
+Cristian Barrios;PD;68;1.2
+Jean Carlos Pestaña;ZAG;67;0.9
+Jermein Peña;ZAG;67;0.9
+Juan David Ríos;VOL;67;0.3
+Jesús Rivas;VOL;67;0.9
+Francisco Fydriszewski;ATA;67;0.45
 Mauro Silveira;GOL;66;1
 Yeison Suárez;LE;66;0.8
 Edwin Herrera;LD;66;0.7
@@ -1282,38 +1282,38 @@ Teófilo Gutiérrez;ATA;65;0.05
 Jefersson Martínez;GOL;64;0.25
 Daniel Rivera;ZAG;64;0.55
 Kevin Pérez;PD;63;0.45
-Fabián Ángel;VOL;61;0.35
-Pablo Ortiz;ZAG;59;0.25
-Harold Rivera;VOL;59;0.1
+Fabián Ángel;VOL;62;0.35
+Pablo Ortiz;ZAG;60;0.25
+Harold Rivera;VOL;60;0.1
 Daniel Socarrás;LD;53;
 Andrés Shmalbach;VOL;53;
 Jaime Acosta;GOL;50;0.05` },
 
   { id: 'LDU', name: 'LDU Quito', country: 'EQU', style: 'contra', c1: '#ffffff', c2: '#d50032', crest: 'https://tmssl.akamaized.net/images/wappen/head/9855.png', elenco: `
-Gonzalo Valle;GOL;72;2
-Lucas Rodríguez;MEI;70;2
-Marcelo Weigandt;LD;68;1.7
-Fernando Cornejo;VOL;68;1
-Ricardo Adé;ZAG;67;0.2
-José Quintero;LD;67;0.2
-Janner Corozo;PD;67;0.8
-Michael Estrada;ATA;67;0.9
-Deyverson;ATA;67;0.35
-Luis Segovia;ZAG;66;1
-José Carabalí;LE;66;0.85
-Leonel Quiñónez;LE;66;0.45
-Iván Zambrano;VOL;66;0.9
-Gabriel Villamíl;VOL;66;1.2
-Cristian Tobar;VOL;66;1.2
-Alexander Alvarado;PE;66;1
+Gonzalo Valle;GOL;73;2
+Lucas Rodríguez;MEI;71;2
+Marcelo Weigandt;LD;69;1.7
+Fernando Cornejo;VOL;69;1
+Ricardo Adé;ZAG;68;0.2
+José Quintero;LD;68;0.2
+Janner Corozo;PD;68;0.8
+Michael Estrada;ATA;68;0.9
+Deyverson;ATA;68;0.35
+Luis Segovia;ZAG;67;1
+José Carabalí;LE;67;0.85
+Leonel Quiñónez;LE;67;0.45
+Iván Zambrano;VOL;67;0.9
+Gabriel Villamíl;VOL;67;1.2
+Cristian Tobar;VOL;67;1.2
+Alexander Alvarado;PE;67;1
 Alexander Domínguez;GOL;66;0.1
 Richard Mina;ZAG;66;0.8
 Yerlin Quiñónez;PE;66;1
 Jesús Pretell;VOL;64;0.5
 Gian Franco Allala;ZAG;63;0.4
-Josué Cuero;LD;61;0.35
-Juanse Rodríguez;VOL;61;1
-Kevin Velasco;PE;61;0.3
+Josué Cuero;LD;62;0.35
+Juanse Rodríguez;VOL;62;1
+Kevin Velasco;PE;62;0.3
 Sebastián González;VOL;59;0.25
 Alexis Villa;GOL;58;0.15
 Ederson Castillo;VOL;56;0.3
@@ -1322,46 +1322,46 @@ Paúl Durán;PD;52;0.1
 Patrick Ortíz;ZAG;50;0.03` },
 
   { id: 'IDV', name: 'Independiente del Valle', country: 'EQU', style: 'posse', c1: '#111111', c2: '#0057b8', crest: 'https://tmssl.akamaized.net/images/wappen/head/19309.png', elenco: `
-Patrik Mercado;MEI;72;5
-Aldair Quintana;GOL;70;1
-Jordy Alcívar;VOL;70;2
-Hugo Quintana;VOL;70;2.5
-Matías Perelló;PD;70;2.5
-Júnior Sornoza;MEI;69;0.9
-Carlos González;ATA;69;0.9
-Layan Loor;LE;68;1.5
-Daykol Romero;LD;68;1.5
-Emerson Pata;PE;68;3
-Ronald Briones;PE;68;1.5
-Djorkaeff Reasco;ATA;67;1.2
-Guido Villar;GOL;66;1
-Mateo Carabajal;ZAG;66;0.9
-Gustavo Cortez;LE;66;0.9
-Jhegson Méndez;VOL;66;0.9
-Aron Rodríguez;PE;66;1
+Patrik Mercado;MEI;73;5
+Aldair Quintana;GOL;71;1
+Jordy Alcívar;VOL;71;2
+Hugo Quintana;VOL;71;2.5
+Matías Perelló;PD;71;2.5
+Júnior Sornoza;MEI;70;0.9
+Carlos González;ATA;70;0.9
+Layan Loor;LE;69;1.5
+Daykol Romero;LD;69;1.5
+Emerson Pata;PE;69;3
+Ronald Briones;PE;69;1.5
+Djorkaeff Reasco;ATA;68;1.2
+Guido Villar;GOL;67;1
+Mateo Carabajal;ZAG;67;0.9
+Gustavo Cortez;LE;67;0.9
+Jhegson Méndez;VOL;67;0.9
+Aron Rodríguez;PE;67;1
 Richard Schunke;ZAG;66;0.25
 Jhon Espinoza;LD;65;0.6
 Juan Viacava;ZAG;64;0.5
 Andy Velasco;ZAG;64;0.5
 Juan Cazares;MEI;64;0.15
-Jean Arroyo;MEI;61;0.5
-Youri Ochoa;VOL;60;0.5
-Luis Zárate;ZAG;59;0.25
+Jean Arroyo;MEI;62;0.5
+Youri Ochoa;VOL;61;0.5
+Luis Zárate;ZAG;60;0.25
 Steven Góngora;PE;58;0.2
 Yandri Vásquez;ATA;55;0.25
 Miguel Peralta;GOL;53;
 Aníbal Gómez;ZAG;52;0.13` },
 
   { id: 'UNI', name: 'Universitario', country: 'PER', style: 'contra', c1: '#f5f0e1', c2: '#8b0000', crest: 'https://tmssl.akamaized.net/images/wappen/head/6593.png', elenco: `
-Gianluca Lapadula;ATA;70;0.38
-Anderson Santamaría;ZAG;68;0.4
-Jairo Concha;VOL;68;1.4
-Andy Polo;MEI;68;0.65
-Álex Valera;ATA;68;1
-Williams Riveros;ZAG;67;0.33
-Piero Quispe;MEI;66;1.2
-Lisandro Alzugaray;PD;66;0.15
-Edison Flores;ATA;66;0.5
+Gianluca Lapadula;ATA;71;0.38
+Anderson Santamaría;ZAG;69;0.4
+Jairo Concha;VOL;69;1.4
+Andy Polo;MEI;69;0.65
+Álex Valera;ATA;69;1
+Williams Riveros;ZAG;68;0.33
+Piero Quispe;MEI;67;1.2
+Lisandro Alzugaray;PD;67;0.15
+Edison Flores;ATA;67;0.5
 Diego Romero;GOL;66;1
 Matías Di Benedetto;ZAG;66;0.23
 César Inga;LE;66;1.2
@@ -1386,8 +1386,8 @@ Jhefferson Rodríguez;GOL;50;0.08
 Nicolás Rengifo;ATA;50;0.03` },
 
   { id: 'BOL', name: 'Bolívar', country: 'BOL', style: 'direto', c1: '#5bc2e7', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/6878.png', elenco: `
-Xavier Arreaga;ZAG;67;0.55
-Bruno Miranda;ATA;66;1
+Xavier Arreaga;ZAG;68;0.55
+Bruno Miranda;ATA;67;1
 Leonel Justiniano;VOL;66;0.23
 Carlos Melgar;MEI;66;0.38
 José Sagredo;ZAG;65;0.35
@@ -1404,13 +1404,13 @@ Billy Arce;PE;63;0.4
 Erwin Saavedra;MEI;62;0.28
 Jhon Velásquez;MEI;62;0.6
 Damián Batallini;PD;62;0.25
-Diego Méndez;GOL;61;0.05
-Luis Paz;LD;61;0.65
-Ervin Vaca;VOL;61;0.65
-Leonardo Zabala;ZAG;60;0.4
-Escleizon Freita;LD;59;0.65
-Carlos Sejas;VOL;59;0.4
-Lucas Chávez;MEI;59;0.3
+Diego Méndez;GOL;62;0.05
+Luis Paz;LD;62;0.65
+Ervin Vaca;VOL;62;0.65
+Leonardo Zabala;ZAG;61;0.4
+Escleizon Freita;LD;60;0.65
+Carlos Sejas;VOL;60;0.4
+Lucas Chávez;MEI;60;0.3
 Fernando Mena;ZAG;55;0.25
 Matías Galindo;VOL;55;0.25
 Juan José López;GOL;53;0.18
@@ -1982,7 +1982,8 @@ const SULA_PHOTOS = {
    CLUBES DO MUNDIAL — México, Ásia, África e Europa (modo individual)
    -------------------------------------------------------------------------
    Mesmo formato de data.js: Nome;POSIÇÃO;OVERALL;VALOR (€ mi).
-   Elencos do Transfermarkt (temporada 2026/27). Overall calculado pelo valor de mercado e idade.
+   Elencos do Transfermarkt (temporada 2026/27). Overall: clubes europeus com o overall oficial do EA FC 27;
+   os demais calculados pelo valor de mercado e idade.
    Estes clubes só aparecem nas copas: não entram no draft nem no modo online.
    ========================================================================= */
 const MUNDIAL_DATA = [
@@ -2091,204 +2092,204 @@ Hamza Alaa;GOL;54;0.08
 Omar Moawad;PD;53;` },
 
   { id: 'RMA', name: 'Real Madrid', country: 'ESP', style: 'contra', c1: '#ffffff', c2: '#febe10', crest: 'https://tmssl.akamaized.net/images/wappen/head/418.png', elenco: `
-Kylian Mbappé;ATA;90;200
-Vinicius Junior;PE;88;130
+Kylian Mbappé;ATA;91;200
+Vinicius Junior;PE;89;130
 Federico Valverde;VOL;87;90
-Jude Bellingham;MEI;87;160
+Jude Bellingham;MEI;90;160
 Marc Cucurella;LE;86;60
-Trent Alexander-Arnold;LD;86;60
-Aurélien Tchouaméni;VOL;86;70
-Thibaut Courtois;GOL;85;15
-Ibrahima Konaté;ZAG;85;45
-Arda Güler;MEI;85;100
-Bernardo Silva;MEI;85;22
-Álvaro Carreras;LE;84;50
-Denzel Dumfries;LD;84;25
-Eduardo Camavinga;VOL;84;50
+Trent Alexander-Arnold;LD;84;60
+Aurélien Tchouaméni;VOL;84;70
+Thibaut Courtois;GOL;90;15
+Ibrahima Konaté;ZAG;84;45
+Arda Güler;MEI;83;100
+Bernardo Silva;MEI;84;22
+Álvaro Carreras;LE;81;50
+Denzel Dumfries;LD;83;25
+Eduardo Camavinga;VOL;81;50
 Yan Diomande;PD;84;120
 Rodrygo;PD;84;45
-Brahim Díaz;PD;84;35
-Dean Huijsen;ZAG;83;60
-Éder Militão;ZAG;82;18
-Carlos Espí;ATA;82;40
-Andriy Lunin;GOL;81;12
-Raúl Asencio;ZAG;81;18
-Antonio Rüdiger;ZAG;81;6
-Endrick;ATA;81;40
-Thiago Pitarch;VOL;78;20
-Ferland Mendy;LE;77;4
-Jorge Cestero;VOL;73;7.5` },
+Brahim Díaz;PD;81;35
+Dean Huijsen;ZAG;81;60
+Éder Militão;ZAG;84;18
+Carlos Espí;ATA;77;40
+Andriy Lunin;GOL;80;12
+Raúl Asencio;ZAG;78;18
+Antonio Rüdiger;ZAG;83;6
+Endrick;ATA;79;40
+Thiago Pitarch;VOL;70;20
+Ferland Mendy;LE;80;4
+Jorge Cestero;VOL;64;7.5` },
 
   { id: 'PSG', name: 'Paris Saint-Germain', country: 'FRA', style: 'pressao', c1: '#004170', c2: '#da291c', crest: 'https://tmssl.akamaized.net/images/wappen/head/583.png', elenco: `
-Vitinha;VOL;88;140
-Khvicha Kvaratskhelia;PE;88;140
-Achraf Hakimi;LD;87;80
-Ousmane Dembélé;ATA;87;100
-Willian Pacho;ZAG;86;80
-Marquinhos;ZAG;86;28
-João Neves;VOL;86;140
+Vitinha;VOL;90;140
+Khvicha Kvaratskhelia;PE;89;140
+Achraf Hakimi;LD;88;80
+Ousmane Dembélé;ATA;90;100
+Willian Pacho;ZAG;89;80
+Marquinhos;ZAG;87;28
+João Neves;VOL;88;140
 Désiré Doué;PD;86;120
-Nuno Mendes;LE;85;80
-Fabián Ruiz;VOL;85;30
-Ferran Torres;ATA;85;55
-Matvey Safonov;GOL;84;30
-Maghnes Akliouche;PD;84;50
-Ilya Zabarnyi;ZAG;83;40
-Lucas Hernández;LE;83;18
+Nuno Mendes;LE;89;80
+Fabián Ruiz;VOL;86;30
+Ferran Torres;ATA;84;55
+Matvey Safonov;GOL;83;30
+Maghnes Akliouche;PD;81;50
+Ilya Zabarnyi;ZAG;80;40
+Lucas Hernández;LE;81;18
 Warren Zaïre-Emery;VOL;83;80
-Lucas Chevalier;GOL;82;22
-Mika Godts;PE;82;40
-Lucas Digne;LE;81;6
-Senny Mayulu;VOL;81;40
-Lucas Beraldo;ZAG;80;22
-Dro Fernández;MEI;76;15
-Quentin Ndjantou;PE;72;6
-Alessandro Longoni;GOL;56;0.3
+Lucas Chevalier;GOL;80;22
+Mika Godts;PE;78;40
+Lucas Digne;LE;80;6
+Senny Mayulu;VOL;79;40
+Lucas Beraldo;ZAG;79;22
+Dro Fernández;MEI;73;15
+Quentin Ndjantou;PE;70;6
+Alessandro Longoni;GOL;65;0.3
 David Boly;LD;56;0.3` },
 
   { id: 'BAY', name: 'Bayern de Munique', country: 'ALE', style: 'pressao', c1: '#dc052d', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/27.png', elenco: `
-Michael Olise;PD;88;180
-Harry Kane;ATA;88;60
-Dayot Upamecano;ZAG;86;75
-Luis Díaz;PE;86;70
-Manuel Neuer;GOL;85;4
-Aleksandar Pavlovic;VOL;85;90
-Joshua Kimmich;VOL;85;35
-Jamal Musiala;MEI;85;80
-Ismael Saibari;MEI;85;55
-Jonathan Tah;ZAG;84;28
-Nathaniel Brown;LE;84;50
-Alphonso Davies;LE;84;45
-Josip Stanisic;LD;84;40
-Konrad Laimer;LD;84;32
+Michael Olise;PD;90;180
+Harry Kane;ATA;90;60
+Dayot Upamecano;ZAG;87;75
+Luis Díaz;PE;88;70
+Manuel Neuer;GOL;81;4
+Aleksandar Pavlovic;VOL;83;90
+Joshua Kimmich;VOL;88;35
+Jamal Musiala;MEI;87;80
+Ismael Saibari;MEI;83;55
+Jonathan Tah;ZAG;87;28
+Nathaniel Brown;LE;81;50
+Alphonso Davies;LE;82;45
+Josip Stanisic;LD;80;40
+Konrad Laimer;LD;85;32
 Min-jae Kim;ZAG;83;20
-Tom Bischof;VOL;83;45
+Tom Bischof;VOL;79;45
 Serge Gnabry;ATA;83;18
-Hiroki Ito;ZAG;82;18
-Lennart Karl;MEI;82;60
-Jonas Urbig;GOL;81;18
-Sacha Boey;LD;78;7
-Sven Ulreich;GOL;76;0.5
-Bara Sapoko Ndiaye;VOL;73;8
-David Santos Daiber;VOL;68;3` },
+Hiroki Ito;ZAG;78;18
+Lennart Karl;MEI;77;60
+Jonas Urbig;GOL;79;18
+Sacha Boey;LD;75;7
+Sven Ulreich;GOL;73;0.5
+Bara Sapoko Ndiaye;VOL;64;8
+David Santos Daiber;VOL;59;3` },
 
   { id: 'MCI', name: 'Manchester City', country: 'ING', style: 'posse', c1: '#6cabdd', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/281.png', elenco: `
-Erling Haaland;ATA;89;220
-Enzo Fernández;VOL;87;120
-Marc Guéhi;ZAG;86;75
-Elliot Anderson;VOL;86;120
+Erling Haaland;ATA;91;220
+Enzo Fernández;VOL;86;120
+Marc Guéhi;ZAG;85;75
+Elliot Anderson;VOL;84;120
 Rayan Cherki;MEI;86;110
-Antoine Semenyo;PD;86;80
-Gianluigi Donnarumma;GOL;85;45
-Rúben Dias;ZAG;85;50
+Antoine Semenyo;PD;85;80
+Gianluigi Donnarumma;GOL;89;45
+Rúben Dias;ZAG;87;50
 Josko Gvardiol;LE;85;75
-Matheus Nunes;LD;85;45
-Phil Foden;MEI;85;65
-Jérémy Doku;PE;85;75
-Iliman Ndiaye;PE;85;65
-Nico O'Reilly;LE;84;70
-Rayan Aït-Nouri;LE;84;35
-Abdukodir Khusanov;ZAG;83;50
-Ayyoub Bouaddi;VOL;83;90
-Gerónimo Rulli;GOL;82;5
-Mateo Kovacic;VOL;82;10
-Rico Lewis;LD;81;25
+Matheus Nunes;LD;83;45
+Phil Foden;MEI;84;65
+Jérémy Doku;PE;84;75
+Iliman Ndiaye;PE;82;65
+Nico O'Reilly;LE;83;70
+Rayan Aït-Nouri;LE;81;35
+Abdukodir Khusanov;ZAG;82;50
+Ayyoub Bouaddi;VOL;80;90
+Gerónimo Rulli;GOL;80;5
+Mateo Kovacic;VOL;81;10
+Rico Lewis;LD;77;25
 Allan;PD;81;30
-Vitor Reis;ZAG;80;30
+Vitor Reis;ZAG;76;30
 Ryan McAidoo;PD;73;8
-Marcus Bettinelli;GOL;68;0.3` },
+Marcus Bettinelli;GOL;69;0.3` },
 
   { id: 'LIV', name: 'Liverpool', country: 'ING', style: 'pressao', c1: '#c8102e', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/31.png', elenco: `
-Dominik Szoboszlai;MEI;87;100
-Alexander Isak;ATA;87;90
-Alexis Mac Allister;VOL;86;70
-Bradley Barcola;PE;86;100
-Cody Gakpo;PE;86;75
-Alisson;GOL;85;15
-Virgil van Dijk;ZAG;85;15
+Dominik Szoboszlai;MEI;86;100
+Alexander Isak;ATA;86;90
+Alexis Mac Allister;VOL;84;70
+Bradley Barcola;PE;85;100
+Cody Gakpo;PE;82;75
+Alisson;GOL;87;15
+Virgil van Dijk;ZAG;88;15
 Ryan Gravenberch;VOL;85;75
-Florian Wirtz;MEI;85;85
+Florian Wirtz;MEI;86;85
 Hugo Ekitiké;ATA;85;80
-Jérémy Jacquet;ZAG;84;65
+Jérémy Jacquet;ZAG;77;65
 Giorgi Mamardashvili;GOL;83;28
-Ronald Araújo;ZAG;83;25
-Milos Kerkez;LE;83;35
-Jeremie Frimpong;LD;83;30
-Víctor Muñoz;PE;83;40
-Rio Ngumoha;PE;82;50
-Joe Gomez;ZAG;81;11
-Conor Bradley;LD;81;20
+Ronald Araújo;ZAG;80;25
+Milos Kerkez;LE;81;35
+Jeremie Frimpong;LD;81;30
+Víctor Muñoz;PE;79;40
+Rio Ngumoha;PE;75;50
+Joe Gomez;ZAG;79;11
+Conor Bradley;LD;79;20
 Federico Chiesa;PD;80;10
-Giovanni Leoni;ZAG;79;25
-Konstantinos Tsimikas;LE;78;4.5
+Giovanni Leoni;ZAG;71;25
+Konstantinos Tsimikas;LE;76;4.5
 Wataru Endo;VOL;78;3
-Trey Nyoni;VOL;77;18
-Vítězslav Jaroš;GOL;76;5
-Lewis Koumas;ATA;75;8
-Freddie Woodman;GOL;74;3
-James McConnell;VOL;67;1.5
-Luke Chambers;LE;64;1
-Harvey Davies;GOL;62;0.5
+Trey Nyoni;VOL;67;18
+Vítězslav Jaroš;GOL;72;5
+Lewis Koumas;ATA;69;8
+Freddie Woodman;GOL;71;3
+James McConnell;VOL;68;1.5
+Luke Chambers;LE;66;1
+Harvey Davies;GOL;61;0.5
 Jayden Danns;ATA;61;0.8` },
 
   { id: 'BAR', name: 'Barcelona', country: 'ESP', style: 'posse', c1: '#a50044', c2: '#004d98', crest: 'https://tmssl.akamaized.net/images/wappen/head/131.png', elenco: `
-Rodri;VOL;87;60
-Pedri;VOL;87;150
-Jules Koundé;LD;86;55
-Fermín López;MEI;86;110
-Dani Olmo;MEI;86;60
-Anthony Gordon;PE;86;80
-Lamine Yamal;PD;86;220
-Raphinha;ATA;86;70
-Joan García;GOL;84;45
-Pau Cubarsí;ZAG;84;100
-Eric García;ZAG;84;45
-Gerard Martín;ZAG;83;40
-Alejandro Balde;LE;83;40
-Frenkie de Jong;VOL;83;25
-Karim Adeyemi;PD;83;40
-Gabriel Jesus;ATA;82;17
-João Cancelo;LD;81;7
-Marc Bernal;VOL;81;40
-Gavi;VOL;81;25
-Andreas Christensen;ZAG;80;8
-Xavi Espart;LD;79;25
-Dominik Livakovic;GOL;77;4
-Wojciech Szczęsny;GOL;76;0.8
-Roony Bardghji;PD;75;8
-Jesse Bisiwu;PE;73;8
-Hamza Abdelkarim;ATA;73;8
+Rodri;VOL;90;60
+Pedri;VOL;90;150
+Jules Koundé;LD;85;55
+Fermín López;MEI;85;110
+Dani Olmo;MEI;84;60
+Anthony Gordon;PE;82;80
+Lamine Yamal;PD;90;220
+Raphinha;ATA;88;70
+Joan García;GOL;86;45
+Pau Cubarsí;ZAG;86;100
+Eric García;ZAG;85;45
+Gerard Martín;ZAG;79;40
+Alejandro Balde;LE;82;40
+Frenkie de Jong;VOL;86;25
+Karim Adeyemi;PD;82;40
+Gabriel Jesus;ATA;79;17
+João Cancelo;LD;83;7
+Marc Bernal;VOL;78;40
+Gavi;VOL;83;25
+Andreas Christensen;ZAG;79;8
+Xavi Espart;LD;67;25
+Dominik Livakovic;GOL;78;4
+Wojciech Szczęsny;GOL;81;0.8
+Roony Bardghji;PD;74;8
+Jesse Bisiwu;PE;67;8
+Hamza Abdelkarim;ATA;65;8
 Brian Fariñas;VOL;71;5` },
 
   { id: 'CHE', name: 'Chelsea', country: 'ING', style: 'contra', c1: '#034694', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/631.png', elenco: `
-Moisés Caicedo;VOL;87;100
-João Pedro;ATA;87;100
-Cole Palmer;MEI;86;110
-Morgan Rogers;PE;86;120
-Maxence Lacroix;ZAG;85;60
-Reece James;LD;85;60
-Pedro Neto;PD;85;60
-Emiliano Martínez;GOL;84;10
-Levi Colwill;ZAG;84;50
-Wesley Fofana;ZAG;83;32
-Marco Palestra;LD;83;45
-Malo Gusto;LD;83;35
-Estêvão;PD;83;80
-Pep Chavarría;LE;82;18
-Valentín Barco;VOL;82;40
-Mike Penders;GOL;81;25
-Jorrel Hato;LE;81;45
-Roméo Lavia;VOL;81;25
-Jamie Gittens;PE;81;25
-Geovany Quenda;PD;81;42
-Emmanuel Emegha;ATA;81;20
-Josh Acheampong;ZAG;80;30
+Moisés Caicedo;VOL;86;100
+João Pedro;ATA;83;100
+Cole Palmer;MEI;85;110
+Morgan Rogers;PE;84;120
+Maxence Lacroix;ZAG;82;60
+Reece James;LD;84;60
+Pedro Neto;PD;81;60
+Emiliano Martínez;GOL;85;10
+Levi Colwill;ZAG;80;50
+Wesley Fofana;ZAG;79;32
+Marco Palestra;LD;78;45
+Malo Gusto;LD;79;35
+Estêvão;PD;80;80
+Pep Chavarría;LE;79;18
+Valentín Barco;VOL;79;40
+Mike Penders;GOL;78;25
+Jorrel Hato;LE;78;45
+Roméo Lavia;VOL;78;25
+Jamie Gittens;PE;77;25
+Geovany Quenda;PD;76;42
+Emmanuel Emegha;ATA;78;20
+Josh Acheampong;ZAG;75;30
 Danny Welbeck;ATA;80;3
 Jordan Henderson;VOL;78;1.2
-Aarón Anselmino;ZAG;76;10
-Gabriel Slonina;GOL;70;3
+Aarón Anselmino;ZAG;72;10
+Gabriel Slonina;GOL;68;3
 Mahdi Nicoll-Jazuli;VOL;66;2
-Teddy Sharman-Lowe;GOL;62;0.5` },
+Teddy Sharman-Lowe;GOL;64;0.5` },
 ];
 /* Fotos (Transfermarkt) */
 const MUNDIAL_PHOTOS = {
@@ -2569,8 +2570,11 @@ const MUNDIAL_PHOTOS = {
 };
 
 /* Nacionalidades dos jogadores (Transfermarkt, primeira nacionalidade) — usadas na química.
-   Jogador sem dado aqui assume o país do clube. NATIONS também dá nome e bandeira aos países das ligas. */
+   Sem dado aqui: brasileiro se joga no Brasileirão; em clube estrangeiro fica sem nacionalidade. NATIONS também dá nome e bandeira aos países das ligas. */
 const NATIONS = {"BRA":{"n":"Brasil","f":"🇧🇷"},
+  "HOL":{"n":"Holanda","f":"🇳🇱"},
+  "CIV":{"n":"Costa do Marfim","f":"🇨🇮"},
+  "COR":{"n":"Coreia do Sul","f":"🇰🇷"},
   "ARG":{"n":"Argentina","f":"🇦🇷"},
   "URU":{"n":"Uruguai","f":"🇺🇾"},
   "COL":{"n":"Colômbia","f":"🇨🇴"},
@@ -2582,6 +2586,7 @@ const NATIONS = {"BRA":{"n":"Brasil","f":"🇧🇷"},
   "VEN":{"n":"Venezuela","f":"🇻🇪"},
   "MEX":{"n":"México","f":"🇲🇽"},
   "EUA":{"n":"Estados Unidos","f":"🇺🇸"},
+  "CAN":{"n":"Canadá","f":"🇨🇦"},
   "CRC":{"n":"Costa Rica","f":"🇨🇷"},
   "PAN":{"n":"Panamá","f":"🇵🇦"},
   "HAI":{"n":"Haiti","f":"🇭🇹"},
@@ -2593,13 +2598,14 @@ const NATIONS = {"BRA":{"n":"Brasil","f":"🇧🇷"},
   "ALE":{"n":"Alemanha","f":"🇩🇪"},
   "ING":{"n":"Inglaterra","f":"🏴󠁧󠁢󠁥󠁮󠁧󠁿"},
   "GAL":{"n":"País de Gales","f":"🏴󠁧󠁢󠁷󠁬󠁳󠁿"},
-  "HOL":{"n":"Holanda","f":"🇳🇱"},
+  "IRN":{"n":"Irlanda do Norte","f":"🇬🇧"},
   "BEL":{"n":"Bélgica","f":"🇧🇪"},
   "AUT":{"n":"Áustria","f":"🇦🇹"},
   "DIN":{"n":"Dinamarca","f":"🇩🇰"},
   "SUE":{"n":"Suécia","f":"🇸🇪"},
   "NOR":{"n":"Noruega","f":"🇳🇴"},
   "POL":{"n":"Polônia","f":"🇵🇱"},
+  "TCH":{"n":"Tchéquia","f":"🇨🇿"},
   "HUN":{"n":"Hungria","f":"🇭🇺"},
   "CRO":{"n":"Croácia","f":"🇭🇷"},
   "SER":{"n":"Sérvia","f":"🇷🇸"},
@@ -2612,7 +2618,6 @@ const NATIONS = {"BRA":{"n":"Brasil","f":"🇧🇷"},
   "ALG":{"n":"Argélia","f":"🇩🇿"},
   "EGY":{"n":"Egito","f":"🇪🇬"},
   "SEN":{"n":"Senegal","f":"🇸🇳"},
-  "CIV":{"n":"Costa do Marfim","f":"🇨🇮"},
   "GAN":{"n":"Gana","f":"🇬🇭"},
   "NGA":{"n":"Nigéria","f":"🇳🇬"},
   "CMR":{"n":"Camarões","f":"🇨🇲"},
@@ -2624,7 +2629,6 @@ const NATIONS = {"BRA":{"n":"Brasil","f":"🇧🇷"},
   "SIR":{"n":"Síria","f":"🇸🇾"},
   "PLE":{"n":"Palestina","f":"🇵🇸"},
   "JAP":{"n":"Japão","f":"🇯🇵"},
-  "COR":{"n":"Coreia do Sul","f":"🇰🇷"},
   "NZL":{"n":"Nova Zelândia","f":"🇳🇿"},
   "MAS":{"n":"Malásia","f":"🇲🇾"},
   "UZB":{"n":"Uzbequistão","f":"🇺🇿"}};
@@ -3958,6 +3962,73 @@ const PLAYER_NATIONS = {
   "CHE:gabriel-slonina": 'EUA',
   "CHE:mahdi-nicoll-jazuli": 'ING',
   "CHE:teddy-sharman-lowe": 'ING',
+  "FLA:leo-pereira": 'BRA',
+  "FLA:alex-sandro": 'BRA',
+  "FLA:erick-pulgar": 'CHI',
+  "PAL:gustavo-gomez": 'PAR',
+  "PAL:jefte": 'BRA',
+  "PAL:lucas-evangelista": 'BRA',
+  "PAL:paulinho": 'BRA',
+  "BOT:alex-telles": 'BRA',
+  "BOT:huguinho": 'BRA',
+  "BOT:jordan-barrera": 'COL',
+  "FLU:alisson": 'BRA',
+  "FLU:matheus-reis": 'MEX',
+  "JUN:yimmi-chara": 'COL',
+  "IDV:patrik-mercado": 'EQU',
+  "HIL:saimon-bouabre": 'FRA',
+  "PSG:marquinhos": 'BRA',
+  "BAY:harry-kane": 'ING',
+  "BAY:alphonso-davies": 'CAN',
+  "LIV:federico-chiesa": 'ITA',
+  "FLU:samuel-xavier": 'BRA',
+  "SAO:sabino": 'BRA',
+  "SAO:rafael-toloi": 'ITA',
+  "SAO:domingos-duarte": 'POR',
+  "SAO:nicolas": 'BRA',
+  "SAO:aurelio-buta": 'POR',
+  "SAO:marcos-antonio": 'BRA',
+  "SAO:jonathan-calleri": 'ARG',
+  "COR:gustavo-henrique": 'BRA',
+  "COR:rodrigo-garro": 'ARG',
+  "COR:zakaria-labyad": 'MAR',
+  "COR:kayke": 'BRA',
+  "CAM:everson": 'BRA',
+  "CAM:alan-minda": 'EQU',
+  "CRU:joao-marcelo": 'BRA',
+  "CRU:lucas-silva": 'BRA',
+  "CRU:gerson": 'BRA',
+  "CRU:fabrizio-peralta": 'PAR',
+  "CRU:felipe-morais": 'BRA',
+  "RMA:federico-valverde": 'URU',
+  "RMA:rodrygo": 'BRA',
+  "RMA:raul-asencio": 'ESP',
+  "RMA:endrick": 'BRA',
+  "RMA:ferland-mendy": 'FRA',
+  "RMA:jorge-cestero": 'ESP',
+  "BAR:rodri": 'ESP',
+  "BAR:lamine-yamal": 'ESP',
+  "BAR:raphinha": 'BRA',
+  "BAR:pau-cubarsi": 'ESP',
+  "BAR:xavi-espart": 'ESP',
+  "BAR:roony-bardghji": 'SUE',
+  "MCI:marc-guehi": 'ING',
+  "MCI:antoine-semenyo": 'GAN',
+  "MCI:ruben-dias": 'POR',
+  "LIV:virgil-van-dijk": 'HOL',
+  "LIV:hugo-ekitike": 'FRA',
+  "LIV:conor-bradley": 'IRN',
+  "LIV:giovanni-leoni": 'ITA',
+  "LIV:wataru-endo": 'JAP',
+  "LIV:vitezslav-jaros": 'TCH',
+  "CHE:joao-pedro": 'BRA',
+  "CHE:reece-james": 'ING',
+  "PSG:khvicha-kvaratskhelia": 'GEO',
+  "PSG:desire-doue": 'FRA',
+  "BAY:michael-olise": 'FRA',
+  "BAY:manuel-neuer": 'ALE',
+  "BAY:ismael-saibari": 'MAR',
+  "BAY:serge-gnabry": 'ALE',
 };
 
 /* =========================================================================
@@ -4001,8 +4072,9 @@ const FOREIGN_LIST = []; // clubes sul-americanos: só jogam as copas (não entr
       // mv = valor de mercado real (Transfermarkt, só informativo)
       // value = preço no jogo: depende SOMENTE do overall (maior overall = sempre mais caro)
       const realMv = +mv > 0 ? +mv : 0;
-      // nacionalidade (Transfermarkt); sem o dado, assume o país do clube
-      const nat = (typeof PLAYER_NATIONS !== 'undefined' && PLAYER_NATIONS[id]) || c.country || 'BRA';
+      // nacionalidade (Transfermarkt). Sem o dado: brasileiro se joga no Brasileirão; em clube estrangeiro fica
+      // sem nacionalidade (não dá química de nação), para não virar "espanhol" só por jogar na Espanha
+      const nat = (typeof PLAYER_NATIONS !== 'undefined' && PLAYER_NATIONS[id]) || (c.country ? null : 'BRA');
       PLAYERS[id] = { id, name, shirt: (SHIRT_NAMES && SHIRT_NAMES[name]) || name, pos, ovr: o, club: c.id, photo, value: gamePrice(o), mv: realMv, nat };
       if (isForeign) PLAYERS[id].foreign = true;
       club.players.push(id);
@@ -4030,6 +4102,17 @@ const FORMATIONS = {
 /* Ordem das posições no draft online por turnos, para qualquer formação:
    goleiro, zagueiros, laterais, volantes, meias, pontas e atacantes (11 rodadas). */
 const DRAFT_ROLE_ORDER = ["GOL", "ZAG", "LD", "LE", "VOL", "MEI", "PD", "PE", "ATA"];
+/* Draft online livre: nas rodadas de titulares cada um escolhe, na sua vez, qualquer vaga que ainda
+   falta na própria formação. takenSlots = vagas (0 a 10) já preenchidas. */
+function draftOpenSlots(formation, takenSlots) {
+  const f = FORMATIONS[formation] || FORMATIONS['4-3-3'];
+  return f.map((s, i) => i).filter(i => !takenSlots.includes(i));
+}
+/* vaga onde entra um jogador da posição "pos" (a primeira vaga aberta dessa função) ou undefined */
+function draftSlotFor(formation, takenSlots, pos) {
+  const f = FORMATIONS[formation] || FORMATIONS['4-3-3'];
+  return draftOpenSlots(formation, takenSlots).find(i => f[i].role === pos);
+}
 function draftSeq(formation) {
   const f = FORMATIONS[formation] || FORMATIONS["4-3-3"];
   return f.map((s, i) => i).sort((a, b) => DRAFT_ROLE_ORDER.indexOf(f[a].role) - DRAFT_ROLE_ORDER.indexOf(f[b].role) || a - b);
@@ -4073,10 +4156,10 @@ function effOvr(p, role) {
 
 /* Preço no draft em € milhões INTEIROS: cresce com o overall (nunca diminui quando o overall
    sobe). Mínimo de €1 mi. Dobra a cada 6 pontos de overall: craque é caro, mas dá para comprar.
-   Ex.: 60 → €2 mi · 70 → €6 mi · 75 → €11 mi · 80 → €20 mi · 85 → €36 mi · 90 → €63 mi
-   Com €135 mi dá um time inteiro de ~75, ou um craque e o resto mais barato. */
+   Ex.: 60 → €2 mi · 70 → €5 mi · 75 → €10 mi · 80 → €17 mi · 85 → €30 mi · 90 → €54 mi
+   Com €135 mi dá um time inteiro de ~77, ou um craque e o resto mais barato. */
 function gamePrice(ovr) {
-  return Math.max(1, Math.round(20 * Math.pow(2, (ovr - 80) / 6)));
+  return Math.max(1, Math.round(17 * Math.pow(2, (ovr - 80) / 6)));
 }
 /* Estimativa de valor de mercado pelo overall (usada só quando faltar o dado do Transfermarkt) */
 function marketValue(ovr, pos) {
@@ -4119,12 +4202,12 @@ function chemistry(ids, formation) {
   for (const p of on) if (p) {
     cnt.c[p.club] = (cnt.c[p.club] || 0) + 1;
     const lg = playerLeague(p); cnt.l[lg] = (cnt.l[lg] || 0) + 1;
-    cnt.n[p.nat] = (cnt.n[p.nat] || 0) + 1;
+    if (p.nat) cnt.n[p.nat] = (cnt.n[p.nat] || 0) + 1;
   }
   const by = on.map(p => {
     if (!p) return 0;
     const lg = playerLeague(p);
-    return Math.min(3, chemSteps(cnt.c[p.club], CHEM_CLUB) + (lg === 'BRA' ? 0 : chemSteps(cnt.l[lg], CHEM_LEAGUE)) + chemSteps(cnt.n[p.nat], CHEM_NATION));
+    return Math.min(3, chemSteps(cnt.c[p.club], CHEM_CLUB) + (lg === 'BRA' ? 0 : chemSteps(cnt.l[lg], CHEM_LEAGUE)) + (p.nat ? chemSteps(cnt.n[p.nat], CHEM_NATION) : 0));
   });
   return { by, total: by.reduce((a, b) => a + b, 0) };
 }
@@ -4277,20 +4360,23 @@ const ASSIST_W = { MEI: 4, PD: 3.2, PE: 3.2, ATA: 2.2, LD: 2, LE: 2, VOL: 1.5, Z
 const FOUL_W = { ZAG: 3, VOL: 3.5, LD: 2.5, LE: 2.5, MEI: 1.5, PD: 1.2, PE: 1.2, ATA: 1.2, GOL: .3 };
 
 /* Simulação completa de uma partida.
-   side: {lineup, formation, boost}. Retorna placar, eventos e estatísticas. */
-function simulateMatch(A, B) {
+   side: {lineup, formation, boost}. Retorna placar, eventos e estatísticas.
+   opt.from / opt.added: simula só o trecho depois do minuto "from" (usado na troca de tática durante o jogo). */
+function simulateMatch(A, B, opt = {}) {
+  const from = opt.from || 0;
   const pa = teamProfile(A.lineup, A.formation, A.boost || 0);
   const pb = teamProfile(B.lineup, B.formation, B.boost || 0);
   const fa = 1 + gauss() * 0.025, fb = 1 + gauss() * 0.025; // fase do dia (imprevisibilidade)
   const tm = tacticMods(A.tactic, B.tactic, pa, pb);
-  const xa = clamp(expectedGoals(pa, pb, fa, fb) * tm.a, 0.1, 5.5), xb = clamp(expectedGoals(pb, pa, fb, fa) * tm.b, 0.1, 5.5);
+  const added = opt.added != null ? opt.added : rint(2, 6);
+  const end = 90 + added, frac = from ? Math.max(0, end - from) / end : 1; // parte do jogo que falta
+  const xa = clamp(expectedGoals(pa, pb, fa, fb) * tm.a, 0.1, 5.5) * frac, xb = clamp(expectedGoals(pb, pa, fb, fa) * tm.b, 0.1, 5.5) * frac;
   const ga = poisson(xa), gb = poisson(xb);
-  const added = rint(2, 6);
   const events = [];
 
   const roster = side => side.lineup.map((id, i) => ({ id, role: FORMATIONS[side.formation][i].role })).filter(x => PLAYERS[x.id]);
   const ra = roster(A), rb = roster(B);
-  const randMin = () => Math.random() < 0.5 ? rint(1, 45) : rint(46, 90 + added);
+  const randMin = from ? () => rint(Math.min(from + 1, end), end) : () => Math.random() < 0.5 ? rint(1, 45) : rint(46, 90 + added);
 
   function goals(side, r, n) {
     for (let k = 0; k < n; k++) {
@@ -4305,8 +4391,8 @@ function simulateMatch(A, B) {
   }
   goals('A', ra, ga); goals('B', rb, gb);
 
-  const shotsA = Math.max(ga + 1, Math.round(xa * 5.5 + 3 + Math.random() * 4));
-  const shotsB = Math.max(gb + 1, Math.round(xb * 5.5 + 3 + Math.random() * 4));
+  const shotsA = Math.max(ga + (from ? 0 : 1), Math.round(xa * 5.5 + (3 + Math.random() * 4) * frac));
+  const shotsB = Math.max(gb + (from ? 0 : 1), Math.round(xb * 5.5 + (3 + Math.random() * 4) * frac));
   const onA = Math.min(shotsA, ga + Math.round((shotsA - ga) * (0.25 + Math.random() * 0.2)));
   const onB = Math.min(shotsB, gb + Math.round((shotsB - gb) * (0.25 + Math.random() * 0.2)));
 
@@ -4318,20 +4404,25 @@ function simulateMatch(A, B) {
       events.push({ min: randMin(), type: 'chance', kind, side, player: pl.id, keeper: gkOpp ? gkOpp.id : null });
     }
   }
-  chances('A', ra, rb, Math.min(4, Math.max(0, shotsA - ga - rint(2, 5))));
-  chances('B', rb, ra, Math.min(4, Math.max(0, shotsB - gb - rint(2, 5))));
+  chances('A', ra, rb, Math.round(Math.min(4, Math.max(0, shotsA - ga - rint(2, 5))) * (from ? Math.min(1, frac * 1.6) : 1)));
+  chances('B', rb, ra, Math.round(Math.min(4, Math.max(0, shotsB - gb - rint(2, 5))) * (from ? Math.min(1, frac * 1.6) : 1)));
 
-  const yA = poisson(1.8), yB = poisson(1.9);
+  const yA = poisson(1.8 * frac), yB = poisson(1.9 * frac);
   const cardsFor = (side, r, n) => {
     for (let k = 0; k < n; k++) events.push({ min: randMin(), type: 'yellow', side, player: weightedPick(r, x => FOUL_W[x.role]).id });
   };
   cardsFor('A', ra, yA); cardsFor('B', rb, yB);
   let rA = 0, rB = 0;
-  if (Math.random() < 0.05) { rA = 1; events.push({ min: rint(30, 88), type: 'red', side: 'A', player: weightedPick(ra, x => x.role === 'GOL' ? .2 : 1).id }); }
-  if (Math.random() < 0.06) { rB = 1; events.push({ min: rint(30, 88), type: 'red', side: 'B', player: weightedPick(rb, x => x.role === 'GOL' ? .2 : 1).id }); }
+  const redMin = () => from ? rint(Math.min(from + 1, end), end) : rint(30, 88);
+  if (Math.random() < 0.05 * frac) { rA = 1; events.push({ min: redMin(), type: 'red', side: 'A', player: weightedPick(ra, x => x.role === 'GOL' ? .2 : 1).id }); }
+  if (Math.random() < 0.06 * frac) { rB = 1; events.push({ min: redMin(), type: 'red', side: 'B', player: weightedPick(rb, x => x.role === 'GOL' ? .2 : 1).id }); }
 
   // narração tática: como os estilos se encaixaram
-  if (A.tactic && B.tactic) {
+  if (A.tactic && B.tactic && from) {
+    // depois de uma troca: um comentário se o novo encaixe deu vantagem a alguém
+    const winner = tm.edge === 1 ? 'A' : tm.edge === -1 ? 'B' : null;
+    if (winner && end - from > 6) events.push({ min: rint(from + 3, Math.min(end, from + 15)), type: 'tactic', side: winner, style: (winner === 'A' ? A.tactic : B.tactic).style, good: true, late: true });
+  } else if (A.tactic && B.tactic) {
     const winner = tm.edge === 1 ? 'A' : tm.edge === -1 ? 'B' : null;
     if (winner) {
       const t = winner === 'A' ? A.tactic : B.tactic;
@@ -4360,5 +4451,71 @@ function simulateMatch(A, B) {
   return { ga, gb, added, events, stats, profA: pa, profB: pb, tactic: { edge: tm.edge, fitA: tm.fitA, fitB: tm.fitB } };
 }
 
+/* Troca de tática durante o jogo: mantém tudo o que aconteceu até o minuto "min" e simula o resto
+   com as táticas novas. prev: { events, stats, added }. side: 'A' ou 'B' (quem trocou, para a narração).
+   Devolve o jogo completo (eventos, placar e estatísticas juntando as duas partes). */
+function resimulateFrom(prev, A, B, min, side, newTactic) {
+  const end = 90 + prev.added;
+  min = clamp(Math.round(min), 0, end);
+  const rest = simulateMatch(A, B, { from: min, added: prev.added });
+  const keep = prev.events.filter(e => e.min <= min);
+  const change = { min, type: 'tacswap', side, style: newTactic.style, mentality: newTactic.mentality };
+  const events = [...keep, change, ...rest.events];
+  const goals = s => events.filter(e => e.type === 'goal' && e.side === s).length;
+  const w = min / end, st = prev.stats, ns = rest.stats;
+  const mixSum = k => [0, 1].map(i => Math.round(st[k][i] * w + ns[k][i]));
+  const mixAvg = k => [0, 1].map(i => Math.round(st[k][i] * w + ns[k][i] * (1 - w)));
+  const possA = Math.round(st.poss[0] * w + ns.poss[0] * (1 - w));
+  const stats = {
+    poss: [possA, 100 - possA], shots: mixSum('shots'), onTarget: mixSum('onTarget'), corners: mixSum('corners'), fouls: mixSum('fouls'),
+    yellows: [0, 1].map(i => events.filter(e => e.type === 'yellow' && e.side === 'AB'[i]).length),
+    reds: [0, 1].map(i => events.filter(e => e.type === 'red' && e.side === 'AB'[i]).length),
+    passAcc: mixAvg('passAcc'), xg: [0, 1].map(i => +(st.xg[i] * w + ns.xg[i]).toFixed(2)),
+  };
+  stats.shots = stats.shots.map((v, i) => Math.max(v, goals('AB'[i])));
+  stats.onTarget = stats.onTarget.map((v, i) => Math.min(stats.shots[i], Math.max(v, goals('AB'[i]))));
+  return { ga: goals('A'), gb: goals('B'), added: prev.added, events, stats, tactic: rest.tactic };
+}
+
+/* =========================================================================
+   PÊNALTIS — disputa cobrança a cobrança
+   Cada cobrador converte conforme a "qualidade de batida" (overall + bônus da posição)
+   contra o goleiro adversário. 5 cobranças alternadas (para antes se já estiver decidido)
+   e, empatado, alternadas até alguém errar. Depois dos 5 escolhidos, batem os demais titulares.
+   ========================================================================= */
+const PEN_POS = { ATA: 5, PD: 4, PE: 4, MEI: 4, VOL: 1, LD: 0, LE: 0, ZAG: -2, GOL: -10 };
+function penSkill(p) { return p.ovr + (PEN_POS[p.pos] || 0); }
+function penChance(takerId, keeperId) {
+  const t = PLAYERS[takerId], k = PLAYERS[keeperId];
+  return clamp(0.75 + (penSkill(t) - (k ? k.ovr : 60)) / 120, 0.5, 0.93);
+}
+function autoTakers(lineup) { return lineup.filter(id => PLAYERS[id]).sort((a, b) => penSkill(PLAYERS[b]) - penSkill(PLAYERS[a])).slice(0, 5); }
+function keeperOf(lineup, formation) { const i = FORMATIONS[formation].findIndex(s => s.role === 'GOL'); return lineup[i]; }
+function takerOrder(lineup, takers) {
+  const valid = lineup.filter(id => PLAYERS[id]);
+  const chosen = (takers || []).filter((id, i, a) => valid.includes(id) && a.indexOf(id) === i).slice(0, 5);
+  // depois dos escolhidos (ou no lugar dos que faltarem), os melhores batedores que sobraram
+  return [...chosen, ...valid.filter(id => !chosen.includes(id)).sort((x, y) => penSkill(PLAYERS[y]) - penSkill(PLAYERS[x]))];
+}
+/* A, B: { lineup, formation, takers }. Devolve { kicks: [{ side, taker, keeper, scored, kind }], a, b, winner: 'A' | 'B' } */
+function shootout(A, B) {
+  const oA = takerOrder(A.lineup, A.takers), oB = takerOrder(B.lineup, B.takers);
+  const kA = keeperOf(B.lineup, B.formation), kB = keeperOf(A.lineup, A.formation); // quem defende o chute de A é o goleiro de B
+  const kicks = []; let a = 0, b = 0;
+  const kick = (side, n) => {
+    const order = side === 'A' ? oA : oB, taker = order[n % order.length], keeper = side === 'A' ? kA : kB;
+    const scored = Math.random() < penChance(taker, keeper);
+    const kind = scored ? 'gol' : weightedPick(['defesa', 'fora', 'trave'], k => ({ defesa: 6, fora: 2.5, trave: 1.5 })[k]);
+    kicks.push({ side, taker, keeper, scored, kind });
+    if (scored) { if (side === 'A') a++; else b++; }
+  };
+  for (let n = 0; n < 5; n++) {
+    kick('A', n); if (a > b + (5 - n) || b > a + (5 - n - 1)) break;
+    kick('B', n); if (a > b + (5 - n - 1) || b > a + (5 - n - 1)) break;
+  }
+  for (let n = 5; a === b && n < 60; n++) { kick('A', n); kick('B', n); }
+  return { kicks, a, b, winner: a > b ? 'A' : 'B' };
+}
+
 export { SEASON, CLUBS, CLUB_LIST, PLAYERS, POS_LIST, POS_NAME, FORMATIONS, STYLES, MENTALITIES,
-  teamProfile, assignLineup, bestLineup, simulateMatch, effOvr, gamePrice, BENCH_MAX, DRAFT_BENCH, draftSeq };
+  teamProfile, assignLineup, bestLineup, simulateMatch, resimulateFrom, shootout, autoTakers, effOvr, gamePrice, BENCH_MAX, DRAFT_BENCH, draftSeq, draftOpenSlots, draftSlotFor };

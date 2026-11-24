@@ -868,3 +868,33 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .spec-sb .sb-score { font-size: 46px; } .spec-sb .sb-score i { font-size: 32px; } .spec-sb .sb-team { font-size: 16px; }
 .spec-pen { display: block; color: var(--yellow); font-weight: 700; min-height: 1em; }
 .feed .ev small { display: block; color: var(--muted); font-size: 11px; }
+/* troca de tática durante o jogo */
+.live-tac h3 { margin-top: 0; }
+.lt-styles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lt-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: var(--bg2); color: inherit; font: 600 14px Inter; cursor: pointer; text-align: left; }
+.lt-btn.on { border-color: var(--green); box-shadow: 0 0 0 2px rgba(0,184,74,.35) inset; }
+.lt-btn small { font-weight: 500; font-size: 11.5px; }
+.ev.tacswap { border-left: 3px solid var(--yellow); }
+
+/* pênaltis */
+.pens-head { text-align: center; } .pens-head h2 { margin: 4px 0 6px; font: 800 30px 'Barlow Condensed'; }
+.pen-list { display: grid; gap: 6px; margin-bottom: 12px; }
+.pen-row { display: grid; grid-template-columns: 30px 40px 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: var(--bg2); color: inherit; cursor: pointer; text-align: left; }
+.pen-row.on { border-color: var(--green); box-shadow: 0 0 0 2px rgba(0,184,74,.3) inset; }
+.pen-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 800 15px 'Barlow Condensed'; background: rgba(255,255,255,.08); }
+.pen-row.on .pen-n { background: var(--green); color: #fff; }
+.pen-pct { font: 800 20px 'Barlow Condensed'; text-align: right; } .pen-pct small { display: block; font: 500 10px Inter; color: var(--muted); }
+.pen-pct.up { color: var(--green); } .pen-pct.down { color: #ff6b78; }
+.pen-dots { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; max-width: 140px; }
+.pd { width: 13px; height: 13px; border-radius: 50%; background: rgba(255,255,255,.12); }
+.pd.ok { background: var(--green); } .pd.x { background: #ff4d5e; }
+.pen-kick { text-align: center; padding: 16px; animation: bump .5s; }
+.pen-kick b { display: block; font: 800 44px/1.1 'Barlow Condensed'; color: var(--yellow); }
+.pen-kick.x b { color: #ff6b78; } .pen-kick small { display: block; color: var(--muted); }
+.pk-who { font-weight: 600; }
+.pens-screen .ev { animation: none; opacity: 1; } /* a tela redesenha a cada cobrança: sem piscar a lista */
+.feed-panel.dim { opacity: .55; }
+/* modo Super times */
+.seg button.super { background: linear-gradient(135deg, rgba(255,214,10,.18), rgba(255,140,0,.12)); }
+.seg button.super.on { background: linear-gradient(135deg, #ffd60a, #ff9f0a); color: #1a1300; }
+.super-hint { border-left: 3px solid var(--yellow); padding-left: 8px; }

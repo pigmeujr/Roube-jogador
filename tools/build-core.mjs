@@ -19,7 +19,7 @@ ${mundial}
 ${nations}
 ${engine}
 export { SEASON, CLUBS, CLUB_LIST, PLAYERS, POS_LIST, POS_NAME, FORMATIONS, STYLES, MENTALITIES,
-  teamProfile, assignLineup, bestLineup, simulateMatch, effOvr, gamePrice, BENCH_MAX, DRAFT_BENCH, draftSeq };
+  teamProfile, assignLineup, bestLineup, simulateMatch, resimulateFrom, shootout, autoTakers, effOvr, gamePrice, BENCH_MAX, DRAFT_BENCH, draftSeq, draftOpenSlots, draftSlotFor };
 `;
 const target = join(root, 'supabase', 'functions', '_shared', 'core.js');
 mkdirSync(dirname(target), { recursive: true });

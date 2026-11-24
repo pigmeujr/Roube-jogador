@@ -5,7 +5,7 @@
 // Todos os jogadores leem o mesmo resultado via Realtime.
 // =========================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { PLAYERS, CLUBS, FORMATIONS, STYLES, MENTALITIES, teamProfile, simulateMatch, effOvr, gamePrice, BENCH_MAX, DRAFT_BENCH, draftSeq } from '../_shared/core.js';
+import { PLAYERS, CLUBS, FORMATIONS, STYLES, MENTALITIES, teamProfile, simulateMatch, resimulateFrom, shootout, effOvr, gamePrice, BENCH_MAX, DRAFT_BENCH, draftSeq, draftOpenSlots, draftSlotFor } from '../_shared/core.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -14,6 +14,16 @@ const CORS = {
 };
 const CLUB_CAP = Infinity; // sem limite de jogadores do mesmo clube
 const HOME_BOOST = 1;
+// Transmissão ao vivo: o jogo passa em 150 ms por minuto (velocidade lenta do jogo), igual para todos.
+// O relógio é o do servidor: os aparelhos acertam a diferença pela hora que vem em cada resposta.
+const LIVE_MS_PER_MIN = 150;
+const LIVE_LEAD_MS = 2000; // tempo para os aparelhos receberem a partida antes do apito inicial
+const LIVE_MAX_CHANGES = 3; // trocas de tática por jogador em cada partida
+const liveEnd = (r: any) => r.liveStart + (90 + (r.added || 3)) * (r.msPerMin || LIVE_MS_PER_MIN);
+// mata-mata empatado: depois do apito, 20 s para os dois escolherem os cobradores; depois a disputa é sorteada
+const PEN_PICK_MS = 20000;
+const goesToPens = (m: any) => m.stage === 'ko' && m.home_goals === m.away_goals;
+const settleAt = (m: any) => liveEnd(m.result) + (goesToPens(m) ? PEN_PICK_MS : 0);
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 class GameError extends Error {}
@@ -34,8 +44,9 @@ Deno.serve(async (req) => {
     const uid = auth.user.id;
     const fn = ACTIONS[body.action as string];
     if (!fn) return json({ error: 'Ação desconhecida.' }, 400);
-    const result = await fn(uid, body);
-    return json(result ?? { ok: true });
+    const result: any = await fn(uid, body);
+    const out = result && typeof result === 'object' && !Array.isArray(result) ? result : { ok: true };
+    return json({ ...out, now: Date.now() }); // hora do servidor: os aparelhos acertam o relógio do jogo ao vivo
   } catch (e) {
     if (e instanceof GameError) return json({ error: e.message }, 400);
     console.error(e);
@@ -75,7 +86,8 @@ const active = (players: any[]) => players.filter((p) => !p.left_room);
 
 // ---------------- configurações do campeonato ----------------
 function roomSettings(b: any, inRoom = 1) {
-  const budget = [170, 135, 115].includes(+b.budget) ? +b.budget : 135;
+  // 800 = modo Super times: dinheiro de sobra para todo mundo montar time de craques; quem decide é a tática
+  const budget = [800, 170, 135, 115].includes(+b.budget) ? +b.budget : 135;
   const pick_seconds = [30, 60, 90].includes(+b.pick_seconds) ? +b.pick_seconds : 60;
   const format = ['league', 'knockout', 'groups'].includes(b.format) ? b.format : 'league';
   const legs = +b.legs === 2 ? 2 : 1;
@@ -254,7 +266,7 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     await touchRoom(room.id, { status: 'closed' });
   },
 
-  // Draft por turnos: escolhe um jogador da posição da vez
+  // Draft por turnos: na sua vez, escolhe um jogador para qualquer vaga que ainda falta (ou um reserva)
   async draft_pick(uid, b) {
     const { room } = await requireMember(b.room_id, uid);
     const ctx = await draftContext(room);
@@ -273,9 +285,9 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     const ctx = await draftContext(room);
     if (b.expected_pick !== undefined && +b.expected_pick !== ctx.k) return { skipped: true }; // já avançou
     if (!room.pick_deadline || Date.now() < new Date(room.pick_deadline).getTime() - 1000) fail('Ainda há tempo para esta escolha.');
-    const role = ctx.turn.role;
-    const cands = Object.values(PLAYERS).filter((p: any) => (!role || p.pos === role) && !ctx.taken.has(p.id)).sort((a: any, b: any) => b.ovr - a.ovr) as any[];
-    // tempo esgotado: sorteia um jogador da posição que caiba no orçamento; se nenhum couber, o mais barato
+    const roles = ctx.turn.openRoles;
+    const cands = Object.values(PLAYERS).filter((p: any) => (!roles || roles.includes(p.pos)) && !ctx.taken.has(p.id)).sort((a: any, b: any) => b.ovr - a.ovr) as any[];
+    // tempo esgotado: sorteia um jogador de uma das vagas abertas que caiba no orçamento; se nenhum couber, o mais barato
     const shuffled = [...cands].sort(() => Math.random() - 0.5);
     const choice = shuffled.find((p) => !pickProblem(room, ctx, p.id)) || cands[cands.length - 1];
     if (!choice) fail('Nenhum jogador disponível para esta posição.');
@@ -294,30 +306,43 @@ async function draftContext(room: any) {
     q(admin.from('room_players').select('user_id, formation').eq('room_id', room.id)),
   ]) as any[];
   const forms: Record<string, string> = Object.fromEntries(rp.map((p: any) => [p.user_id, FORMATIONS[p.formation] ? p.formation : DRAFT_FORMATION]));
-  const turn = draftTurn(order, k, forms);
+  const turn: any = draftTurn(order, k, forms);
+  // vagas de titular que o jogador da vez ainda não preencheu (ele escolhe qual)
+  turn.mySlots = picks.filter((x: any) => x.user_id === turn.uid && x.slot < 11).map((x: any) => x.slot);
+  if (!turn.bench) {
+    turn.open = draftOpenSlots(turn.form, turn.mySlots);
+    turn.openRoles = turn.open.map((i: number) => FORMATIONS[turn.form][i].role);
+  }
   return { order, n, k, total, turn, picks, forms, taken: new Set(picks.map((x: any) => x.player_id)) };
 }
 function pickProblem(room: any, ctx: any, pid: string): string | null {
   const p = PLAYERS[pid];
   if (!p) return 'Jogador inexistente.';
-  const role = ctx.turn.role;
-  if (role && p.pos !== role) return `Agora é a vez de escolher: ${role}.`;
+  const slot = pickSlot(ctx, pid);
+  if (slot === undefined) return `As vagas de ${p.pos} da sua formação já estão preenchidas.`;
   if (ctx.taken.has(pid)) return `${p.name} já foi escolhido.`;
   const mine = ctx.picks.filter((x: any) => x.user_id === ctx.turn.uid);
   if (mine.filter((x: any) => PLAYERS[x.player_id].club === p.club).length >= CLUB_CAP) return `Máximo de ${CLUB_CAP} jogadores do mesmo clube.`;
   // orçamento: precisa sobrar o mínimo para completar as posições que faltam
   const spent = mine.reduce((s: number, x: any) => s + gamePrice(PLAYERS[x.player_id].ovr), 0);
-  const remainingRoles = ctx.turn.seq.slice(ctx.turn.round + 1).map((s: number) => FORMATIONS[ctx.turn.form][s].role);
+  const remainingRoles = ctx.turn.bench ? [] : ctx.turn.open.filter((i: number) => i !== slot).map((i: number) => FORMATIONS[ctx.turn.form][i].role);
   const benchLeft = DRAFT_BENCH - Math.max(0, ctx.turn.round + 1 - 11); // reservas que ainda faltam escolher
   for (let j = 0; j < benchLeft; j++) remainingRoles.push('ANY');
   const reserve = minCost(remainingRoles, new Set([...ctx.taken, pid]));
   if (spent + gamePrice(p.ovr) + reserve > room.budget) return `Sem orçamento: com ${p.name} (€${gamePrice(p.ovr)} mi) não sobraria o mínimo para completar o time.`;
   return null;
 }
+/* vaga onde o jogador entra: reserva na vaga da rodada; titular na primeira vaga aberta da posição dele */
+function pickSlot(ctx: any, pid: string): number | undefined {
+  const p = PLAYERS[pid]; if (!p) return undefined;
+  return ctx.turn.bench ? ctx.turn.slot : draftSlotFor(ctx.turn.form, ctx.turn.mySlots, p.pos);
+}
 async function savePick(room: any, ctx: any, pid: string, auto: boolean) {
   const { k, total, turn, order, picks } = ctx;
+  const slot = pickSlot(ctx, pid);
+  if (slot === undefined) fail('Essa posição já está completa no seu time.');
   // a chave única (sala, nº da escolha) impede duas escolhas na mesma vez
-  const { error } = await admin.from('draft_picks').insert({ room_id: room.id, pick_no: k, user_id: turn.uid, slot: turn.slot, player_id: pid, auto });
+  const { error } = await admin.from('draft_picks').insert({ room_id: room.id, pick_no: k, user_id: turn.uid, slot, player_id: pid, auto });
   if (error) fail('Essa escolha acabou de ser feita. Atualize a tela.');
   const next = k + 1;
   if (next < total) {
@@ -327,7 +352,7 @@ async function savePick(room: any, ctx: any, pid: string, auto: boolean) {
   {
     const uid = turn.uid;
     // fim do draft: monta os elencos
-    const all = [...picks, { user_id: uid, slot: turn.slot, player_id: pid }];
+    const all = [...picks, { user_id: uid, slot, player_id: pid }];
     for (const u of order) {
       const lineup = Array(11).fill('');
       const bench: string[] = [];
@@ -392,7 +417,65 @@ Object.assign(ACTIONS, {
     const { room } = await requireMember(b.room_id, uid);
     await q(admin.from('room_presence').upsert({ room_id: room.id, user_id: uid, last_seen: new Date().toISOString(), closed: false }));
     if (!['draft', 'lineups', 'result'].includes(room.status)) return { ok: true };
+    try { if (room.status === 'result') await settleLive(room.id); } catch (e) { console.error(e); }
     try { return { ok: true, bot: await botTick(room.id, uid) }; } catch (e) { console.error(e); return { ok: true }; }
+  },
+
+  // Cobradores de pênalti (até 5, na ordem): valem até a disputa ser sorteada; ficam guardados para as próximas
+  async set_takers(uid, b) {
+    const { room } = await requireMember(b.room_id, uid);
+    const m = await q(admin.from('matches').select('*').eq('id', b.match_id).eq('room_id', room.id).maybeSingle()) as any;
+    if (!m) fail('Partida não encontrada.');
+    if (m.home !== uid && m.away !== uid) fail('Você não está nesta partida.');
+    if (m.steal_status !== 'live' || !goesToPens(m)) fail('Esta partida não está nos pênaltis.');
+    if (Date.now() > settleAt(m)) fail('A disputa já começou.');
+    const lineup: string[] = (m.home === uid ? m.result.home : m.result.away).lineup;
+    const takers = (Array.isArray(b.takers) ? b.takers : []).map(String).filter((id: string, i: number, a: string[]) => lineup.includes(id) && a.indexOf(id) === i).slice(0, 5);
+    if (!takers.length) fail('Escolha pelo menos um cobrador.');
+    await q(admin.from('tactics').update({ takers }).eq('room_id', room.id).eq('user_id', uid));
+    return { ok: true, takers };
+  },
+
+  // Fim da transmissão no aparelho: grava o resultado (vitórias, gols, roubo) se o jogo já acabou
+  async settle(uid, b) {
+    const { room } = await requireMember(b.room_id, uid);
+    const done = room.status === 'result' ? await settleLive(room.id) : 0;
+    return { ok: true, settled: done };
+  },
+
+  // Troca de tática durante o jogo: vale a partir de 2 minutos depois do minuto atual do servidor
+  // (o que os dois já viram não muda); o resto da partida é simulado de novo com a tática nova.
+  async live_tactic(uid, b) {
+    const { room } = await requireMember(b.room_id, uid);
+    const t = b.tactic || {};
+    if (!STYLES[t.style] || !MENTALITIES[t.mentality]) fail('Tática inválida.');
+    const m = await q(admin.from('matches').select('*').eq('id', b.match_id).eq('room_id', room.id).maybeSingle()) as any;
+    if (!m) fail('Partida não encontrada.');
+    if (m.home !== uid && m.away !== uid) fail('Você não está nesta partida.');
+    const r = m.result;
+    if (m.steal_status !== 'live' || !r.liveStart) fail('A partida já terminou.');
+    const side = m.home === uid ? 'A' : 'B';
+    const mine = (r.changes || []).filter((c: any) => c.side === side).length;
+    if (mine >= LIVE_MAX_CHANGES) fail(`Você já trocou a tática ${LIVE_MAX_CHANGES} vezes neste jogo.`);
+    const end = 90 + (r.added || 3);
+    const now = Math.max(0, Math.floor((Date.now() - r.liveStart) / (r.msPerMin || LIVE_MS_PER_MIN)));
+    const from = now + 2;
+    if (from >= end - 1) fail('O jogo já está acabando: não dá mais para trocar a tática.');
+    const A = { lineup: r.home.lineup, formation: r.home.formation, boost: HOME_BOOST, tactic: { ...r.home.tactic } };
+    const B = { lineup: r.away.lineup, formation: r.away.formation, boost: 0, tactic: { ...r.away.tactic } };
+    (side === 'A' ? A : B).tactic = { style: t.style, mentality: t.mentality };
+    const sim = resimulateFrom({ events: r.events, stats: r.stats, added: r.added }, A, B, from, side, t);
+    const winner = sim.ga > sim.gb ? m.home : sim.gb > sim.ga ? m.away : null;
+    const result = {
+      ...r, events: sim.events, stats: sim.stats, tacticEdge: sim.tactic, penalties: null,
+      home: { ...r.home, tactic: A.tactic }, away: { ...r.away, tactic: B.tactic },
+      changes: [...(r.changes || []), { side, min: from, style: t.style, mentality: t.mentality }],
+    };
+    const { data: upd } = await admin.from('matches').update({ home_goals: sim.ga, away_goals: sim.gb, winner, result })
+      .eq('id', m.id).eq('steal_status', 'live').select('id');
+    if (!upd || !upd.length) fail('A partida já terminou.');
+    await q(admin.from('tactics').upsert({ room_id: room.id, user_id: uid, tactic: { style: t.style, mentality: t.mentality } }));
+    return { ok: true, from };
   },
 
   // Cancela a confirmação da escalação (só enquanto a rodada ainda não foi simulada)
@@ -531,13 +614,13 @@ async function botTick(roomId: string, caller: string) {
 // metade de um titular), mira num preço perto dessa fatia com um pouco de sorte e sorteia entre os
 // jogadores mais próximos desse preço que caibam no orçamento. Não pega sempre o mais caro.
 function botDraftChoice(room: any, ctx: any): string | null {
-  const role = ctx.turn.role, uid = ctx.turn.uid;
+  const roles = ctx.turn.openRoles, uid = ctx.turn.uid;
   const mine = ctx.picks.filter((x: any) => x.user_id === uid);
   const spent = mine.reduce((s: number, x: any) => s + gamePrice(PLAYERS[x.player_id].ovr), 0);
   const startersLeft = Math.max(0, ctx.turn.seq.length - ctx.turn.round - 1), benchLeft = DRAFT_BENCH - Math.max(0, ctx.turn.round + 1 - ctx.turn.seq.length);
-  const w = role ? 1 : 0.5, weights = w + startersLeft + 0.5 * Math.max(0, benchLeft);
+  const w = ctx.turn.bench ? 0.5 : 1, weights = w + startersLeft + 0.5 * Math.max(0, benchLeft);
   const target = (room.budget - spent) * (w / weights) * (0.75 + Math.random() * 0.6);
-  const cands = (Object.values(PLAYERS) as any[]).filter((p) => (!role || p.pos === role) && !ctx.taken.has(p.id))
+  const cands = (Object.values(PLAYERS) as any[]).filter((p) => (!roles || roles.includes(p.pos)) && !ctx.taken.has(p.id))
     .map((p) => ({ p, d: Math.abs(gamePrice(p.ovr) - target) + Math.random() * 1.5 }))
     .sort((a, b) => a.d - b.d || b.p.ovr - a.p.ovr);
   const ok: any[] = [];
@@ -562,9 +645,8 @@ function draftTurn(order: string[], k: number, forms: Record<string, string> = {
   const n = order.length, round = Math.floor(k / n), i = k % n;
   const uid = order[((i - round) % n + n) % n];
   const form = forms[uid] || DRAFT_FORMATION, seq = draftSeq(form);
-  if (round >= seq.length) return { uid, round, slot: round, form, seq, role: null as string | null }; // reserva: qualquer posição
-  const slot = seq[round];
-  return { uid, round, slot, form, seq, role: FORMATIONS[form][slot].role as string | null };
+  if (round >= seq.length) return { uid, round, slot: round, form, seq, bench: true }; // reserva: qualquer posição (vagas 11, 12, 13)
+  return { uid, round, slot: null as number | null, form, seq, bench: false }; // titular: o jogador escolhe a vaga
 }
 function minCost(roles: string[], taken: Set<string>) {
   let total = 0;
@@ -658,6 +740,7 @@ async function playRound(room: any, players: any[]) {
   ]) as any[][];
   const sq: Record<string, any> = Object.fromEntries(squads.map((s) => [s.user_id, { ...s, tactic: (tacts.find((t) => t.user_id === s.user_id) || {}).tactic || { style: 'posse', mentality: 'equilibrada' } }]));
   const rnd = room.schedule.rounds[room.round - 1];
+  const liveStart = Date.now() + LIVE_LEAD_MS;
   // simula todos os jogos e grava de uma vez: quem está de fora recebe a rodada inteira para assistir ao vivo
   const rows: any[] = [], tallies: [string, number, number][] = [];
   for (const g of roundGames(room)) {
@@ -668,37 +751,62 @@ async function playRound(room: any, players: any[]) {
     );
     const winner = sim.ga > sim.gb ? home : sim.gb > sim.ga ? away : null;
     const result: any = {
-      events: sim.events, stats: sim.stats, added: sim.added, tacticEdge: sim.tactic,
+      events: sim.events, stats: sim.stats, added: sim.added, tacticEdge: sim.tactic, liveStart, msPerMin: LIVE_MS_PER_MIN, changes: [],
       home: { formation: H.formation, lineup: H.lineup, tactic: H.tactic, ovr: +sim.profA.ovr.toFixed(1) },
       away: { formation: A.formation, lineup: A.lineup, tactic: A.tactic, ovr: +sim.profB.ovr.toFixed(1) },
     };
-    if (rnd.stage === 'ko' && !winner) { const p = penalties(H, A); result.penalties = { home: p.h, away: p.a, winner: p.h > p.a ? home : away }; }
     rows.push({
       room_id: room.id, edition: room.edition || 1, round: room.round, home, away, home_goals: sim.ga, away_goals: sim.gb, winner, result,
-      steal_status: winner ? 'pending' : 'none', stage: rnd.stage, label: rnd.label, group_key: g.g || null,
+      steal_status: 'live', stage: rnd.stage, label: rnd.label, group_key: g.g || null,
     });
     tallies.push([home, sim.ga, sim.gb], [away, sim.gb, sim.ga]);
   }
+  // fica "ao vivo": dá para trocar a tática; vitórias, gols e roubo só entram no fim (settleLive)
   const created = rows.length ? await q(admin.from('matches').insert(rows).select()) as any[] : [];
-  {
-    for (const [u, gf, ga] of tallies) {
-      const p = players.find((x) => x.user_id === u);
+  const uids = tallies.map((t) => t[0]);
+  if (uids.length) await q(admin.from('room_players').update({ lineup_ready: false }).eq('room_id', room.id).in('user_id', uids));
+  await touchRoom(room.id, { current_match: created[0]?.id || null });
+  return { matches: created.map((m) => m.id) };
+}
+
+/* Jogos ao vivo que já acabaram: grava vitórias/gols, libera o roubo e segue a rodada. Devolve quantos encerrou. */
+async function settleLive(roomId: string) {
+  const room = await getRoom(roomId);
+  const live = await q(admin.from('matches').select('*').eq('room_id', roomId).eq('edition', room.edition || 1).eq('steal_status', 'live')) as any[];
+  let n = 0;
+  for (const m of live) {
+    if (Date.now() < settleAt(m) + 500) continue;
+    const result = { ...m.result, final: true };
+    if (goesToPens(m)) {
+      const tk = await q(admin.from('tactics').select('user_id, takers').eq('room_id', roomId).in('user_id', [m.home, m.away])) as any[];
+      const takersOf = (u: string) => (tk.find((x) => x.user_id === u) || {}).takers || null;
+      const sh = shootout({ lineup: m.result.home.lineup, formation: m.result.home.formation, takers: takersOf(m.home) },
+        { lineup: m.result.away.lineup, formation: m.result.away.formation, takers: takersOf(m.away) });
+      result.shootout = sh; // side A = mandante
+      result.penalties = { home: sh.a, away: sh.b, winner: sh.winner === 'A' ? m.home : m.away };
+    }
+    const { data: claimed } = await admin.from('matches').update({ steal_status: m.winner ? 'pending' : 'none', result })
+      .eq('id', m.id).eq('steal_status', 'live').select('id');
+    if (!claimed || !claimed.length) continue; // outro aparelho já encerrou
+    n++;
+    const players = await getPlayers(roomId);
+    for (const [u, gf, ga] of [[m.home, m.home_goals, m.away_goals], [m.away, m.away_goals, m.home_goals]] as [string, number, number][]) {
+      const p = players.find((x) => x.user_id === u); if (!p) continue;
       await q(admin.from('room_players').update({
         wins: p.wins + (gf > ga ? 1 : 0), draws: p.draws + (gf === ga ? 1 : 0), losses: p.losses + (gf < ga ? 1 : 0),
-        goals_for: p.goals_for + gf, goals_against: p.goals_against + ga, lineup_ready: false,
-      }).eq('room_id', room.id).eq('user_id', u));
+        goals_for: p.goals_for + gf, goals_against: p.goals_against + ga,
+      }).eq('room_id', roomId).eq('user_id', u));
     }
   }
-  await touchRoom(room.id, { current_match: created[0]?.id || null });
-  if (!created.some((m) => m.steal_status === 'pending')) await nextRoundIfDone(room);
-  return { matches: created.map((m) => m.id) };
+  if (n) await nextRoundIfDone(room);
+  return n;
 }
 
 // Rodada terminada (sem roubos pendentes): avança no calendário, gera a próxima fase ou encerra
 async function nextRoundIfDone(roomIn: any) {
   const room = await getRoom(roomIn.id);
   if (room.status !== 'result') return;
-  const pending = await q(admin.from('matches').select('id').eq('room_id', room.id).eq('edition', room.edition || 1).eq('round', room.round).eq('steal_status', 'pending')) as any[];
+  const pending = await q(admin.from('matches').select('id').eq('room_id', room.id).eq('edition', room.edition || 1).eq('round', room.round).in('steal_status', ['pending', 'live'])) as any[];
   if (pending.length) return;
   const sched = room.schedule; const R = sched.rounds.length;
   const goRound = async (n: number) => {
