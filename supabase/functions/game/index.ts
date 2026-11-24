@@ -261,7 +261,10 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     if (ctx.turn.uid !== uid) fail('Não é a sua vez.');
     const why = pickProblem(room, ctx, String(b.player_id || ''));
     if (why) fail(why);
-    return await savePick(room, ctx, String(b.player_id), false);
+    const r = await savePick(room, ctx, String(b.player_id), false);
+    // a próxima vez é de quem fechou a página: o bot escolhe na hora
+    try { await botTick(room.id, uid); } catch (e) { console.error(e); }
+    return r;
   },
 
   // Tempo esgotado: qualquer participante pode pedir; o servidor confere o prazo e escolhe pelo jogador da vez
