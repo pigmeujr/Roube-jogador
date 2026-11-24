@@ -175,7 +175,12 @@ function onRefresh(now) {
     if (UI.screen === 'oroom') onRenderKeepScroll();
   }, now ? 0 : 150);
 }
-function onRenderKeepScroll() { if (UI.timer && ON.anim) return; const y = window.scrollY; render(); window.scrollTo(0, y); }
+function onRenderKeepScroll() {
+  if (UI.timer && ON.anim) return;
+  const y = window.scrollY, pl = document.querySelector('.pool-list'), py = pl ? pl.scrollTop : 0;
+  render(); window.scrollTo(0, y);
+  const pl2 = py && document.querySelector('.pool-list'); if (pl2) pl2.scrollTop = py;
+}
 
 /* ---------- helpers ---------- */
 const onMe = () => ON.players.find(p => p.user_id === ON.user.id);
@@ -344,9 +349,9 @@ function onDraftTurn(k) {
 function onRoundOrder(round) { const o = ON.room.draft_order || [], n = o.length; return o.map((_, i) => o[((i - round) % n + n) % n]); }
 function onPicksOf(uid) { const lineup = Array(11).fill(null); ON.picks.filter(p => p.user_id === uid && p.slot < 11).forEach(p => { lineup[p.slot] = p.player_id; }); return lineup; }
 function onBenchPicksOf(uid) { return ON.picks.filter(p => p.user_id === uid && p.slot >= 11).sort((a, b) => a.slot - b.slot).map(p => p.player_id); }
-function onDraftMinCost(roles, taken) {
+function onDraftMinCost(roles, taken, pickedOut = null) {
   const used = new Set(taken); let total = 0;
-  for (const r of roles) { const p = (r === 'ANY' ? CHEAPEST_ANY : ON_CHEAPEST[r]).find(x => !used.has(x.id)); if (p) { used.add(p.id); total += p.value; } }
+  for (const r of roles) { const p = (r === 'ANY' ? CHEAPEST_ANY : ON_CHEAPEST[r]).find(x => !used.has(x.id)); if (p) { used.add(p.id); total += p.value; if (pickedOut) pickedOut.add(p.id); } }
   return total;
 }
 function onTurnDraftHTML() {
@@ -362,7 +367,9 @@ function onTurnDraftHTML() {
   const myNextRound = onMyNextRound(k);
   const myForm = onFormOf(ON.user.id), mySeq = draftSeq(myForm);
   const benchLeft = DRAFT_BENCH - Math.max(0, turn.round + 1 - mySeq.length);
-  const reserveAfter = id => onDraftMinCost([...mySeq.slice(turn.round + 1).map(s => FORMATIONS[myForm][s].role), ...Array(Math.max(0, benchLeft)).fill('ANY')], [...taken, id]);
+  const leftRoles = [...mySeq.slice(turn.round + 1).map(s => FORMATIONS[myForm][s].role), ...Array(Math.max(0, benchLeft)).fill('ANY')];
+  const baseUsed = new Set(), baseCost = onDraftMinCost(leftRoles, [...taken], baseUsed);
+  const reserveAfter = id => baseUsed.has(id) ? onDraftMinCost(leftRoles, [...taken, id]) : baseCost;
   // teto da próxima escolha: saldo menos o mínimo para completar as vagas e os reservas que faltarem depois dela
   const ceilRound = myTurn ? turn.round : myNextRound;
   const ceilLeft = ceilRound < 0 ? null : [...mySeq.slice(ceilRound + 1).map(s => FORMATIONS[myForm][s].role), ...Array(Math.max(0, DRAFT_BENCH - Math.max(0, ceilRound + 1 - mySeq.length))).fill('ANY')];
@@ -402,11 +409,11 @@ function onTurnDraftHTML() {
       <section class="panel pool">
         <div class="pool-head"><div class="pool-title">${turn.role ? esc(posName) + 's disponíveis' : 'Jogadores disponíveis'} <span class="muted">(${avail.length})</span></div>${turn.role ? '' : `<div class="chips"><button class="chip ${!ON.draftPos || ON.draftPos === 'ALL' ? 'on' : ''}" data-act="on-draft-pos" data-v="ALL">Todas</button>${POS_LIST.map(p => `<button class="chip ${ON.draftPos === p ? 'on' : ''}" data-act="on-draft-pos" data-v="${p}">${p}</button>`).join('')}</div>`}
           <div class="filters" style="grid-template-columns:1.4fr 1fr"><input type="search" placeholder="Buscar jogador ou clube..." value="${esc(ON.draftQ || '')}" data-input="on-draft-q" aria-label="Buscar">${clubDropdownHTML(ON.draftClub || 'ALL', 'on-draft-club', onClubGroups())}</div></div>
-        <div class="pool-list">${avail.map(p => { const w = why(p); return `<button class="prow ${w ? 'dis' : ''}" data-act="${w ? '' : 'on-pick'}" data-id="${p.id}" title="${esc(w)}">
+        <div class="pool-list">${lazyRowsHTML('on-draft', avail, p => { const w = why(p); return `<button class="prow ${w ? 'dis' : ''}" data-act="${w ? '' : 'on-pick'}" data-id="${p.id}" title="${esc(w)}">
           <span class="prow-ovr ${tier(p.ovr)}">${p.ovr}</span><span class="prow-av">${photo(p)}</span>
           <span class="prow-name"><b>${esc(p.shirt)}</b><small>${crest(CLUBS[p.club], 13)} ${esc(CLUBS[p.club].name)}</small></span>
           <span class="pos-badge pos-${p.pos}">${p.pos}</span>
-          <span class="prow-cost">${fmtMoney(p.value)}${w && myTurn ? `<small>${w}</small>` : ''}</span></button>`; }).join('') || '<p class="empty">Nenhum jogador encontrado.</p>'}</div>
+          <span class="prow-cost">${fmtMoney(p.value)}${w && myTurn ? `<small>${w}</small>` : ''}</span></button>`; }, [k, ON.draftPos, ON.draftClub, ON.draftQ].join('|')) || '<p class="empty">Nenhum jogador encontrado.</p>'}</div>
       </section>
     </div>
     <div class="on-grid">${order.filter(u => u !== ON.user.id).map(u => { const l = onPicksOf(u), lb = onBenchPicksOf(u); const sp = [...l.filter(Boolean), ...lb].reduce((s, id) => s + PLAYERS[id].value, 0);
@@ -942,6 +949,19 @@ document.addEventListener('change', ev => {
 (function onBoot() {
   const code = new URLSearchParams(location.search).get('sala');
   if (code) { ON.pendingCode = code.toUpperCase().slice(0, 6); setTimeout(() => go('online')); return; }
+  // estava numa partida e fechou o site: ao abrir de novo, volta direto para a sala
+  let rid = null; try { rid = localStorage.getItem(ON_ROOM_KEY); } catch (_) { }
+  if (!rid || !onConfigured()) return;
+  setTimeout(async () => {
+    await onInit();
+    if (!ON.ready || !ON.nickname || ON.roomId || UI.screen !== 'menu') return;
+    const { data, error } = await ON.client.from('rooms').select('status').eq('id', rid).maybeSingle();
+    if (error) return;
+    if (!data || data.status === 'closed') { try { localStorage.removeItem(ON_ROOM_KEY); } catch (_) { } return; }
+    if (data.status === 'finished' || ON.roomId || UI.screen !== 'menu') return;
+    toast('Voltando para a sua sala…');
+    onOpenRoom(rid);
+  });
 })();
 
 /* ---------- Cronômetro do draft: 60 s por escolha; ao zerar, o servidor escolhe automaticamente ---------- */

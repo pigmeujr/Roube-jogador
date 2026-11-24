@@ -842,3 +842,5 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .cfg-btn { margin: 4px 0 8px; }
 .restart-panel { align-items: center; }
 .restart-panel .btn { margin-top: 8px; }
+
+.lazy-more { height: 1px; flex: none; }

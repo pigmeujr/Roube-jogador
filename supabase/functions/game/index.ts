@@ -380,14 +380,14 @@ Object.assign(ACTIONS, {
   // Fechou a página: marca como ausente quase na hora (10 s de folga para quem só recarregou)
   async leaving(uid, b) {
     const { room } = await requireMember(b.room_id, uid);
-    await q(admin.from('room_presence').upsert({ room_id: room.id, user_id: uid, last_seen: new Date(Date.now() - BOT_AFTER_MS + LEAVE_GRACE_MS).toISOString() }));
+    await q(admin.from('room_presence').upsert({ room_id: room.id, user_id: uid, last_seen: new Date(Date.now() - BOT_AFTER_MS + LEAVE_GRACE_MS).toISOString(), closed: true }));
     return { ok: true };
   },
 
   // Sinal de presença (a cada 15 s). Também dá a vez ao bot de quem saiu da sala.
   async ping(uid, b) {
     const { room } = await requireMember(b.room_id, uid);
-    await q(admin.from('room_presence').upsert({ room_id: room.id, user_id: uid, last_seen: new Date().toISOString() }));
+    await q(admin.from('room_presence').upsert({ room_id: room.id, user_id: uid, last_seen: new Date().toISOString(), closed: false }));
     if (!['draft', 'lineups', 'result'].includes(room.status)) return { ok: true };
     try { return { ok: true, bot: await botTick(room.id, uid) }; } catch (e) { console.error(e); return { ok: true }; }
   },
@@ -477,15 +477,18 @@ async function botTick(roomId: string, caller: string) {
   for (let guard = 0; guard < 60; guard++) {
     const [room, players, pres] = await Promise.all([
       getRoom(roomId), getPlayers(roomId),
-      q(admin.from('room_presence').select('user_id, last_seen').eq('room_id', roomId)) as Promise<any[]>,
+      q(admin.from('room_presence').select('user_id, last_seen, closed').eq('room_id', roomId)) as Promise<any[]>,
     ]);
     const seen: Record<string, number> = Object.fromEntries(pres.map((x: any) => [x.user_id, new Date(x.last_seen).getTime()]));
     const now = Date.now();
     // sem registro de presença (navegador com versão antiga) não conta como ausente
+    const closed: Record<string, boolean> = Object.fromEntries(pres.map((x: any) => [x.user_id, !!x.closed]));
     const away = (u: string) => { const p = players.find((x) => x.user_id === u); return !!p && u !== caller && (p.left_room || (seen[u] !== undefined && now - seen[u] > BOT_AFTER_MS)); };
+    // no draft, só quem fechou a página ou saiu da sala: quem está parado leva a penalidade do tempo esgotado
+    const gone = (u: string) => { const p = players.find((x) => x.user_id === u); return !!p && u !== caller && (p.left_room || (closed[u] && now - seen[u] > BOT_AFTER_MS)); };
     if (room.status === 'draft') {
       const ctx = await draftContext(room);
-      if (!away(ctx.turn.uid)) break;
+      if (!gone(ctx.turn.uid)) break;
       const role = ctx.turn.role;
       const cands = Object.values(PLAYERS).filter((p: any) => (!role || p.pos === role) && !ctx.taken.has(p.id)).sort((a: any, b: any) => b.ovr - a.ovr) as any[];
       const choice = cands.find((p) => !pickProblem(room, ctx, p.id)) || cands[cands.length - 1];

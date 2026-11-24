@@ -98,6 +98,38 @@ function record() {
 }
 function shortName(n) { return SHIRT_NAMES[n] || n; }
 /* Foto real do atleta (com avatar ilustrado como reserva caso a imagem não carregue) */
+/* Listas longas (draft): mesmo conteúdo e ordem, mas as linhas entram aos poucos,
+   conforme a rolagem chega perto do fim. ctx igual ao da última vez = mantém quantas já estavam abertas. */
+const LAZY = {};
+function lazyRowsHTML(key, items, rowFn, ctx = '', first = 60) {
+  const prev = LAZY[key];
+  const shown = Math.min(items.length, prev && prev.ctx === ctx ? Math.max(first, prev.shown) : first);
+  LAZY[key] = { items, rowFn, ctx, shown };
+  if (!lazyRowsHTML.t) lazyRowsHTML.t = setTimeout(() => { lazyRowsHTML.t = 0; lazyObserve(); });
+  return items.slice(0, shown).map(rowFn).join('') + (shown < items.length ? `<div class="lazy-more" data-lazy="${key}"></div>` : '');
+}
+// carrega mais linhas quando o fim da lista (dentro da caixa com rolagem dela) chega a ~600px de aparecer
+function lazyMore(el) {
+  const L = LAZY[el.dataset.lazy];
+  if (!L) { el.remove(); return; }
+  const next = Math.min(L.items.length, L.shown + 150);
+  el.insertAdjacentHTML('beforebegin', L.items.slice(L.shown, next).map(L.rowFn).join(''));
+  L.shown = next;
+  if (next >= L.items.length) el.remove();
+}
+function lazyObserve() {
+  document.querySelectorAll('.lazy-more').forEach(el => {
+    for (let i = 0; i < 20 && el.isConnected; i++) {
+      const r = el.getBoundingClientRect(), box = el.parentElement.getBoundingClientRect();
+      if (r.top > Math.min(box.bottom, window.innerHeight) + 600) break;
+      lazyMore(el);
+    }
+  });
+}
+let lazyRaf = 0;
+document.addEventListener('scroll', () => { if (!lazyRaf && document.querySelector('.lazy-more')) lazyRaf = setTimeout(() => { lazyRaf = 0; lazyObserve(); }, 60); }, { capture: true, passive: true });
+window.addEventListener('resize', () => lazyObserve(), { passive: true });
+
 function photo(p) {
   return `<div class="ph">${avatar(p)}${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.shirt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('has-photo')" onerror="this.remove()">` : ''}</div>`;
 }
@@ -319,7 +351,7 @@ const CHEAPEST = {};
 POS_LIST.forEach(r => { CHEAPEST[r] = Object.values(PLAYERS).filter(p => p.pos === r && !p.foreign).sort((a, b) => a.value - b.value || b.ovr - a.ovr); });
 /* Custo mínimo para completar as vagas vazias (com jogadores da posição correta,
    sem repetir atletas). skip = vaga ignorada no cálculo. */
-function minCompletion(slots, formation, skip = -1) {
+function minCompletion(slots, formation, skip = -1, pickedOut = null) {
   const f = FORMATIONS[formation];
   const used = new Set(slots.filter(Boolean));
   const cc = {};
@@ -330,6 +362,7 @@ function minCompletion(slots, formation, skip = -1) {
     const p = CHEAPEST[f[i].role].find(p => !used.has(p.id) && (cc[p.club] || 0) < CLUB_CAP);
     if (!p) return Infinity;
     used.add(p.id); cc[p.club] = (cc[p.club] || 0) + 1; total += p.value;
+    if (pickedOut) pickedOut.add(p.id);
   }
   return total;
 }
@@ -352,6 +385,20 @@ function draftTargetSlot(p) {
   if (i < 0) i = draft.slots.findIndex(id => !id);
   return i;
 }
+const MINC = { key: '', bySlot: {} };
+function minCompletionWith(slot, pid) {
+  const key = draft.formation + '|' + draft.slots.join(',');
+  if (MINC.key !== key) { MINC.key = key; MINC.bySlot = {}; }
+  let base = MINC.bySlot[slot];
+  if (!base) {
+    const used = new Set();
+    const slots = [...draft.slots]; slots[slot] = null;
+    base = MINC.bySlot[slot] = { total: minCompletion(slots, draft.formation, slot, used), used };
+  }
+  if (!base.used.has(pid) && isFinite(CLUB_CAP) === false) return base.total;
+  const trial = [...draft.slots]; trial[slot] = pid;
+  return minCompletion(trial, draft.formation);
+}
 function draftCanPick(p, slot) {
   if (draft.slots.includes(p.id)) return 'Já escalado';
   if (slot < 0) return 'Time completo';
@@ -359,7 +406,7 @@ function draftCanPick(p, slot) {
   const trial = [...draft.slots]; trial[slot] = p.id;
   const spent = spentOf(trial);
   if (spent > draftBudget() + EPS) return 'Sem orçamento';
-  if (spent + minCompletion(trial, draft.formation) > draftBudget() + EPS) return 'Não sobra p/ completar';
+  if (spent + minCompletionWith(slot, p.id) > draftBudget() + EPS) return 'Não sobra p/ completar';
   return null;
 }
 function nextEmpty(from) {
@@ -462,7 +509,7 @@ function renderPool() {
   const el = document.getElementById('pool-list');
   if (!el) return;
   if (!list.length) { el.innerHTML = '<p class="empty">Nenhum jogador encontrado.</p>'; return; }
-  el.innerHTML = list.map(p => {
+  el.innerHTML = lazyRowsHTML('draft', list, p => {
     const slot = draftTargetSlot(p);
     const why = draftCanPick(p, slot);
     const inTeam = d.slots.includes(p.id);
@@ -475,7 +522,7 @@ function renderPool() {
       <span class="pos-badge pos-${p.pos}">${p.pos}</span>
       <span class="prow-cost">${fmtMoney(p.value)}${inTeam ? '<small class="ok">✔ No elenco</small>' : why ? `<small>${why}</small>` : out ? `<small class="warn">→ ${effOvr(p, role)} na vaga</small>` : ''}</span>
     </button>`;
-  }).join('');
+  }, [d.formation, d.sel, d.pos, d.club, d.q, d.sort].join('|'));
 }
 function draftRandom() {
   const d = draft;
