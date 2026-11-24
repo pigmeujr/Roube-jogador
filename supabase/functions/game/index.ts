@@ -228,8 +228,9 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     if (!room.pick_deadline || Date.now() < new Date(room.pick_deadline).getTime() - 1000) fail('Ainda há tempo para esta escolha.');
     const role = ctx.turn.role;
     const cands = Object.values(PLAYERS).filter((p: any) => p.pos === role && !ctx.taken.has(p.id)).sort((a: any, b: any) => b.ovr - a.ovr) as any[];
-    // melhor jogador da posição que caiba no orçamento; se nenhum couber, o mais barato
-    const choice = cands.find((p) => !pickProblem(room, ctx, p.id)) || cands[cands.length - 1];
+    // tempo esgotado: sorteia um jogador da posição que caiba no orçamento; se nenhum couber, o mais barato
+    const shuffled = [...cands].sort(() => Math.random() - 0.5);
+    const choice = shuffled.find((p) => !pickProblem(room, ctx, p.id)) || cands[cands.length - 1];
     if (!choice) fail('Nenhum jogador disponível para esta posição.');
     return await savePick(room, ctx, choice.id, true);
   },
