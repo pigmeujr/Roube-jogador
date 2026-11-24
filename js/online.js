@@ -90,7 +90,8 @@ async function onLoadRoom(roomId) {
   ON.room = room.data; ON.players = players.data || []; ON.picks = picks.data || [];
   ON.squads = Object.fromEntries((squads.data || []).map(s => [s.user_id, s]));
   const prevIds = new Set(ON.matches.map(m => m.id));
-  ON.matches = matches.data || []; ON.transfers = transfers.data || [];
+  const ed = room.data.edition || 1, ofEd = x => (x.edition || 1) === ed;
+  ON.matches = (matches.data || []).filter(ofEd); ON.transfers = (transfers.data || []).filter(ofEd);
   ON.myTactic = tactic.data ? tactic.data.tactic : (ON.myTactic || { style: 'posse', mentality: 'equilibrada' });
   // partida nova chegou: mostra a simulação ao vivo (igual para os dois, vem do servidor)
   // (minha partida da rodada atual que eu ainda não vi; sem depender do relógio do aparelho)
@@ -308,6 +309,7 @@ function onLobbyHTML() {
       <div class="invite"><div class="invite-code">${esc(room.code)}</div>
         <div class="btn-row"><button class="btn primary" data-act="on-copy">📋 Copiar código</button><button class="btn ghost" data-act="on-copy-link">🔗 Copiar link</button></div>
         <p class="muted small">Seu amigo abre o jogo, entra em <b>Modo Online → Entrar numa sala</b> e digita o código (ou abre o link).</p></div>
+      ${isHost ? '<button class="btn ghost sm cfg-btn" data-act="on-cfg-open" data-mode="lobby">⚙️ Configurações do campeonato</button>' : ''}
       <div class="fmt-sum">${(FORMAT_INFO[room.format] || FORMAT_INFO.league).icon} <b>${(FORMAT_INFO[room.format] || FORMAT_INFO.league).name}</b>${room.format !== 'knockout' && room.legs === 2 ? ' · ida e volta' : ''} · até ${room.max_players} participantes · €${room.budget} mi · ${room.pick_seconds} s por escolha<br><small class="muted">${(FORMAT_INFO[room.format] || FORMAT_INFO.league).desc}${room.format === 'groups' ? ' (mínimo de 4 participantes)' : ''}</small></div></section>
     <section class="panel on-card"><h3 class="panel-title">Jogadores na sala <span class="count">${ON.players.length}/${room.max_players}</span></h3>
       ${onPlayersList()}
@@ -438,7 +440,7 @@ function onMatchdayHTML() {
   const pendingSteal = last && last.steal_status === 'pending' ? last : null;
   const rnd = onCurRound();
   let top = '';
-  if (room.status === 'finished') top = onChampionHTML() + onLeadersHTML();
+  if (room.status === 'finished') top = onChampionHTML() + onRestartHTML() + onLeadersHTML();
   if (pendingSteal) {
     const loserId = pendingSteal.home === pendingSteal.winner ? pendingSteal.away : pendingSteal.home;
     top += pendingSteal.winner === ON.user.id ? onStealHTML(pendingSteal, ON.squads[loserId], loserId)
@@ -566,6 +568,32 @@ function onLeadersHTML() {
         <td><b class="lead-n">${s[key]}</b></td><td class="muted">${s[other]}</td></tr>`; }).join('')}</tbody></table>` : '<p class="empty">Nenhum gol na competição.</p>'}</section>`;
   };
   return `<div class="leaders-grid">${table('g', 'Artilharia da competição', '⚽')}${table('a', 'Líderes de assistência', '🎯')}</div>`;
+}
+function onRestartHTML() {
+  const isHost = ON.room.host === ON.user.id;
+  return `<section class="panel on-wait restart-panel"><div><div class="kicker">Mesma sala, novo campeonato</div>
+    ${isHost ? `<h3>Quer jogar de novo com a mesma turma?</h3><p class="muted">Todo mundo continua na sala. Você pode mudar o formato, o orçamento e o resto antes de começar. As partidas desta edição continuam no ranking.</p>
+      <button class="btn primary big" data-act="on-cfg-open" data-mode="restart">🔄 Jogar de novo nesta sala</button>`
+    : `<h3>Aguardando ${esc(onName(ON.room.host))} reiniciar a sala</h3><p class="muted">Quando o anfitrião reiniciar, você volta automaticamente para a sala de espera do novo campeonato.</p>`}</div></section>`;
+}
+/* Configurações do campeonato (lobby e reinício): mesmas opções da criação da sala */
+function onCfgModal() {
+  const c = ON.cfg, inRoom = ON.players.filter(p => !p.left_room || p.user_id === ON.user.id).length;
+  const restart = ON.cfgMode === 'restart';
+  modal(`<h3>${restart ? '🔄 Novo campeonato nesta sala' : '⚙️ Configurações do campeonato'}</h3>
+    <div class="set-group"><label>Formato da competição</label>
+      <div class="fmt-grid">${Object.entries(FORMAT_INFO).map(([k, f]) => `<button class="style-btn ${c.format === k ? 'on' : ''}" data-act="on-cfg" data-k="format" data-v="${k}"><span class="sb-top"><span class="sb-ic">${f.icon}</span><b>${f.name}</b></span><small>${f.desc}</small></button>`).join('')}</div></div>
+    <div class="set-group"><label>Número de participantes</label>
+      <div class="seg">${[2, 3, 4, 6, 8].map(n => `<button class="${c.max_players === n ? 'on' : ''}" ${n < inRoom || (c.format === 'groups' && n < 4) ? 'disabled' : ''} data-act="on-cfg" data-k="max_players" data-v="${n}">${n}</button>`).join('')}</div>
+      <p class="hint">${inRoom} na sala agora.${c.format === 'groups' ? ' Grupos + mata-mata precisa de pelo menos 4.' : ''}</p></div>
+    ${c.format !== 'knockout' ? `<div class="set-group"><label>${c.format === 'groups' ? 'Jogos na fase de grupos' : 'Turnos'}</label>
+      <div class="seg">${[[1, 'Turno único'], [2, 'Ida e volta']].map(([v, l]) => `<button class="${c.legs === v ? 'on' : ''}" data-act="on-cfg" data-k="legs" data-v="${v}">${l}</button>`).join('')}</div></div>` : ''}
+    <div class="set-group"><label>Orçamento de cada participante</label>
+      <div class="seg">${[[170, 'Fácil'], [135, 'Normal'], [115, 'Difícil']].map(([b, l]) => `<button class="${c.budget === b ? 'on' : ''}" data-act="on-cfg" data-k="budget" data-v="${b}">${l} · €${b} mi</button>`).join('')}</div></div>
+    <div class="set-group"><label>Tempo para cada escolha no draft</label>
+      <div class="seg">${[30, 60, 90].map(s => `<button class="${c.pick_seconds === s ? 'on' : ''}" data-act="on-cfg" data-k="pick_seconds" data-v="${s}">${s} s</button>`).join('')}</div></div>
+    ${restart ? '<p class="hint">Os elencos são zerados e todos voltam para a sala de espera para escolher escudo e formação. Quem saiu da sala fica de fora.</p>' : '<p class="hint">Ao salvar, todos precisam marcar "Pronto" de novo.</p>'}
+    <div class="modal-btns"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn primary" data-act="on-cfg-save">${restart ? 'Reiniciar sala' : 'Salvar'}</button></div>`);
 }
 function onChampionHTML() {
   const c = ON.room.champion; if (!c) return '';
@@ -810,6 +838,23 @@ Object.assign(ACTIONS, {
   'on-start': async () => { await onAct('start', { room_id: ON.roomId }, 'Partida iniciada! Montem seus elencos.'); onRefresh(true); },
   'on-leave': () => confirmModal('Sair da sala?', ON.room && ON.room.status !== 'lobby' ? 'A partida fica pausada. Você pode voltar depois com o mesmo código.' : 'Você sai da sala de espera.', 'on-leave-go', 'Sair'),
   'on-leave-go': async () => { closeModal(); const r = await onAct('leave_room', { room_id: ON.roomId }); if (r) { onForgetRoom(); ON.ranking = null; ON.myRooms = null; go('online'); } },
+  'on-cfg-open': d => {
+    const r = ON.room, inRoom = ON.players.filter(p => !p.left_room || p.user_id === ON.user.id).length;
+    ON.cfgMode = d.mode;
+    ON.cfg = { format: r.format || 'league', max_players: Math.max(r.max_players, inRoom), legs: r.legs || 1, budget: r.budget, pick_seconds: r.pick_seconds || 60 };
+    onCfgModal();
+  },
+  'on-cfg': d => {
+    const c = ON.cfg; c[d.k] = d.k === 'format' ? d.v : +d.v;
+    if (c.format === 'groups' && c.max_players < 4) c.max_players = 4;
+    onCfgModal();
+  },
+  'on-cfg-save': async () => {
+    const restart = ON.cfgMode === 'restart';
+    const r = await onAct(restart ? 'restart_room' : 'update_settings', { room_id: ON.roomId, ...ON.cfg }, restart ? 'Sala reiniciada! Escolham escudo e formação.' : 'Configurações salvas.');
+    if (!r) return;
+    closeModal(); ON.anim = null; ON.seen = new Set(); onRefresh(true); window.scrollTo(0, 0);
+  },
   'on-close': () => confirmModal('Encerrar a sala?', 'A sala fecha para todos. O histórico das partidas continua no ranking.', 'on-close-go', 'Encerrar'),
   'on-close-go': async () => { closeModal(); const r = await onAct('close_room', { room_id: ON.roomId }); if (r) { onForgetRoom(); go('online'); } },
   'on-draft': () => onStartDraft(),

@@ -837,3 +837,8 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .club-dd-opt:hover, .club-dd-opt:focus-visible { background: var(--line2); outline: none; }
 .club-dd-opt.on { background: rgba(0, 156, 59, .22); }
 .club-dd-all { width: 18px; text-align: center; font-size: 14px; }
+
+/* Reiniciar sala / configurações do campeonato */
+.cfg-btn { margin: 4px 0 8px; }
+.restart-panel { align-items: center; }
+.restart-panel .btn { margin-top: 8px; }

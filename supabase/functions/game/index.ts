@@ -73,6 +73,17 @@ async function nickOf(uid: string) {
 }
 const active = (players: any[]) => players.filter((p) => !p.left_room);
 
+// ---------------- configurações do campeonato ----------------
+function roomSettings(b: any, inRoom = 1) {
+  const budget = [170, 135, 115].includes(+b.budget) ? +b.budget : 135;
+  const pick_seconds = [30, 60, 90].includes(+b.pick_seconds) ? +b.pick_seconds : 60;
+  const format = ['league', 'knockout', 'groups'].includes(b.format) ? b.format : 'league';
+  const legs = +b.legs === 2 ? 2 : 1;
+  const max_players = Math.max(format === 'groups' ? 4 : 2, inRoom, Math.min(8, Math.round(+b.max_players || 2)));
+  if (max_players > 8) fail('Máximo de 8 participantes.');
+  return { budget, pick_seconds, format, legs, max_players };
+}
+
 // ---------------- validações de elenco ----------------
 function validFormation(f: string) { if (!FORMATIONS[f]) fail('Formação inválida.'); }
 function validTactic(t: any) {
@@ -102,17 +113,13 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
 
   async create_room(uid, b) {
     const nickname = await nickOf(uid);
-    const budget = [170, 135, 115].includes(+b.budget) ? +b.budget : 135;
+    const { budget, pick_seconds, format, legs, max_players } = roomSettings(b);
     let code = '';
     for (let i = 0; i < 10; i++) {
       code = Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
       const exists = await q(admin.from('rooms').select('id').eq('code', code).maybeSingle());
       if (!exists) break;
     }
-    const pick_seconds = [30, 60, 90].includes(+b.pick_seconds) ? +b.pick_seconds : 60;
-    const format = ['league', 'knockout', 'groups'].includes(b.format) ? b.format : 'league';
-    const legs = +b.legs === 2 ? 2 : 1;
-    const max_players = Math.max(format === 'groups' ? 4 : 2, Math.min(8, Math.round(+b.max_players || 2)));
     const room = await q(admin.from('rooms').insert({ code, host: uid, budget, max_players, pick_seconds, format, legs }).select().single()) as any;
     await q(admin.from('room_players').insert({ room_id: room.id, user_id: uid, nickname, seat: 0 }));
     return { room_id: room.id, code };
@@ -166,6 +173,42 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     await q(admin.from('draft_picks').delete().eq('room_id', room.id));
     await touchRoom(room.id, { status: 'draft', draft_order: order, draft_pick: 0, pick_deadline: new Date(Date.now() + (room.pick_seconds || 60) * 1000).toISOString() });
     return { order };
+  },
+
+  // Anfitrião muda as configurações do campeonato na sala de espera
+  async update_settings(uid, b) {
+    const { room, players } = await requireMember(b.room_id, uid);
+    if (room.host !== uid) fail('Só o anfitrião pode mudar as configurações.');
+    if (room.status !== 'lobby') fail('As configurações só mudam antes de começar.');
+    const cfg = roomSettings(b, active(players).length);
+    // mudou a regra: todo mundo confirma o "Pronto" de novo
+    await q(admin.from('room_players').update({ ready: false }).eq('room_id', room.id));
+    await touchRoom(room.id, cfg);
+    return cfg;
+  },
+
+  // Fim da competição: o anfitrião recomeça na mesma sala (mesmos participantes, novas configurações)
+  async restart_room(uid, b) {
+    const { room, players } = await requireMember(b.room_id, uid);
+    if (room.host !== uid) fail('Só o anfitrião pode reiniciar a sala.');
+    if (room.status !== 'finished') fail('A sala só pode ser reiniciada depois do fim da competição.');
+    // quem saiu da sala não entra no próximo campeonato
+    const stay = players.filter((p) => !p.left_room || p.user_id === uid);
+    const cfg = roomSettings(b, stay.length);
+    // trava: só uma reinicialização vale
+    const { data: locked } = await admin.from('rooms').update({ status: 'lobby', updated_at: new Date().toISOString() })
+      .eq('id', room.id).eq('status', 'finished').select('id');
+    if (!locked || !locked.length) fail('A sala já foi reiniciada.');
+    for (const p of players) if (!stay.includes(p)) await q(admin.from('room_players').delete().eq('room_id', room.id).eq('user_id', p.user_id));
+    await Promise.all([
+      q(admin.from('squads').delete().eq('room_id', room.id)),
+      q(admin.from('tactics').delete().eq('room_id', room.id)),
+      q(admin.from('draft_picks').delete().eq('room_id', room.id)),
+    ]);
+    await q(admin.from('room_players').update({ ready: false, squad_confirmed: false, lineup_ready: false, left_room: false, wins: 0, draws: 0, losses: 0, goals_for: 0, goals_against: 0 }).eq('room_id', room.id));
+    // partidas e roubos antigos ficam guardados (ranking), numa edição anterior
+    await touchRoom(room.id, { ...cfg, status: 'lobby', round: 0, draft_pick: 0, draft_order: [], pick_deadline: null, schedule: {}, champion: null, current_match: null, draft_done: false, edition: (room.edition || 1) + 1 });
+    return { ok: true, edition: (room.edition || 1) + 1 };
   },
 
   // Escudo escolhido no lobby (não pode repetir entre participantes)
@@ -405,7 +448,7 @@ Object.assign(ACTIONS, {
     if (rel && wLineup.includes(rel)) wLineup[wLineup.indexOf(rel)] = pid; // o roubado entra no lugar do titular que saiu
     else { wBench = wBench.filter((x: string) => x !== rel); wBench.push(pid); }
     await q(admin.from('squads').update({ lineup: wLineup, bench: wBench, updated_at: new Date().toISOString() }).eq('room_id', room.id).eq('user_id', uid));
-    await q(admin.from('transfers').insert({ room_id: room.id, match_id: match.id, player_id: pid, from_user: loser, to_user: uid }));
+    await q(admin.from('transfers').insert({ room_id: room.id, match_id: match.id, player_id: pid, from_user: loser, to_user: uid, edition: room.edition || 1 }));
     await nextRoundIfDone(room);
     return { player_id: pid, youth, released: rel };
   },
@@ -458,7 +501,7 @@ async function botTick(roomId: string, caller: string) {
       if (!r) { await touchRoom(roomId); break; }
       continue;
     } else if (room.status === 'result') {
-      const pend = await q(admin.from('matches').select('*').eq('room_id', roomId).eq('round', room.round).eq('steal_status', 'pending')) as any[];
+      const pend = await q(admin.from('matches').select('*').eq('room_id', roomId).eq('edition', room.edition || 1).eq('round', room.round).eq('steal_status', 'pending')) as any[];
       const m = pend.find((x) => x.winner && away(x.winner));
       if (!m) break;
       const loser = m.home === m.winner ? m.away : m.home;
@@ -601,7 +644,7 @@ async function playRound(room: any, players: any[]) {
     };
     if (rnd.stage === 'ko' && !winner) { const p = penalties(H, A); result.penalties = { home: p.h, away: p.a, winner: p.h > p.a ? home : away }; }
     const m = await q(admin.from('matches').insert({
-      room_id: room.id, round: room.round, home, away, home_goals: sim.ga, away_goals: sim.gb, winner, result,
+      room_id: room.id, edition: room.edition || 1, round: room.round, home, away, home_goals: sim.ga, away_goals: sim.gb, winner, result,
       steal_status: winner ? 'pending' : 'none', stage: rnd.stage, label: rnd.label, group_key: g.g || null,
     }).select().single()) as any;
     created.push(m);
@@ -622,7 +665,7 @@ async function playRound(room: any, players: any[]) {
 async function nextRoundIfDone(roomIn: any) {
   const room = await getRoom(roomIn.id);
   if (room.status !== 'result') return;
-  const pending = await q(admin.from('matches').select('id').eq('room_id', room.id).eq('round', room.round).eq('steal_status', 'pending')) as any[];
+  const pending = await q(admin.from('matches').select('id').eq('room_id', room.id).eq('edition', room.edition || 1).eq('round', room.round).eq('steal_status', 'pending')) as any[];
   if (pending.length) return;
   const sched = room.schedule; const R = sched.rounds.length;
   const goRound = async (n: number) => {
@@ -630,7 +673,7 @@ async function nextRoundIfDone(roomIn: any) {
       .eq('id', room.id).eq('round', room.round).eq('status', 'result');
   };
   if (room.round < R) return await goRound(room.round + 1);
-  const matches = await q(admin.from('matches').select('*').eq('room_id', room.id)) as any[];
+  const matches = await q(admin.from('matches').select('*').eq('room_id', room.id).eq('edition', room.edition || 1)) as any[];
   const last = sched.rounds[R - 1];
   const finish = async (champ: string) => {
     sched.champion = champ;
