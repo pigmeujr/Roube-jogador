@@ -325,13 +325,20 @@ Object.assign(ACTIONS, {
     const playing = new Set(roundGames(room).flatMap((g: any) => [g.h, g.a]));
     if (!playing.has(uid)) fail('Você não joga nesta rodada.');
     await q(admin.from('room_players').update({ lineup_ready: true }).eq('room_id', room.id).eq('user_id', uid));
-    const act = players.filter((p) => playing.has(p.user_id)).map((p) => (p.user_id === uid ? { ...p, lineup_ready: true } : p));
-    if (!act.every((p) => p.lineup_ready)) { await touchRoom(room.id); return { waiting: true }; }
-    // trava a rodada antes de simular (evita simulação dupla se os dois confirmarem juntos)
-    const { data: locked } = await admin.from('rooms').update({ status: 'result', updated_at: new Date().toISOString() })
-      .eq('id', room.id).eq('status', 'lineups').eq('round', room.round).select('id');
-    if (!locked || !locked.length) return { waiting: true };
-    return await playRound(room, act);
+    const r = await tryPlayRound(room, players.map((p) => (p.user_id === uid ? { ...p, lineup_ready: true } : p)));
+    if (r) return r;
+    await touchRoom(room.id);
+    // adversário ausente: o bot confirma por ele na hora
+    try { if (await botTick(room.id, uid)) return { played: true }; } catch (e) { console.error(e); }
+    return { waiting: true };
+  },
+
+  // Sinal de presença (a cada 15 s). Também dá a vez ao bot de quem saiu da sala.
+  async ping(uid, b) {
+    const { room } = await requireMember(b.room_id, uid);
+    await q(admin.from('room_presence').upsert({ room_id: room.id, user_id: uid, last_seen: new Date().toISOString() }));
+    if (!['draft', 'lineups', 'result'].includes(room.status)) return { ok: true };
+    try { return { ok: true, bot: await botTick(room.id, uid) }; } catch (e) { console.error(e); return { ok: true }; }
   },
 
   // Cancela a confirmação da escalação (só enquanto a rodada ainda não foi simulada)
@@ -395,6 +402,71 @@ Object.assign(ACTIONS, {
     return { player_id: pid, youth, released: rel };
   },
 });
+
+// ---------------- rodada: simula quando todos que jogam confirmaram ----------------
+async function tryPlayRound(room: any, players: any[]) {
+  const playing = new Set(roundGames(room).flatMap((g: any) => [g.h, g.a]));
+  const act = players.filter((p) => playing.has(p.user_id));
+  if (!act.length || !act.every((p) => p.lineup_ready)) return null;
+  // trava a rodada antes de simular (evita simulação dupla se dois confirmarem juntos)
+  const { data: locked } = await admin.from('rooms').update({ status: 'result', updated_at: new Date().toISOString() })
+    .eq('id', room.id).eq('status', 'lineups').eq('round', room.round).select('id');
+  if (!locked || !locked.length) return null;
+  return await playRound(room, act);
+}
+
+// ---------------- bot de quem saiu da sala ----------------
+// Quem fechou o navegador ou saiu do jogo (sem sinal de presença há 1 min, ou marcado como fora)
+// é controlado pelo servidor: escolhe no draft o melhor que cabe no orçamento, confirma a
+// escalação que já estava salva e, se vencer, rouba o melhor jogador do adversário.
+const BOT_AFTER_MS = 60000;
+async function botTick(roomId: string, caller: string) {
+  let acted = 0;
+  for (let guard = 0; guard < 60; guard++) {
+    const [room, players, pres] = await Promise.all([
+      getRoom(roomId), getPlayers(roomId),
+      q(admin.from('room_presence').select('user_id, last_seen').eq('room_id', roomId)) as Promise<any[]>,
+    ]);
+    const seen: Record<string, number> = Object.fromEntries(pres.map((x: any) => [x.user_id, new Date(x.last_seen).getTime()]));
+    const now = Date.now();
+    // sem registro de presença (navegador com versão antiga) não conta como ausente
+    const away = (u: string) => { const p = players.find((x) => x.user_id === u); return !!p && u !== caller && (p.left_room || (seen[u] !== undefined && now - seen[u] > BOT_AFTER_MS)); };
+    if (room.status === 'draft') {
+      const ctx = await draftContext(room);
+      if (!away(ctx.turn.uid)) break;
+      const role = ctx.turn.role;
+      const cands = Object.values(PLAYERS).filter((p: any) => (!role || p.pos === role) && !ctx.taken.has(p.id)).sort((a: any, b: any) => b.ovr - a.ovr) as any[];
+      const choice = cands.find((p) => !pickProblem(room, ctx, p.id)) || cands[cands.length - 1];
+      if (!choice) break;
+      await savePick(room, ctx, choice.id, true);
+    } else if (room.status === 'lineups') {
+      const playing = new Set(roundGames(room).flatMap((g: any) => [g.h, g.a]));
+      const bots = players.filter((p) => playing.has(p.user_id) && !p.lineup_ready && away(p.user_id)).map((p) => p.user_id);
+      if (!bots.length) break;
+      await q(admin.from('room_players').update({ lineup_ready: true }).eq('room_id', roomId).in('user_id', bots));
+      acted++;
+      const r = await tryPlayRound(room, players.map((p) => (bots.includes(p.user_id) ? { ...p, lineup_ready: true } : p)));
+      if (!r) { await touchRoom(roomId); break; }
+      continue;
+    } else if (room.status === 'result') {
+      const pend = await q(admin.from('matches').select('*').eq('room_id', roomId).eq('round', room.round).eq('steal_status', 'pending')) as any[];
+      const m = pend.find((x) => x.winner && away(x.winner));
+      if (!m) break;
+      const loser = m.home === m.winner ? m.away : m.home;
+      const [ws, ls] = await Promise.all([
+        q(admin.from('squads').select('*').eq('room_id', roomId).eq('user_id', m.winner).single()),
+        q(admin.from('squads').select('*').eq('room_id', roomId).eq('user_id', loser).single()),
+      ]) as any[];
+      const best = [...ls.lineup, ...ls.bench].filter((id: string) => PLAYERS[id]).sort((a: string, b: string) => PLAYERS[b].ovr - PLAYERS[a].ovr)[0];
+      if (!best) break;
+      // elenco cheio: libera o reserva mais fraco
+      const release = ws.bench.length >= BENCH_MAX ? [...ws.bench].sort((a: string, b: string) => PLAYERS[a].ovr - PLAYERS[b].ovr)[0] : undefined;
+      await ACTIONS.steal(m.winner, { room_id: roomId, match_id: m.id, player_id: best, release_id: release });
+    } else break;
+    acted++;
+  }
+  return acted;
+}
 
 // ---------------- draft por turnos ----------------
 // Formação base do draft e ordem das posições: goleiros primeiro, depois defesa, meio e ataque.

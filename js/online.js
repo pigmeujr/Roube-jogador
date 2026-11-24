@@ -36,7 +36,7 @@ async function onInit() {
     // reconexão: ao voltar a ficar online ou visível, recarrega a sala
     window.addEventListener('online', () => onRefresh(true));
     // ao voltar para a aba, renova o login antes de recarregar (no celular o token pode ter expirado em segundo plano)
-    document.addEventListener('visibilitychange', async () => { if (document.hidden) return; try { const { data } = await ON.client.auth.getSession(); if (!data.session || data.session.expires_at * 1000 < Date.now() + 60000) await ON.client.auth.refreshSession(); } catch (_) { } onRefresh(true); });
+    document.addEventListener('visibilitychange', async () => { if (document.hidden) return; try { const { data } = await ON.client.auth.getSession(); if (!data.session || data.session.expires_at * 1000 < Date.now() + 60000) await ON.client.auth.refreshSession(); } catch (_) { } onRefresh(true); onPing(); });
   } catch (e) {
     console.error(e);
     ON.error = /anonymous/i.test(e.message || '') ? 'O login anônimo está desativado no Supabase (Authentication → Sign In / Providers → "Allow anonymous sign-ins").' : 'Não foi possível conectar ao servidor online. Verifique a internet e tente de novo.';
@@ -65,6 +65,9 @@ async function onAct(action, payload, okMsg) {
 /* ---------- sala: carregar e sincronizar (Realtime) ---------- */
 async function onLoadRoom(roomId) {
   const c = ON.client;
+  // várias recargas podem rodar juntas (eventos do Realtime); uma resposta atrasada não pode
+  // sobrescrever dados mais novos (isso apagava a partida recém-simulada e pulava a animação)
+  const seq = ON.loadSeq = (ON.loadSeq || 0) + 1;
   const [room, players, squads, matches, transfers, tactic, picks] = await Promise.all([
     c.from('rooms').select('*').eq('id', roomId).maybeSingle(),
     c.from('room_players').select('*').eq('room_id', roomId).order('seat'),
@@ -78,15 +81,19 @@ async function onLoadRoom(roomId) {
   const err = [room, players, squads, matches, transfers, tactic, picks].find(r => r.error);
   if (err) { ON.lastErr = err.error; return null; }
   if (!room.data) return false;
+  if (seq < (ON.appliedSeq || 0) || ON.roomId !== roomId) return true; // resposta velha: ignora
+  ON.appliedSeq = seq;
   ON.room = room.data; ON.players = players.data || []; ON.picks = picks.data || [];
   ON.squads = Object.fromEntries((squads.data || []).map(s => [s.user_id, s]));
   const prevIds = new Set(ON.matches.map(m => m.id));
   ON.matches = matches.data || []; ON.transfers = transfers.data || [];
   ON.myTactic = tactic.data ? tactic.data.tactic : (ON.myTactic || { style: 'posse', mentality: 'equilibrada' });
   // partida nova chegou: mostra a simulação ao vivo (igual para os dois, vem do servidor)
-  const fresh = ON.matches.filter(m => !prevIds.has(m.id) && !ON.seen.has(m.id) && Date.now() - new Date(m.created_at).getTime() < 120000);
+  // (minha partida da rodada atual que eu ainda não vi; sem depender do relógio do aparelho)
+  const fresh = ON.matches.filter(m => !prevIds.has(m.id) && !ON.seen.has(m.id));
   ON.matches.forEach(m => ON.seen.add(m.id));
-  if (fresh.length && prevIds.size + fresh.length === ON.matches.length && ON.anim === null && onIsPlayer(fresh[0])) ON.anim = { id: fresh[0].id };
+  const myFresh = ON.loaded === roomId && fresh.find(m => onIsPlayer(m) && m.round >= ON.room.round - 1); // empate sem roubo já avança a rodada
+  if (myFresh && ON.anim === null) ON.anim = { id: myFresh.id };
   // cópia editável da minha escalação (se não houver mudanças locais pendentes)
   const mine = ON.squads[ON.user.id];
   if (mine && (!ON.edit || !ON.edit.dirty || ON.edit.room !== roomId)) ON.edit = { room: roomId, formation: mine.formation, lineup: [...mine.lineup], bench: [...mine.bench], tactic: { ...ON.myTactic }, sel: null, dirty: false };
@@ -96,17 +103,20 @@ function onIsPlayer(m) { return m.home === ON.user.id || m.away === ON.user.id; 
 
 async function onOpenRoom(roomId) {
   onStartTicker();
-  ON.roomId = roomId; ON.matches = []; ON.seen = new Set(); ON.edit = null; ON.anim = null;
+  ON.roomId = roomId; ON.matches = []; ON.seen = new Set(); ON.edit = null; ON.anim = null; ON.loaded = null;
   try { localStorage.setItem(ON_ROOM_KEY, roomId); } catch (_) { }
   let ok = await onLoadRoom(roomId);
   if (ok === null) { try { await ON.client.auth.refreshSession(); } catch (_) { } ok = await onLoadRoom(roomId); }
   ON.matches.forEach(m => ON.seen.add(m.id));
+  ON.loaded = roomId; // a partir daqui, partidas novas da minha rodada passam ao vivo
   if (ok === null) { toast('Sem conexão com o servidor. Tente de novo.'); ON.roomId = null; go('online'); return; }
   if (!ok) { toast('Sala não encontrada.'); onForgetRoom(); go('online'); return; }
   onSubscribe(roomId);
+  onStartPing();
   go('oroom');
 }
 function onForgetRoom() {
+  clearInterval(ON.pingT); ON.pingT = null;
   if (ON.channel) { ON.client.removeChannel(ON.channel); ON.channel = null; }
   ON.roomId = null; ON.room = null; ON.online = {};
   try { localStorage.removeItem(ON_ROOM_KEY); } catch (_) { }
@@ -124,6 +134,14 @@ function onSubscribe(roomId) {
   });
   ON.channel = ch;
 }
+/* Sinal de presença: a cada 15 s avisa o servidor que estou na sala.
+   Quem some por mais de 1 minuto passa a ser controlado por um bot (draft, escalação e roubo). */
+function onPing() {
+  const room = ON.room;
+  if (!ON.roomId || !room || ['finished', 'closed'].includes(room.status)) return;
+  onCall('ping', { room_id: ON.roomId }).catch(() => { });
+}
+function onStartPing() { clearInterval(ON.pingT); onPing(); ON.pingT = setInterval(onPing, 15000); }
 function onRefresh(now) {
   if (!ON.roomId || !ON.client) return;
   clearTimeout(ON.refreshT); clearTimeout(ON.retryT);
@@ -149,6 +167,8 @@ function onRenderKeepScroll() { if (UI.timer && ON.anim) return; const y = windo
 const onMe = () => ON.players.find(p => p.user_id === ON.user.id);
 const onOpp = () => { const g = onMyGame && ON.room && onMyGame(); const id = g ? (g.h === ON.user.id ? g.a : g.h) : (() => { const m = [...ON.matches].reverse().find(onIsPlayer); return m ? (m.home === ON.user.id ? m.away : m.home) : null; })(); return ON.players.find(p => id ? p.user_id === id : p.user_id !== ON.user.id); };
 const onIsOnline = uid => !!ON.online[uid];
+// fora da sala durante o jogo: o bot do servidor joga por ele depois de 1 minuto
+const onBotNote = p => (ON.room && ['draft', 'lineups', 'result'].includes(ON.room.status) && p.user_id !== ON.user.id ? 'Offline · 🤖 o bot joga por ele' : 'Offline');
 const onClub = p => (p && p.club_id && CLUBS[p.club_id]) || null;
 function onCrest(p, size) {
   const c = onClub(p);
@@ -261,7 +281,7 @@ SCREENS.oroom = () => {
 function onPlayersList() {
   return `<div class="on-players">${ON.players.map(p => `<div class="on-player ${p.left_room ? 'left' : ''}">
     <span class="dot ${onIsOnline(p.user_id) ? 'on' : ''}" title="${onIsOnline(p.user_id) ? 'Online' : 'Offline'}"></span>
-    ${onCrest(p, 30)}<span class="on-pn"><b>${esc(p.nickname)}</b>${p.user_id === ON.room.host ? '<span class="host">👑 Anfitrião</span>' : ''}${p.user_id === ON.user.id ? '<small>você</small>' : ''}<small class="pf">${onFormOf(p.user_id)}</small></span>
+    ${onCrest(p, 30)}<span class="on-pn"><b>${esc(p.nickname)}</b>${!onIsOnline(p.user_id) && ON.room.status !== 'lobby' && ON.room.status !== 'finished' ? '<small title="Fora da sala: o bot joga por ele">🤖 bot</small>' : ''}${p.user_id === ON.room.host ? '<span class="host">👑 Anfitrião</span>' : ''}${p.user_id === ON.user.id ? '<small>você</small>' : ''}<small class="pf">${onFormOf(p.user_id)}</small></span>
     ${ON.room.status === 'lobby' ? (p.user_id === ON.room.host ? '<span class="res-badge next">HOST</span>' : `<span class="res-badge ${p.ready ? 'w' : 'up'}">${p.ready ? 'PRONTO' : 'AGUARDANDO'}</span>`) : ''}
   </div>`).join('')}
   ${Array.from({ length: Math.max(0, ON.room.max_players - ON.players.length) }, () => '<div class="on-player empty"><span class="dot"></span><span class="muted">Vaga livre — mande o código para um amigo</span></div>').join('')}</div>`;
@@ -552,7 +572,7 @@ function onTeamPanel(p, sq, mine) {
     <div class="on-team-head">${onCrest(p, 48)}<div><h3>${esc(p.nickname)}${mine ? ' <small class="muted">(você)</small>' : ''}</h3>
       <p class="muted small">${onClub(p) ? esc(onClub(p).name) : ''} · ${rec.wins}V ${rec.draws}E ${rec.losses}D</p></div>
       <span class="ovr-big ${tier(ovr)}">${ovr ? Math.round(ovr) : '–'}</span></div>
-    <div class="on-team-st"><span class="dot ${onIsOnline(p.user_id) ? 'on' : ''}"></span>${onIsOnline(p.user_id) ? 'Online' : 'Offline'} ${status}</div>
+    <div class="on-team-st"><span class="dot ${onIsOnline(p.user_id) ? 'on' : ''}"></span>${onIsOnline(p.user_id) ? 'Online' : onBotNote(p)} ${status}</div>
     ${sq ? (mine ? '' : fieldHTML(sq.lineup, sq.formation, { small: true })) + (mine ? '' : `<p class="muted small">${sq.formation} · ${sq.bench.length} reserva(s)</p>`) : '<p class="empty">Elenco secreto</p>'}
   </section>`;
 }
