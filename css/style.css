@@ -898,3 +898,4 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .seg button.super { background: linear-gradient(135deg, rgba(255,214,10,.18), rgba(255,140,0,.12)); }
 .seg button.super.on { background: linear-gradient(135deg, #ffd60a, #ff9f0a); color: #1a1300; }
 .super-hint { border-left: 3px solid var(--yellow); padding-left: 8px; }
+.crest-group { margin-top: 8px; } .crest-group > small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }

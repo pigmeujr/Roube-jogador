@@ -336,7 +336,7 @@ function onLobbyHTML() {
     <section class="panel on-card"><h3 class="panel-title">Jogadores na sala <span class="count">${ON.players.length}/${room.max_players}</span></h3>
       ${onPlayersList()}
       <h4 class="pd-h">Seu escudo ${me && me.club_id ? '· ' + esc(CLUBS[me.club_id].name) : '(se não escolher, sorteamos um)'}</h4>
-      <div class="crest-pick">${CLUB_LIST.map(c => { const owner = ON.players.find(p => p.club_id === c.id); const mine = owner && owner.user_id === ON.user.id; return `<button class="cp ${mine ? 'on' : ''}" ${owner && !mine ? 'disabled' : ''} data-act="on-club" data-v="${c.id}" title="${esc(c.name)}${owner && !mine ? ' — escolhido por ' + esc(owner.nickname) : ''}">${crest(c, 28)}</button>`; }).join('')}</div>
+      ${onClubGroups().map(([g, list]) => `<div class="crest-group"><small class="muted">${esc(g)}</small><div class="crest-pick">${[...list].sort((x, y) => x.name.localeCompare(y.name)).map(c => { const owner = ON.players.find(p => p.club_id === c.id); const mine = owner && owner.user_id === ON.user.id; return `<button class="cp ${mine ? 'on' : ''}" ${owner && !mine ? 'disabled' : ''} data-act="on-club" data-v="${c.id}" title="${esc(c.name)}${owner && !mine ? ' — escolhido por ' + esc(owner.nickname) : ''}">${crest(c, 28)}</button>`; }).join('')}</div></div>`).join('')}
       <h4 class="pd-h">Sua formação · ${onFormOf(ON.user.id)}</h4>
       <div class="seg form-pick">${Object.keys(FORMATIONS).map(f => `<button class="${onFormOf(ON.user.id) === f ? 'on' : ''}" data-act="on-formation" data-v="${f}">${f}</button>`).join('')}</div>
       <div class="form-preview">${fieldHTML(Array(11).fill(null), onFormOf(ON.user.id), { small: true })}</div>
@@ -803,7 +803,7 @@ function onAnimHTML() {
     </div>
     <div id="flash" class="goal-flash"></div>
     <div id="pens-area"></div>
-    <div class="btn-row center">${onMatchLive(m) ? '<button class="btn primary" id="on-live-tac" data-act="on-lt-open">📋 Mudar tática</button>' : ''}<button class="btn ghost" data-act="on-skip">Pular para o resultado ⏭</button></div>
+    <div class="btn-row center">${onMatchLive(m) ? '<button class="btn primary" id="on-live-tac" data-act="on-lt-open">📋 Mudar tática</button>' : '<button class="btn ghost" data-act="on-skip">Pular o replay ⏭</button>'}</div>
     <div class="panel feed-panel"><ul id="feed" class="feed"></ul></div>
   </div>`;
 }
@@ -933,7 +933,6 @@ function onSpecHTML() {
       ${team(m.away)}</div>`).join('')}
     <div id="flash" class="goal-flash"></div>
     <div class="panel feed-panel"><ul id="feed" class="feed"></ul></div>
-    <div class="btn-row center"><button class="btn ghost" data-act="on-skip">Pular para o resultado ⏭</button></div>
   </div>`;
 }
 function onPlaySpec() {
