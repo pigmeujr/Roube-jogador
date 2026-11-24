@@ -296,7 +296,7 @@ const DRAFT_ROUNDS = DRAFT_SEQ.length + DRAFT_BENCH; // + 3 rodadas de reserva, 
 const CHEAPEST_ANY = Object.values(PLAYERS).sort((a, b) => a.value - b.value || b.ovr - a.ovr);
 const ON_CHEAPEST = Object.fromEntries(POS_LIST.map(r => [r, CHEAPEST_ANY.filter(p => p.pos === r)]));
 // filtro de times do draft, agrupado por competição
-const onClubOpts = sel => { const ids = d => new Set((typeof d !== 'undefined' ? d : []).map(c => c.id)); const sula = ids(typeof SULA_DATA !== 'undefined' ? SULA_DATA : []), mun = ids(typeof MUNDIAL_DATA !== 'undefined' ? MUNDIAL_DATA : []); const grp = (label, list) => list.length ? `<optgroup label="${label}">${list.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>${esc(c.name)}${c.country ? ' (' + c.country + ')' : ''}</option>`).join('')}</optgroup>` : ''; const all = Object.values(CLUBS); return grp('Brasileirão', CLUB_LIST) + grp('Libertadores / Sul-Americana', all.filter(c => sula.has(c.id))) + grp('Mundial', all.filter(c => mun.has(c.id))); };
+const onClubGroups = () => { const ids = d => new Set(d.map(c => c.id)); const sula = ids(typeof SULA_DATA !== 'undefined' ? SULA_DATA : []), mun = ids(typeof MUNDIAL_DATA !== 'undefined' ? MUNDIAL_DATA : []); const all = Object.values(CLUBS); return [['Brasileirão', CLUB_LIST], ['Libertadores / Sul-Americana', all.filter(c => sula.has(c.id))], ['Mundial', all.filter(c => mun.has(c.id))]]; };
 /* formação que cada participante escolheu no lobby */
 function onFormOf(uid) { const p = ON.players.find(x => x.user_id === uid); return p && FORMATIONS[p.formation] ? p.formation : DRAFT_FORMATION; }
 function onDraftTurn(k) {
@@ -366,7 +366,7 @@ function onTurnDraftHTML() {
       </section>
       <section class="panel pool">
         <div class="pool-head"><div class="pool-title">${turn.role ? esc(posName) + 's disponíveis' : 'Jogadores disponíveis'} <span class="muted">(${avail.length})</span></div>${turn.role ? '' : `<div class="chips"><button class="chip ${!ON.draftPos || ON.draftPos === 'ALL' ? 'on' : ''}" data-act="on-draft-pos" data-v="ALL">Todas</button>${POS_LIST.map(p => `<button class="chip ${ON.draftPos === p ? 'on' : ''}" data-act="on-draft-pos" data-v="${p}">${p}</button>`).join('')}</div>`}
-          <div class="filters" style="grid-template-columns:1.4fr 1fr"><input type="search" placeholder="Buscar jogador ou clube..." value="${esc(ON.draftQ || '')}" data-input="on-draft-q" aria-label="Buscar"><select data-change="on-draft-club" aria-label="Filtrar por clube"><option value="ALL">Todos os clubes</option>${onClubOpts(ON.draftClub)}</select></div></div>
+          <div class="filters" style="grid-template-columns:1.4fr 1fr"><input type="search" placeholder="Buscar jogador ou clube..." value="${esc(ON.draftQ || '')}" data-input="on-draft-q" aria-label="Buscar">${clubDropdownHTML(ON.draftClub || 'ALL', 'on-draft-club', onClubGroups())}</div></div>
         <div class="pool-list">${avail.map(p => { const w = why(p); return `<button class="prow ${w ? 'dis' : ''}" data-act="${w ? '' : 'on-pick'}" data-id="${p.id}" title="${esc(w)}">
           <span class="prow-ovr ${tier(p.ovr)}">${p.ovr}</span><span class="prow-av">${photo(p)}</span>
           <span class="prow-name"><b>${esc(p.shirt)}</b><small>${crest(CLUBS[p.club], 13)} ${esc(CLUBS[p.club].name)}</small></span>
@@ -782,6 +782,7 @@ Object.assign(ACTIONS, {
   'on-draft': () => onStartDraft(),
   'on-formation': async d => { const me = onMe(); const prev = me && me.formation; if (me) { me.formation = d.v; onRenderKeepScroll(); } const r = await onAct('set_formation', { room_id: ON.roomId, formation: d.v }); if (!r && me) { me.formation = prev; onRefresh(true); } },
   'on-club': async d => { const me = onMe(); const prev = me && me.club_id; if (me) { me.club_id = d.v; onRenderKeepScroll(); } const r = await onAct('set_club', { room_id: ON.roomId, club_id: d.v }); if (!r && me) { me.club_id = prev; onRefresh(true); } },
+  'on-draft-club': d => { ON.draftClub = d.v; onRenderKeepScroll(); },
   'on-draft-pos': d => { ON.draftPos = d.v; onRenderKeepScroll(); },
   'on-pick': async d => {
     if (ON.busy) return;
@@ -854,7 +855,6 @@ document.addEventListener('input', ev => {
   }
 });
 document.addEventListener('change', ev => {
-  if (ev.target.dataset.change === 'on-draft-club') { ON.draftClub = ev.target.value; onRenderKeepScroll(); }
   if (ev.target.dataset.change === 'ol-formation' && ON.edit) {
     ON.edit.formation = ev.target.value; ON.edit.lineup = assignLineup(ON.edit.lineup, ev.target.value); ON.edit.dirty = true; onRenderKeepScroll();
   }

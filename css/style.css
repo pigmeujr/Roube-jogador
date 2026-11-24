@@ -820,3 +820,20 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .pool-list .prow, .sq-list .sq-row, .market .mk, .feed.compact .ev { contain-intrinsic-size: auto 56px; }
 .db-grid > *, .card-grid > .card-btn { contain-intrinsic-size: auto 210px; }
 .match-list > * { contain-intrinsic-size: auto 60px; }
+
+/* Filtro de times com escudos */
+.club-dd { position: relative; min-width: 0; }
+.club-dd-btn { width: 100%; display: flex; align-items: center; gap: 7px; background: var(--bg2); border: 1px solid var(--line2); color: var(--text); border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer; min-height: 37px; text-align: left; }
+.club-dd-btn > span:not(.crest):not(.club-dd-all) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.club-dd-btn i { font-style: normal; opacity: .6; font-size: 11px; }
+.club-dd-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.club-dd-menu { display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; min-width: 100%; width: max-content; max-width: min(300px, calc(100vw - 32px)); max-height: 340px; overflow-y: auto; overscroll-behavior: contain; background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+.club-dd-menu.to-right { left: auto; right: 0; }
+.club-dd.open .club-dd-menu { display: block; }
+.club-dd-grp { font: 700 11px Inter; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #9fb3a8); padding: 9px 8px 4px; }
+.club-dd-opt { width: 100%; display: flex; align-items: center; gap: 8px; background: none; border: 0; color: var(--text); font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; cursor: pointer; text-align: left; }
+.club-dd-opt > span:not(.crest):not(.club-dd-all) { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.club-dd-opt small { opacity: .55; font-size: 11px; }
+.club-dd-opt:hover, .club-dd-opt:focus-visible { background: var(--line2); outline: none; }
+.club-dd-opt.on { background: rgba(0, 156, 59, .22); }
+.club-dd-all { width: 18px; text-align: center; font-size: 14px; }

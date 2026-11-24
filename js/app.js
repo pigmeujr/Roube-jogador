@@ -108,6 +108,18 @@ function resultClass(m) { return m.gf > m.ga ? 'w' : m.gf === m.ga ? 'd' : 'l'; 
 function resultLabel(m) { return m.gf > m.ga ? 'V' : m.gf === m.ga ? 'E' : 'D'; }
 
 /* ---------------- Gráficos SVG ---------------- */
+/* Filtro de times com escudos (lista própria: o <select> do navegador não mostra imagens).
+   groups = [[título, [clubes]]]; act = ação chamada com data-v = id do clube ou 'ALL'. */
+function clubDropdownHTML(sel, act, groups) {
+  const cur = sel && sel !== 'ALL' ? CLUBS[sel] : null;
+  const opt = c => `<button type="button" class="club-dd-opt ${sel === c.id ? 'on' : ''}" data-act="${act}" data-v="${c.id}" role="option">${crest(c, 18)}<span>${esc(c.name)}</span>${c.country ? `<small>${c.country}</small>` : ''}</button>`;
+  return `<div class="club-dd"><button type="button" class="club-dd-btn" data-act="club-dd" aria-haspopup="listbox" aria-expanded="false" aria-label="Filtrar por clube">${cur ? crest(cur, 18) : '<span class="club-dd-all">🛡️</span>'}<span>${cur ? esc(cur.name) : 'Todos os clubes'}</span><i>▾</i></button>
+    <div class="club-dd-menu" role="listbox"><button type="button" class="club-dd-opt ${cur ? '' : 'on'}" data-act="${act}" data-v="ALL" role="option"><span class="club-dd-all">🛡️</span><span>Todos os clubes</span></button>${groups.filter(g => g[1].length).map(([label, list]) => (groups.length > 1 ? `<div class="club-dd-grp">${label}</div>` : '') + list.map(opt).join('')).join('')}</div></div>`;
+}
+function clubDropdownClose(except) { document.querySelectorAll('.club-dd.open').forEach(d => { if (d !== except) { d.classList.remove('open'); d.querySelector('.club-dd-btn').setAttribute('aria-expanded', 'false'); } }); }
+document.addEventListener('click', ev => { if (!ev.target.closest('.club-dd')) clubDropdownClose(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') clubDropdownClose(); });
+
 function crest(club, size = 40) {
   if (club.crest) {
     return `<span class="crest crest-img" style="width:${size}px;height:${Math.round(size * 1.16)}px" title="${esc(club.name)}"><img src="${esc(club.crest)}" alt="Escudo ${esc(club.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.outerHTML=window.crestSVG(CLUBS['${club.id}'],${size})"></span>`;
@@ -407,7 +419,7 @@ SCREENS.draft = () => {
           </div>
           <div class="filters">
             <input type="search" placeholder="Buscar jogador..." value="${esc(d.q)}" data-input="draft-q" aria-label="Buscar jogador">
-            <select data-change="draft-club" aria-label="Filtrar por clube"><option value="ALL">Todos os clubes</option>${CLUB_LIST.map(c => `<option value="${c.id}" ${d.club === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+            ${clubDropdownHTML(d.club, 'draft-club', [['Brasileirão', CLUB_LIST]])}
             <select data-change="draft-sort" aria-label="Ordenar"><option value="ovr" ${d.sort === 'ovr' ? 'selected' : ''}>Maior overall</option><option value="cost" ${d.sort === 'cost' ? 'selected' : ''}>Menor custo</option><option value="name" ${d.sort === 'name' ? 'selected' : ''}>Nome</option></select>
           </div>
         </div>
@@ -1381,6 +1393,13 @@ SCREENS.final = () => {
    EVENTOS
    ========================================================================= */
 const ACTIONS = {
+  'club-dd': (d, el) => {
+    const dd = el.closest('.club-dd'), open = !dd.classList.contains('open');
+    clubDropdownClose(dd); dd.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open));
+    const menu = dd.querySelector('.club-dd-menu'); menu.classList.remove('to-right');
+    if (open) { if (menu.getBoundingClientRect().right > window.innerWidth - 8) menu.classList.add('to-right'); const on = menu.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
+  },
+  'draft-club': (d, el) => { draft.club = d.v; const dd = el.closest('.club-dd'); if (dd) dd.outerHTML = clubDropdownHTML(d.v, 'draft-club', [['Brasileirão', CLUB_LIST]]); renderPool(); },
   'modal-bg': (d, el, ev) => { if (ev.target === el) closeModal(); },
   close: () => closeModal(),
   nav: d => go(d.to),
@@ -1487,7 +1506,6 @@ document.addEventListener('change', ev => {
     const ids = draft.slots.filter(Boolean); draft.formation = v; draft.slots = assignLineup(ids, v); draft.sel = nextEmpty(-1); render();
     if (draftFinance().free < -EPS) toast('Atenção: com esta formação o saldo não cobre as vagas restantes.');
   }
-  if (k === 'draft-club') { draft.club = v; renderPool(); }
   if (k === 'db-sort') { DB.sort = v; DB.limit = 120; renderDbList(); }
   if (k === 'draft-sort') { draft.sort = v; renderPool(); }
   if (k === 'team-formation') { S.formation = v; S.lineup = assignLineup(S.lineup, v); UI.sel = null; save(); render(); toast(`Formação alterada para ${v}.`); }
