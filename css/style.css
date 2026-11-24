@@ -797,3 +797,11 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .on-pn small.pf { color: var(--yellow); font-weight: 700; }
 .dt-chip small { color: var(--yellow); font-weight: 700; margin-left: 2px; }
 .dt-seq small { margin-right: 4px; }
+/* Online: ver o seu time na hora do roubo */
+.my-peek { margin: 12px 0; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; padding: 8px 12px; }
+.my-peek summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.my-peek-grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 14px; margin-top: 8px; align-items: start; }
+@media (max-width: 700px) { .my-peek-grid { grid-template-columns: minmax(0, 1fr); } }
+.card-btn { position: relative; }
+.gain-tag { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); text-align: center; }
+.gain-tag.up { color: var(--green); }

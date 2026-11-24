@@ -267,65 +267,72 @@ function onLobbyHTML() {
 }
 /* ---------- draft por turnos (mesma regra do servidor) ---------- */
 const DRAFT_FORMATION = '4-3-3';
-const DRAFT_SEQ = draftSeq(DRAFT_FORMATION); // 11 rodadas (vale para qualquer formação)
+const DRAFT_SEQ = draftSeq(DRAFT_FORMATION); // 11 rodadas de titulares (vale para qualquer formação)
+const DRAFT_ROUNDS = DRAFT_SEQ.length + DRAFT_BENCH; // + 3 rodadas de reserva, qualquer posição (vagas 11, 12, 13)
+const CHEAPEST_ANY = Object.values(PLAYERS).filter(p => !p.foreign).sort((a, b) => a.value - b.value || b.ovr - a.ovr);
 /* formação que cada participante escolheu no lobby */
 function onFormOf(uid) { const p = ON.players.find(x => x.user_id === uid); return p && FORMATIONS[p.formation] ? p.formation : DRAFT_FORMATION; }
 function onDraftTurn(k) {
   const order = ON.room.draft_order || [], n = order.length;
   const round = Math.floor(k / n), i = k % n;
   const uid = order[((i - round) % n + n) % n], form = onFormOf(uid), seq = draftSeq(form);
+  if (round >= seq.length) return { uid, round, slot: round, form, seq, role: null, bench: true }; // reserva
   return { uid, round, slot: seq[round], form, seq, role: FORMATIONS[form][seq[round]].role };
 }
 function onRoundOrder(round) { const o = ON.room.draft_order || [], n = o.length; return o.map((_, i) => o[((i - round) % n + n) % n]); }
-function onPicksOf(uid) { const lineup = Array(11).fill(null); ON.picks.filter(p => p.user_id === uid).forEach(p => { lineup[p.slot] = p.player_id; }); return lineup; }
+function onPicksOf(uid) { const lineup = Array(11).fill(null); ON.picks.filter(p => p.user_id === uid && p.slot < 11).forEach(p => { lineup[p.slot] = p.player_id; }); return lineup; }
+function onBenchPicksOf(uid) { return ON.picks.filter(p => p.user_id === uid && p.slot >= 11).sort((a, b) => a.slot - b.slot).map(p => p.player_id); }
 function onDraftMinCost(roles, taken) {
   const used = new Set(taken); let total = 0;
-  for (const r of roles) { const p = CHEAPEST[r].find(x => !used.has(x.id)); if (p) { used.add(p.id); total += p.value; } }
+  for (const r of roles) { const p = (r === 'ANY' ? CHEAPEST_ANY : CHEAPEST[r]).find(x => !used.has(x.id)); if (p) { used.add(p.id); total += p.value; } }
   return total;
 }
 function onTurnDraftHTML() {
   const room = ON.room, order = room.draft_order || [], n = order.length;
-  const total = n * DRAFT_SEQ.length, k = room.draft_pick;
+  const total = n * DRAFT_ROUNDS, k = room.draft_pick;
   if (!n || k >= total) return '<section class="panel"><p class="empty">Finalizando o draft…</p></section>';
   const turn = onDraftTurn(k), myTurn = turn.uid === ON.user.id;
   const taken = new Set(ON.picks.map(p => p.player_id));
   const myLineup = onPicksOf(ON.user.id);
-  const mine = myLineup.filter(Boolean);
+  const myBench = onBenchPicksOf(ON.user.id);
+  const mine = [...myLineup.filter(Boolean), ...myBench];
   const spent = mine.reduce((s, id) => s + PLAYERS[id].value, 0);
   const myNextRound = onMyNextRound(k);
   const myForm = onFormOf(ON.user.id), mySeq = draftSeq(myForm);
-  const reserveAfter = id => onDraftMinCost(mySeq.slice(turn.round + 1).map(s => FORMATIONS[myForm][s].role), [...taken, id]);
+  const benchLeft = DRAFT_BENCH - Math.max(0, turn.round + 1 - mySeq.length);
+  const reserveAfter = id => onDraftMinCost([...mySeq.slice(turn.round + 1).map(s => FORMATIONS[myForm][s].role), ...Array(Math.max(0, benchLeft)).fill('ANY')], [...taken, id]);
   const q = slug(ON.draftQ || '');
-  const avail = Object.values(PLAYERS).filter(p => !p.foreign && p.pos === turn.role && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
+  const avail = Object.values(PLAYERS).filter(p => !p.foreign && (turn.role ? p.pos === turn.role : (!ON.draftPos || ON.draftPos === 'ALL' || p.pos === ON.draftPos)) && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
   const why = p => {
     if (!myTurn) return 'Aguarde sua vez';
     if (mine.filter(id => PLAYERS[id].club === p.club).length >= CLUB_CAP) return `Máx. ${CLUB_CAP} do clube`;
     if (spent + p.value + reserveAfter(p.id) > room.budget) return 'Não sobra p/ completar';
     return '';
   };
-  const posName = POS_NAME[turn.role];
+  const posName = turn.role ? POS_NAME[turn.role] : 'Reserva';
   const last = ON.picks[ON.picks.length - 1];
   return `<section class="panel draft-turn ${myTurn ? 'my-turn' : ''}">
       <div class="dt-head">
-        <div><div class="kicker">Escolha ${k + 1} de ${total} · posição ${turn.round + 1} de ${DRAFT_SEQ.length}</div>
+        <div><div class="kicker">Escolha ${k + 1} de ${total} · ${turn.round < DRAFT_SEQ.length ? `posição ${turn.round + 1} de ${DRAFT_SEQ.length}` : `reserva ${turn.round - DRAFT_SEQ.length + 1} de ${DRAFT_BENCH}`}</div>
           <div class="dt-timer" id="dt-timer" title="Tempo para esta escolha">⏱️ --</div>
-          <h2>${myTurn ? '🟢 Sua vez! Escolha um ' + posName.toLowerCase() : '⏳ Vez de ' + esc(onName(turn.uid))}</h2>
+          <h2>${myTurn ? (turn.role ? '🟢 Sua vez! Escolha um ' + posName.toLowerCase() : '🟢 Sua vez! Escolha um reserva (qualquer posição)') : '⏳ Vez de ' + esc(onName(turn.uid))}</h2>
           <p class="muted">${myTurn ? '' : `Você escolhe ${myNextRound === turn.round ? 'logo depois nesta posição' : 'na próxima posição'}.`}${last ? ` Última escolha: <b>${esc(onName(last.user_id))}</b> pegou <b>${esc(PLAYERS[last.player_id].name)}</b> (${PLAYERS[last.player_id].ovr})${last.auto ? ' <span class="auto-tag">automática · tempo esgotado</span>' : ''}.` : ''}</p></div>
-        <div class="dt-order"><small>Ordem nesta rodada</small>${onRoundOrder(turn.round).map(u => { const done = ON.picks.some(p => p.user_id === u && Math.floor(p.pick_no / n) === turn.round); const fu = onFormOf(u); return `<span class="dt-chip ${u === turn.uid ? 'now' : ''} ${done ? 'done' : ''}" title="${fu}">${onCrest(ON.players.find(p => p.user_id === u), 18)} ${esc(onName(u))} <small>${FORMATIONS[fu][draftSeq(fu)[turn.round]].role}</small>${done ? ' ✓' : ''}</span>`; }).join('<i>›</i>')}</div>
+        <div class="dt-order"><small>Ordem nesta rodada</small>${onRoundOrder(turn.round).map(u => { const done = ON.picks.some(p => p.user_id === u && Math.floor(p.pick_no / n) === turn.round); const fu = onFormOf(u); return `<span class="dt-chip ${u === turn.uid ? 'now' : ''} ${done ? 'done' : ''}" title="${fu}">${onCrest(ON.players.find(p => p.user_id === u), 18)} ${esc(onName(u))} <small>${turn.round < 11 ? FORMATIONS[fu][draftSeq(fu)[turn.round]].role : 'RES'}</small>${done ? ' ✓' : ''}</span>`; }).join('<i>›</i>')}</div>
       </div>
-      <div class="dt-seq"><small class="muted">Sua formação ${myForm}:</small> ${mySeq.map((s, r) => `<span class="${r < turn.round ? 'done' : r === turn.round ? 'now' : ''}">${FORMATIONS[myForm][s].role}</span>`).join('')}</div>
+      <div class="dt-seq"><small class="muted">Sua formação ${myForm}:</small> ${[...mySeq.map(s => FORMATIONS[myForm][s].role), ...Array(DRAFT_BENCH).fill('RES')].map((l, r) => `<span class="${r < turn.round ? 'done' : r === turn.round ? 'now' : ''} ${r >= mySeq.length ? 'res' : ''}">${l}</span>`).join('')}</div>
     </section>
     <div class="draft-grid">
       <section class="panel">
-        <h3 class="panel-title">${onCrest(onMe(), 26)} Seu time · ${myForm} <span class="count">${mine.length}/11</span></h3>
+        <h3 class="panel-title">${onCrest(onMe(), 26)} Seu time · ${myForm} <span class="count">${mine.length}/${11 + DRAFT_BENCH}</span></h3>
         <div class="finance"><div class="fin-grid">
           <div><small>Orçamento</small><b>${fmtMoney(room.budget)}</b></div>
           <div><small>Gasto</small><b class="spent">${fmtMoney(spent)}</b></div>
           <div><small>Saldo</small><b class="bal">${fmtMoney(room.budget - spent)}</b></div></div></div>
         ${fieldHTML(myLineup, myForm)}
+        <h4 class="pd-h">Reservas do draft (${myBench.length}/${DRAFT_BENCH})</h4>${myBench.length ? `<div class="bench">${myBench.map(id => card(PLAYERS[id], { cls: 'sm' })).join('')}</div>` : '<p class="empty">As 3 últimas rodadas são de reservas, de qualquer posição.</p>'}
       </section>
       <section class="panel pool">
-        <div class="pool-head"><div class="pool-title">${esc(posName)}s disponíveis <span class="muted">(${avail.length})</span></div>
+        <div class="pool-head"><div class="pool-title">${turn.role ? esc(posName) + 's disponíveis' : 'Jogadores disponíveis'} <span class="muted">(${avail.length})</span></div>${turn.role ? '' : `<div class="chips"><button class="chip ${!ON.draftPos || ON.draftPos === 'ALL' ? 'on' : ''}" data-act="on-draft-pos" data-v="ALL">Todas</button>${POS_LIST.map(p => `<button class="chip ${ON.draftPos === p ? 'on' : ''}" data-act="on-draft-pos" data-v="${p}">${p}</button>`).join('')}</div>`}
           <div class="filters" style="grid-template-columns:1fr"><input type="search" placeholder="Buscar jogador ou clube..." value="${esc(ON.draftQ || '')}" data-input="on-draft-q" aria-label="Buscar"></div></div>
         <div class="pool-list">${avail.map(p => { const w = why(p); return `<button class="prow ${w ? 'dis' : ''}" data-act="${w ? '' : 'on-pick'}" data-id="${p.id}" title="${esc(w)}">
           <span class="prow-ovr ${tier(p.ovr)}">${p.ovr}</span><span class="prow-av">${photo(p)}</span>
@@ -334,11 +341,11 @@ function onTurnDraftHTML() {
           <span class="prow-cost">${fmtMoney(p.value)}${w && myTurn ? `<small>${w}</small>` : ''}</span></button>`; }).join('') || '<p class="empty">Nenhum jogador encontrado.</p>'}</div>
       </section>
     </div>
-    <div class="on-grid">${order.filter(u => u !== ON.user.id).map(u => { const l = onPicksOf(u); const sp = l.filter(Boolean).reduce((s, id) => s + PLAYERS[id].value, 0);
-      return `<section class="panel"><h3 class="panel-title">${onCrest(ON.players.find(p => p.user_id === u), 26)} ${esc(onName(u))} <span class="count">${onFormOf(u)} · ${l.filter(Boolean).length}/11 · ${fmtMoney(sp)}</span></h3>${fieldHTML(l, onFormOf(u), { small: true })}</section>`; }).join('')}</div>`;
+    <div class="on-grid">${order.filter(u => u !== ON.user.id).map(u => { const l = onPicksOf(u), lb = onBenchPicksOf(u); const sp = [...l.filter(Boolean), ...lb].reduce((s, id) => s + PLAYERS[id].value, 0);
+      return `<section class="panel"><h3 class="panel-title">${onCrest(ON.players.find(p => p.user_id === u), 26)} ${esc(onName(u))} <span class="count">${onFormOf(u)} · ${l.filter(Boolean).length + lb.length}/${11 + DRAFT_BENCH} · ${fmtMoney(sp)}</span></h3>${fieldHTML(l, onFormOf(u), { small: true })}${lb.length ? `<p class="muted small">Reservas: ${lb.map(id => esc(PLAYERS[id].shirt) + ' (' + PLAYERS[id].ovr + ')').join(', ')}</p>` : ''}</section>`; }).join('')}</div>`;
 }
 function onMyNextRound(k) {
-  const order = ON.room.draft_order || [], n = order.length, total = n * DRAFT_SEQ.length;
+  const order = ON.room.draft_order || [], n = order.length, total = n * DRAFT_ROUNDS;
   for (let j = k; j < total; j++) if (onDraftTurn(j).uid === ON.user.id) return onDraftTurn(j).round;
   return -1;
 }
@@ -365,7 +372,7 @@ function onMatchdayHTML() {
   const pendingSteal = last && last.steal_status === 'pending' ? last : null;
   const rnd = onCurRound();
   let top = '';
-  if (room.status === 'finished') top = onChampionHTML();
+  if (room.status === 'finished') top = onChampionHTML() + onLeadersHTML();
   if (pendingSteal) {
     const loserId = pendingSteal.home === pendingSteal.winner ? pendingSteal.away : pendingSteal.home;
     top += pendingSteal.winner === ON.user.id ? onStealHTML(pendingSteal, ON.squads[loserId], loserId)
@@ -473,6 +480,27 @@ function onRunnerUp() {
   const g = ko.length ? ko[ko.length - 1].games.find(x => x.h && x.a) : null;
   return g ? (g.h === c ? g.a : g.h) : null;
 }
+/* Artilharia e assistências da competição (somando todas as partidas da sala) */
+function onLeadersHTML() {
+  const st = {};
+  for (const m of ON.matches) for (const e of (m.result && m.result.events) || []) {
+    if (e.type !== 'goal') continue;
+    const team = e.side === 'A' ? m.home : m.away;
+    const add = (id, k) => { if (!id || !PLAYERS[id]) return; const s = st[id] || (st[id] = { g: 0, a: 0, team }); s[k]++; s.team = team; };
+    add(e.player, 'g'); add(e.assist, 'a');
+  }
+  const table = (key, title, icon) => {
+    const other = key === 'g' ? 'a' : 'g';
+    const list = Object.entries(st).filter(([, s]) => s[key] > 0).sort((x, y) => y[1][key] - x[1][key] || y[1][other] - x[1][other] || PLAYERS[y[0]].ovr - PLAYERS[x[0]].ovr).slice(0, 10);
+    return `<section class="panel leaders"><h3 class="panel-title">${icon} ${title}</h3>${list.length ? `<table class="league compact lead-t"><thead><tr><th>#</th><th class="tl">Jogador</th><th class="tl hide-sm">Time</th><th>${key === 'g' ? 'Gols' : 'Assist.'}</th><th>${key === 'g' ? 'Assist.' : 'Gols'}</th></tr></thead><tbody>
+      ${list.map(([id, s], i) => { const p = PLAYERS[id]; const pos = i === 0 || list[i - 1][1][key] !== s[key] ? i + 1 : ''; const owner = ON.players.find(x => x.user_id === s.team); return `<tr class="${s.team === ON.user.id ? 'me' : ''} ${i === 0 ? 'lead1' : ''}">
+        <td><span class="pos">${pos}</span></td>
+        <td class="tl"><span class="lead-p"><span class="lead-ph">${photo(p)}</span><span><b>${esc(p.shirt)}</b><small>${p.pos} · OVR ${p.ovr}</small></span></span></td>
+        <td class="tl hide-sm"><span class="tclub">${onCrest(owner, 16)}<b>${esc(onName(s.team))}</b></span></td>
+        <td><b class="lead-n">${s[key]}</b></td><td class="muted">${s[other]}</td></tr>`; }).join('')}</tbody></table>` : '<p class="empty">Nenhum gol na competição.</p>'}</section>`;
+  };
+  return `<div class="leaders-grid">${table('g', 'Artilharia da competição', '⚽')}${table('a', 'Líderes de assistência', '🎯')}</div>`;
+}
 function onChampionHTML() {
   const c = ON.room.champion; if (!c) return '';
   const p = ON.players.find(x => x.user_id === c);
@@ -549,6 +577,20 @@ function onResultHTML(m) {
     <div class="btn-row"><button class="btn ghost sm" data-act="on-replay" data-id="${m.id}">▶️ Ver a partida lance a lance</button></div>
   </section>`;
 }
+/* Seu time na hora de roubar: titulares no campo e reservas, para comparar */
+function onMySquadPeek(sq) {
+  const ovr = onSquadOvr(sq);
+  return `<details class="my-peek" open><summary>👕 Seu time · ${sq.formation} · OVR ${ovr ? Math.round(ovr) : '–'} · ${sq.bench.length}/${BENCH_MAX} reservas</summary>
+    <div class="my-peek-grid"><div>${fieldHTML(sq.lineup, sq.formation, { small: true })}</div>
+      <div><h4 class="pd-h">Reservas</h4>${sq.bench.length ? `<div class="bench">${[...sq.bench].sort((a, b) => PLAYERS[b].ovr - PLAYERS[a].ovr).map(id => card(PLAYERS[id], { cls: 'sm' })).join('')}</div>` : '<p class="empty">Sem reservas.</p>'}</div></div></details>`;
+}
+/* Quanto o overall dos seus titulares sobe se o jogador entrar no melhor lugar */
+function onBestGain(sq, id) {
+  const base = teamProfile(sq.lineup, sq.formation).ovr;
+  let best = 0;
+  sq.lineup.forEach((_, i) => { const l = [...sq.lineup]; l[i] = id; const g = teamProfile(l, sq.formation).ovr - base; if (g > best) best = g; });
+  return best;
+}
 function onStealHTML(m, oppSq, loserId) {
   if (!oppSq) return '';
   const all = [...oppSq.lineup, ...oppSq.bench].filter(Boolean).map(id => PLAYERS[id]).sort((a, b) => b.ovr - a.ovr);
@@ -557,8 +599,9 @@ function onStealHTML(m, oppSq, loserId) {
   const mySq = ON.squads[ON.user.id];
   return `<section class="panel on-steal">
     <div class="steal-head">${onCrest(opp, 52)}<div><div class="kicker gold-t">Você venceu! Direito de roubo</div><h2>Escolha um jogador de ${esc(opp.nickname)}</h2><p class="muted">Qualquer atleta do elenco dele. Ele não pode impedir: o jogador vai direto para o seu banco.${mySq && mySq.bench.length >= BENCH_MAX ? ` <b>Seu elenco está cheio (${BENCH_MAX} reservas):</b> ao roubar, você escolhe quem sai para ${esc(opp.nickname)}.` : ''}</p></div></div>
+    ${mySq ? onMySquadPeek(mySq) : ''}
     <div class="chips center"><button class="chip ${ON.stealPos === 'ALL' ? 'on' : ''}" data-act="on-steal-pos" data-v="ALL">Todos</button>${POS_LIST.map(p => `<button class="chip ${ON.stealPos === p ? 'on' : ''}" data-act="on-steal-pos" data-v="${p}">${p}</button>`).join('')}</div>
-    <div class="card-grid">${list.map(p => `<button class="card-btn" data-act="on-steal" data-match="${m.id}" data-id="${p.id}">${card(p, { cls: 'md', full: true })}</button>`).join('')}</div>
+    <div class="card-grid">${list.map(p => { const gain = mySq ? onBestGain(mySq, p.id) : 0; return `<button class="card-btn" data-act="on-steal" data-match="${m.id}" data-id="${p.id}">${card(p, { cls: 'md', full: true })}<span class="gain-tag ${gain > 0.05 ? 'up' : ''}" title="Quanto o overall do seu time sobe se ele entrar no melhor lugar">${gain > 0.05 ? '+' + gain.toFixed(1) + ' no seu time' : 'não melhora seus titulares'}</span></button>`; }).join('')}</div>
   </section>`;
 }
 function onHistoryHTML() {
@@ -706,6 +749,7 @@ Object.assign(ACTIONS, {
   'on-draft': () => onStartDraft(),
   'on-formation': async d => { const me = onMe(); const prev = me && me.formation; if (me) { me.formation = d.v; onRenderKeepScroll(); } const r = await onAct('set_formation', { room_id: ON.roomId, formation: d.v }); if (!r && me) { me.formation = prev; onRefresh(true); } },
   'on-club': async d => { const me = onMe(); const prev = me && me.club_id; if (me) { me.club_id = d.v; onRenderKeepScroll(); } const r = await onAct('set_club', { room_id: ON.roomId, club_id: d.v }); if (!r && me) { me.club_id = prev; onRefresh(true); } },
+  'on-draft-pos': d => { ON.draftPos = d.v; onRenderKeepScroll(); },
   'on-pick': async d => {
     if (ON.busy) return;
     const p = PLAYERS[d.id], k = ON.room.draft_pick, turn = onDraftTurn(k);

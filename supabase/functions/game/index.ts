@@ -5,7 +5,7 @@
 // Todos os jogadores leem o mesmo resultado via Realtime.
 // =========================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { PLAYERS, CLUBS, FORMATIONS, STYLES, MENTALITIES, teamProfile, simulateMatch, effOvr, gamePrice, BENCH_MAX, draftSeq } from '../_shared/core.js';
+import { PLAYERS, CLUBS, FORMATIONS, STYLES, MENTALITIES, teamProfile, simulateMatch, effOvr, gamePrice, BENCH_MAX, DRAFT_BENCH, draftSeq } from '../_shared/core.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -227,7 +227,7 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     if (b.expected_pick !== undefined && +b.expected_pick !== ctx.k) return { skipped: true }; // já avançou
     if (!room.pick_deadline || Date.now() < new Date(room.pick_deadline).getTime() - 1000) fail('Ainda há tempo para esta escolha.');
     const role = ctx.turn.role;
-    const cands = Object.values(PLAYERS).filter((p: any) => p.pos === role && !ctx.taken.has(p.id)).sort((a: any, b: any) => b.ovr - a.ovr) as any[];
+    const cands = Object.values(PLAYERS).filter((p: any) => (!role || p.pos === role) && !ctx.taken.has(p.id)).sort((a: any, b: any) => b.ovr - a.ovr) as any[];
     // tempo esgotado: sorteia um jogador da posição que caiba no orçamento; se nenhum couber, o mais barato
     const shuffled = [...cands].sort(() => Math.random() - 0.5);
     const choice = shuffled.find((p) => !pickProblem(room, ctx, p.id)) || cands[cands.length - 1];
@@ -240,7 +240,7 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
 async function draftContext(room: any) {
   if (room.status !== 'draft') fail('O draft não está aberto.');
   const order: string[] = room.draft_order || [];
-  const n = order.length, k = room.draft_pick, total = n * DRAFT_SEQ.length;
+  const n = order.length, k = room.draft_pick, total = n * DRAFT_ROUNDS;
   if (!n || k >= total) fail('O draft já terminou.');
   const [picks, rp] = await Promise.all([
     q(admin.from('draft_picks').select('*').eq('room_id', room.id)),
@@ -254,13 +254,15 @@ function pickProblem(room: any, ctx: any, pid: string): string | null {
   const p = PLAYERS[pid];
   if (!p) return 'Jogador inexistente.';
   const role = ctx.turn.role;
-  if (p.pos !== role) return `Agora é a vez de escolher: ${role}.`;
+  if (role && p.pos !== role) return `Agora é a vez de escolher: ${role}.`;
   if (ctx.taken.has(pid)) return `${p.name} já foi escolhido.`;
   const mine = ctx.picks.filter((x: any) => x.user_id === ctx.turn.uid);
   if (mine.filter((x: any) => PLAYERS[x.player_id].club === p.club).length >= CLUB_CAP) return `Máximo de ${CLUB_CAP} jogadores do mesmo clube.`;
   // orçamento: precisa sobrar o mínimo para completar as posições que faltam
   const spent = mine.reduce((s: number, x: any) => s + gamePrice(PLAYERS[x.player_id].ovr), 0);
   const remainingRoles = ctx.turn.seq.slice(ctx.turn.round + 1).map((s: number) => FORMATIONS[ctx.turn.form][s].role);
+  const benchLeft = DRAFT_BENCH - Math.max(0, ctx.turn.round + 1 - 11); // reservas que ainda faltam escolher
+  for (let j = 0; j < benchLeft; j++) remainingRoles.push('ANY');
   const reserve = minCost(remainingRoles, new Set([...ctx.taken, pid]));
   if (spent + gamePrice(p.ovr) + reserve > room.budget) return `Sem orçamento: com ${p.name} (€${gamePrice(p.ovr)} mi) não sobraria o mínimo para completar o time.`;
   return null;
@@ -281,9 +283,10 @@ async function savePick(room: any, ctx: any, pid: string, auto: boolean) {
     const all = [...picks, { user_id: uid, slot: turn.slot, player_id: pid }];
     for (const u of order) {
       const lineup = Array(11).fill('');
-      all.filter((x) => x.user_id === u).forEach((x) => { lineup[x.slot] = x.player_id; });
+      const bench: string[] = [];
+      all.filter((x) => x.user_id === u).sort((a: any, b: any) => a.slot - b.slot).forEach((x) => { if (x.slot < 11) lineup[x.slot] = x.player_id; else bench.push(x.player_id); });
       const fu = ctx.forms[u] || DRAFT_FORMATION;
-      await q(admin.from('squads').upsert({ room_id: room.id, user_id: u, formation: fu, lineup, bench: [], start_ovr: +teamProfile(lineup, fu, 0).ovr.toFixed(1), updated_at: new Date().toISOString() }));
+      await q(admin.from('squads').upsert({ room_id: room.id, user_id: u, formation: fu, lineup, bench, start_ovr: +teamProfile(lineup, fu, 0).ovr.toFixed(1), updated_at: new Date().toISOString() }));
       await q(admin.from('tactics').upsert({ room_id: room.id, user_id: u, tactic: { style: 'posse', mentality: 'equilibrada' } }));
       await q(admin.from('room_players').update({ squad_confirmed: true }).eq('room_id', room.id).eq('user_id', u));
     }
@@ -390,19 +393,22 @@ Object.assign(ACTIONS, {
 // Cada participante usa a formação escolhida no lobby; a rodada r do draft é a r-ésima posição
 // da formação dele (draftSeq: goleiro, zagueiros, laterais, volantes, meias, pontas, atacantes).
 const DRAFT_FORMATION = '4-3-3';
-const DRAFT_SEQ = draftSeq(DRAFT_FORMATION); // 11 rodadas em qualquer formação
+const DRAFT_SEQ = draftSeq(DRAFT_FORMATION); // 11 rodadas de titulares em qualquer formação
+const DRAFT_ROUNDS = DRAFT_SEQ.length + DRAFT_BENCH; // + 3 rodadas de reserva (qualquer posição, vagas 11, 12, 13)
 // Escolha k: rodada = posição atual; a ordem gira a cada rodada (o último passa a ser o primeiro)
 function draftTurn(order: string[], k: number, forms: Record<string, string> = {}) {
   const n = order.length, round = Math.floor(k / n), i = k % n;
   const uid = order[((i - round) % n + n) % n];
-  const form = forms[uid] || DRAFT_FORMATION, seq = draftSeq(form), slot = seq[round];
-  return { uid, round, slot, form, seq, role: FORMATIONS[form][slot].role };
+  const form = forms[uid] || DRAFT_FORMATION, seq = draftSeq(form);
+  if (round >= seq.length) return { uid, round, slot: round, form, seq, role: null as string | null }; // reserva: qualquer posição
+  const slot = seq[round];
+  return { uid, round, slot, form, seq, role: FORMATIONS[form][slot].role as string | null };
 }
 function minCost(roles: string[], taken: Set<string>) {
   let total = 0;
   const used = new Set(taken);
   for (const role of roles) {
-    const cheapest = Object.values(PLAYERS).filter((p: any) => p.pos === role && !used.has(p.id)).sort((a: any, b: any) => a.ovr - b.ovr)[0] as any;
+    const cheapest = Object.values(PLAYERS).filter((p: any) => (role === 'ANY' || p.pos === role) && !used.has(p.id)).sort((a: any, b: any) => a.ovr - b.ovr)[0] as any;
     if (cheapest) { used.add(cheapest.id); total += gamePrice(cheapest.ovr); }
   }
   return total;
