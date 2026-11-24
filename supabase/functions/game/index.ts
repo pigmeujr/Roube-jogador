@@ -495,11 +495,9 @@ async function botTick(roomId: string, caller: string) {
     if (room.status === 'draft') {
       const ctx = await draftContext(room);
       if (!gone(ctx.turn.uid)) break;
-      const role = ctx.turn.role;
-      const cands = Object.values(PLAYERS).filter((p: any) => (!role || p.pos === role) && !ctx.taken.has(p.id)).sort((a: any, b: any) => b.ovr - a.ovr) as any[];
-      const choice = cands.find((p) => !pickProblem(room, ctx, p.id)) || cands[cands.length - 1];
+      const choice = botDraftChoice(room, ctx);
       if (!choice) break;
-      await savePick(room, ctx, choice.id, true);
+      await savePick(room, ctx, choice, true);
     } else if (room.status === 'lineups') {
       const playing = new Set(roundGames(room).flatMap((g: any) => [g.h, g.a]));
       const bots = players.filter((p) => playing.has(p.user_id) && !p.lineup_ready && away(p.user_id)).map((p) => p.user_id);
@@ -527,6 +525,28 @@ async function botTick(roomId: string, caller: string) {
     acted++;
   }
   return acted;
+}
+
+// Escolha do bot no draft, como uma pessoa: divide o dinheiro pelo que falta escolher (reserva vale
+// metade de um titular), mira num preço perto dessa fatia com um pouco de sorte e sorteia entre os
+// jogadores mais próximos desse preço que caibam no orçamento. Não pega sempre o mais caro.
+function botDraftChoice(room: any, ctx: any): string | null {
+  const role = ctx.turn.role, uid = ctx.turn.uid;
+  const mine = ctx.picks.filter((x: any) => x.user_id === uid);
+  const spent = mine.reduce((s: number, x: any) => s + gamePrice(PLAYERS[x.player_id].ovr), 0);
+  const startersLeft = Math.max(0, ctx.turn.seq.length - ctx.turn.round - 1), benchLeft = DRAFT_BENCH - Math.max(0, ctx.turn.round + 1 - ctx.turn.seq.length);
+  const w = role ? 1 : 0.5, weights = w + startersLeft + 0.5 * Math.max(0, benchLeft);
+  const target = (room.budget - spent) * (w / weights) * (0.75 + Math.random() * 0.6);
+  const cands = (Object.values(PLAYERS) as any[]).filter((p) => (!role || p.pos === role) && !ctx.taken.has(p.id))
+    .map((p) => ({ p, d: Math.abs(gamePrice(p.ovr) - target) + Math.random() * 1.5 }))
+    .sort((a, b) => a.d - b.d || b.p.ovr - a.p.ovr);
+  const ok: any[] = [];
+  for (const c of cands) { if (!pickProblem(room, ctx, c.p.id)) ok.push(c.p); if (ok.length >= 6) break; }
+  if (!ok.length) { const cheap = cands.map((c) => c.p).sort((a, b) => gamePrice(a.ovr) - gamePrice(b.ovr))[0]; return cheap ? cheap.id : null; }
+  // os mais próximos do preço-alvo têm mais chance
+  const wts = ok.map((_, i) => 1 / (i + 1)); let r = Math.random() * wts.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < ok.length; i++) { r -= wts[i]; if (r <= 0) return ok[i].id; }
+  return ok[0].id;
 }
 
 // ---------------- draft por turnos ----------------
