@@ -110,10 +110,11 @@ function effOvr(p, role) {
 }
 
 /* Preço no draft em € milhões INTEIROS: cresce com o overall (nunca diminui quando o overall
-   sobe). Mínimo de €1 mi. Craques são bem mais caros e jogadores medianos completam o time.
-   Ex.: até 71 → €1–2 mi · 75 → €5 mi · 80 → €14 mi · 85 → €37 mi · 87 → €54 mi */
+   sobe). Mínimo de €1 mi. Dobra a cada 6 pontos de overall: craque é caro, mas dá para comprar.
+   Ex.: 60 → €2 mi · 70 → €6 mi · 75 → €11 mi · 80 → €20 mi · 85 → €36 mi · 90 → €63 mi
+   Com €135 mi dá um time inteiro de ~75, ou um craque e o resto mais barato. */
 function gamePrice(ovr) {
-  return Math.max(1, Math.round(3 * Math.pow(2, (ovr - 72) / 3.6)));
+  return Math.max(1, Math.round(20 * Math.pow(2, (ovr - 80) / 6)));
 }
 /* Estimativa de valor de mercado pelo overall (usada só quando faltar o dado do Transfermarkt) */
 function marketValue(ovr, pos) {

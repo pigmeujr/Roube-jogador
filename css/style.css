@@ -858,3 +858,13 @@ body.on-busy::after { content: ''; position: fixed; top: 0; left: 0; height: 3px
 .chem-hint { line-height: 1.6; }
 .chem-hint b { color: #2fd36b; }
 .pc-flag, .flag { font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
+/* draft offline com 4 filtros: busca em cima, clube/preço/ordem embaixo */
+.filters:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr 1fr; }
+.filters:has(> :nth-child(4)) > input { grid-column: 1 / -1; }
+/* quem está de fora assistindo à rodada */
+.spec-head { position: relative; overflow: hidden; text-align: center; padding: 14px 16px 18px; }
+.spec-head h3 { margin: 4px 0 0; font: 700 22px 'Barlow Condensed'; }
+.spec-sb { padding: 12px 14px; margin-top: 10px; }
+.spec-sb .sb-score { font-size: 46px; } .spec-sb .sb-score i { font-size: 32px; } .spec-sb .sb-team { font-size: 16px; }
+.spec-pen { display: block; color: var(--yellow); font-weight: 700; min-height: 1em; }
+.feed .ev small { display: block; color: var(--muted); font-size: 11px; }

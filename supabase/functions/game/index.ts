@@ -658,7 +658,8 @@ async function playRound(room: any, players: any[]) {
   ]) as any[][];
   const sq: Record<string, any> = Object.fromEntries(squads.map((s) => [s.user_id, { ...s, tactic: (tacts.find((t) => t.user_id === s.user_id) || {}).tactic || { style: 'posse', mentality: 'equilibrada' } }]));
   const rnd = room.schedule.rounds[room.round - 1];
-  const created: any[] = [];
+  // simula todos os jogos e grava de uma vez: quem está de fora recebe a rodada inteira para assistir ao vivo
+  const rows: any[] = [], tallies: [string, number, number][] = [];
   for (const g of roundGames(room)) {
     const home = g.h, away = g.a, H = sq[home], A = sq[away];
     const sim = simulateMatch(
@@ -672,12 +673,15 @@ async function playRound(room: any, players: any[]) {
       away: { formation: A.formation, lineup: A.lineup, tactic: A.tactic, ovr: +sim.profB.ovr.toFixed(1) },
     };
     if (rnd.stage === 'ko' && !winner) { const p = penalties(H, A); result.penalties = { home: p.h, away: p.a, winner: p.h > p.a ? home : away }; }
-    const m = await q(admin.from('matches').insert({
+    rows.push({
       room_id: room.id, edition: room.edition || 1, round: room.round, home, away, home_goals: sim.ga, away_goals: sim.gb, winner, result,
       steal_status: winner ? 'pending' : 'none', stage: rnd.stage, label: rnd.label, group_key: g.g || null,
-    }).select().single()) as any;
-    created.push(m);
-    for (const [u, gf, ga] of [[home, sim.ga, sim.gb], [away, sim.gb, sim.ga]] as [string, number, number][]) {
+    });
+    tallies.push([home, sim.ga, sim.gb], [away, sim.gb, sim.ga]);
+  }
+  const created = rows.length ? await q(admin.from('matches').insert(rows).select()) as any[] : [];
+  {
+    for (const [u, gf, ga] of tallies) {
       const p = players.find((x) => x.user_id === u);
       await q(admin.from('room_players').update({
         wins: p.wins + (gf > ga ? 1 : 0), draws: p.draws + (gf === ga ? 1 : 0), losses: p.losses + (gf < ga ? 1 : 0),

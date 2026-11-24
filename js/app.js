@@ -130,11 +130,13 @@ let lazyRaf = 0;
 document.addEventListener('scroll', () => { if (!lazyRaf && document.querySelector('.lazy-more')) lazyRaf = setTimeout(() => { lazyRaf = 0; lazyObserve(); }, 60); }, { capture: true, passive: true });
 window.addEventListener('resize', () => lazyObserve(), { passive: true });
 
-function photo(p) {
-  return `<div class="ph">${avatar(p)}${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.shirt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('has-photo')" onerror="this.remove()">` : ''}</div>`;
+/* Foto: versão média (100×130, ~4 KB) nas listas e cartas pequenas; a grande (~17 KB) só nas cartas grandes */
+function photo(p, big = false) {
+  const src = big ? p.photo : p.photo.replace('/portrait/big/', '/portrait/medium/');
+  return `<div class="ph">${avatar(p)}${p.photo ? `<img src="${esc(src)}" alt="${esc(p.shirt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('has-photo')" onerror="this.remove()">` : ''}</div>`;
 }
 function initials(n) { const p = n.split(' ').filter(w => w.length > 2); return ((p[0] || n)[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
-function tier(o) { return o >= 80 ? 'gold' : o >= 72 ? 'silver' : 'bronze'; }
+function tier(o) { return o >= 75 ? 'gold' : o >= 65 ? 'silver' : 'bronze'; } // mesmas faixas do Ultimate Team
 function isLight(hex) { const h = hex.replace('#', ''); const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); return (r * 299 + g * 587 + b * 114) / 1000 > 150; }
 function resultClass(m) { return m.gf > m.ga ? 'w' : m.gf === m.ga ? 'd' : 'l'; }
 function resultLabel(m) { return m.gf > m.ga ? 'V' : m.gf === m.ga ? 'E' : 'D'; }
@@ -196,6 +198,12 @@ function logo(size = 48) {
 }
 
 /* ---------------- Componentes ---------------- */
+/* Filtro de preço do draft (preços do jogo em € mi inteiros) */
+const PRICE_RANGES = [['ALL', 'Qualquer preço', 0, Infinity], ['2', 'Até € 2 mi', 0, 2], ['5', '€ 3 a 5 mi', 3, 5], ['10', '€ 6 a 10 mi', 6, 10], ['20', '€ 11 a 20 mi', 11, 20], ['40', '€ 21 a 40 mi', 21, 40], ['41', 'Acima de € 40 mi', 41, Infinity]];
+function priceOk(p, key) { const r = PRICE_RANGES.find(x => x[0] === key); return !r || (p.value >= r[2] && p.value <= r[3]); }
+function priceSelectHTML(sel, key) {
+  return `<select data-change="${key}" aria-label="Filtrar por preço">${PRICE_RANGES.map(([v, l]) => `<option value="${v}" ${v === (sel || 'ALL') ? 'selected' : ''}>💰 ${l}</option>`).join('')}</select>`;
+}
 function natInfo(code) { return (typeof NATIONS !== 'undefined' && NATIONS[code]) || { n: code, f: '' }; }
 function natFlag(p) { const n = natInfo(p.nat); return n.f ? `<span class="pc-flag" title="${esc(n.n)}">${n.f}</span>` : ''; }
 /* Resumo da química: de onde vêm os pontos e quem está sem */
@@ -222,7 +230,7 @@ function card(p, o = {}) {
   return `<div class="pcard ${tier(p.ovr)} ${o.cls || ''}" ${o.attrs || ''}>
     <div class="pc-top"><div class="pc-ovr">${e}</div><div class="pc-pos ${out ? 'out' : ''}">${o.label || p.pos}</div></div>
     <div class="pc-crest">${crest(CLUBS[p.club], 18)}${natFlag(p)}</div>
-    <div class="pc-img">${photo(p)}</div>
+    <div class="pc-img">${photo(p, /lg/.test(o.cls || ''))}</div>
     <div class="pc-name">${esc(p.shirt)}</div>
     ${o.chem != null ? `<div class="pc-chem c${o.chem}" title="Química ${o.chem}/3${out ? ' (fora de posição)' : ''}">${[0, 1, 2].map(k => `<i class="${k < o.chem ? 'on' : ''}"></i>`).join('')}</div>` : ''}
     <div class="pc-meta">${o.full ? `${POS_NAME[p.pos]} · ` : ''}${esc(CLUBS[p.club].name)}</div>
@@ -360,7 +368,7 @@ function showHowto() {
    2. SELEÇÃO DE JOGADORES (DRAFT)
    ========================================================================= */
 function startDraft() {
-  draft = { formation: '4-3-3', slots: Array(11).fill(null), sel: 0, pos: 'AUTO', club: 'ALL', q: '', sort: 'ovr', difficulty: settings.difficulty, teamName: '', clubId: null, pickingClub: true };
+  draft = { formation: '4-3-3', slots: Array(11).fill(null), sel: 0, pos: 'AUTO', club: 'ALL', q: '', sort: 'ovr', price: 'ALL', difficulty: settings.difficulty, teamName: '', clubId: null, pickingClub: true };
   go('draft');
 }
 const EPS = 1e-6;
@@ -488,6 +496,7 @@ SCREENS.draft = () => {
           <div class="filters">
             <input type="search" placeholder="Buscar jogador..." value="${esc(d.q)}" data-input="draft-q" aria-label="Buscar jogador">
             ${clubDropdownHTML(d.club, 'draft-club', [['Brasileirão', CLUB_LIST]])}
+            ${priceSelectHTML(d.price, 'draft-price')}
             <select data-change="draft-sort" aria-label="Ordenar"><option value="ovr" ${d.sort === 'ovr' ? 'selected' : ''}>Maior overall</option><option value="cost" ${d.sort === 'cost' ? 'selected' : ''}>Menor custo</option><option value="name" ${d.sort === 'name' ? 'selected' : ''}>Nome</option></select>
           </div>
         </div>
@@ -524,7 +533,7 @@ function renderPool() {
   }
   const posF = d.club !== 'ALL' ? null : d.pos === 'AUTO' ? (d.sel != null ? f[d.sel].role : null) : d.pos === 'ALL' ? null : d.pos;
   const q = slug(d.q || '');
-  let list = Object.values(PLAYERS).filter(p => !p.foreign && (!posF || p.pos === posF) && (d.club === 'ALL' || p.club === d.club) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q)));
+  let list = Object.values(PLAYERS).filter(p => !p.foreign && (!posF || p.pos === posF) && (d.club === 'ALL' || p.club === d.club) && priceOk(p, d.price) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q)));
   const sorters = { ovr: (a, b) => b.ovr - a.ovr, cost: (a, b) => playerCost(a) - playerCost(b) || b.ovr - a.ovr, name: (a, b) => a.name.localeCompare(b.name) };
   // só aparece quem cabe no saldo (e quem já está no elenco)
   list = list.filter(p => { if (d.slots.includes(p.id)) return true; const w = draftCanPick(p, draftTargetSlot(p)); return w !== 'Sem orçamento' && w !== 'Não sobra p/ completar'; });
@@ -545,7 +554,7 @@ function renderPool() {
       <span class="pos-badge pos-${p.pos}">${p.pos}</span>
       <span class="prow-cost">${fmtMoney(p.value)}${inTeam ? '<small class="ok">✔ No elenco</small>' : why ? `<small>${why}</small>` : out ? `<small class="warn">→ ${effOvr(p, role)} na vaga</small>` : ''}</span>
     </button>`;
-  }, [d.formation, d.sel, d.pos, d.club, d.q, d.sort].join('|'));
+  }, [d.formation, d.sel, d.pos, d.club, d.q, d.sort, d.price].join('|'));
 }
 function draftRandom() {
   const d = draft;
@@ -1579,6 +1588,7 @@ document.addEventListener('change', ev => {
   }
   if (k === 'db-sort') { DB.sort = v; DB.limit = 120; renderDbList(); }
   if (k === 'draft-sort') { draft.sort = v; renderPool(); }
+  if (k === 'draft-price') { draft.price = v; renderPool(); }
   if (k === 'team-formation') { S.formation = v; S.lineup = assignLineup(S.lineup, v); UI.sel = null; save(); render(); toast(`Formação alterada para ${v}.`); }
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $modal.innerHTML) closeModal(); });
