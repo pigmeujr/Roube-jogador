@@ -35,7 +35,8 @@ async function onInit() {
     ON.ready = true; ON.error = '';
     // reconexão: ao voltar a ficar online ou visível, recarrega a sala
     window.addEventListener('online', () => onRefresh(true));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) onRefresh(true); });
+    // ao voltar para a aba, renova o login antes de recarregar (no celular o token pode ter expirado em segundo plano)
+    document.addEventListener('visibilitychange', async () => { if (document.hidden) return; try { const { data } = await ON.client.auth.getSession(); if (!data.session || data.session.expires_at * 1000 < Date.now() + 60000) await ON.client.auth.refreshSession(); } catch (_) { } onRefresh(true); });
   } catch (e) {
     console.error(e);
     ON.error = /anonymous/i.test(e.message || '') ? 'O login anônimo está desativado no Supabase (Authentication → Sign In / Providers → "Allow anonymous sign-ins").' : 'Não foi possível conectar ao servidor online. Verifique a internet e tente de novo.';
@@ -73,7 +74,10 @@ async function onLoadRoom(roomId) {
     c.from('tactics').select('tactic').eq('room_id', roomId).eq('user_id', ON.user.id).maybeSingle(),
     c.from('draft_picks').select('*').eq('room_id', roomId).order('pick_no'),
   ]);
-  if (!room.data) { ON.room = null; return false; }
+  // falha de rede ou login expirado (comum ao voltar de outro app no celular): não é sala encerrada
+  const err = [room, players, squads, matches, transfers, tactic, picks].find(r => r.error);
+  if (err) { ON.lastErr = err.error; return null; }
+  if (!room.data) return false;
   ON.room = room.data; ON.players = players.data || []; ON.picks = picks.data || [];
   ON.squads = Object.fromEntries((squads.data || []).map(s => [s.user_id, s]));
   const prevIds = new Set(ON.matches.map(m => m.id));
@@ -94,8 +98,10 @@ async function onOpenRoom(roomId) {
   onStartTicker();
   ON.roomId = roomId; ON.matches = []; ON.seen = new Set(); ON.edit = null; ON.anim = null;
   try { localStorage.setItem(ON_ROOM_KEY, roomId); } catch (_) { }
-  const ok = await onLoadRoom(roomId);
+  let ok = await onLoadRoom(roomId);
+  if (ok === null) { try { await ON.client.auth.refreshSession(); } catch (_) { } ok = await onLoadRoom(roomId); }
   ON.matches.forEach(m => ON.seen.add(m.id));
+  if (ok === null) { toast('Sem conexão com o servidor. Tente de novo.'); ON.roomId = null; go('online'); return; }
   if (!ok) { toast('Sala não encontrada.'); onForgetRoom(); go('online'); return; }
   onSubscribe(roomId);
   go('oroom');
@@ -120,9 +126,19 @@ function onSubscribe(roomId) {
 }
 function onRefresh(now) {
   if (!ON.roomId || !ON.client) return;
-  clearTimeout(ON.refreshT);
+  clearTimeout(ON.refreshT); clearTimeout(ON.retryT);
   ON.refreshT = setTimeout(async () => {
-    const ok = await onLoadRoom(ON.roomId);
+    const roomId = ON.roomId;
+    let ok = await onLoadRoom(roomId);
+    // sala sumiu ou deu erro: renova o login e confere de novo antes de tirar o jogador da sala
+    for (let i = 0; ok !== true && i < 3 && ON.roomId === roomId; i++) {
+      try { await ON.client.auth.refreshSession(); } catch (_) { }
+      await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+      if (ON.roomId !== roomId) return;
+      ok = await onLoadRoom(roomId);
+    }
+    if (ON.roomId !== roomId) return;
+    if (ok === null) { ON.retryT = setTimeout(() => onRefresh(true), 5000); return; } // sem conexão: continua na sala e tenta de novo
     if (!ok) { toast('A sala foi encerrada.'); onForgetRoom(); if (UI.screen === 'oroom') go('online'); return; }
     if (UI.screen === 'oroom') onRenderKeepScroll();
   }, now ? 0 : 150);
@@ -276,7 +292,11 @@ function onLobbyHTML() {
 const DRAFT_FORMATION = '4-3-3';
 const DRAFT_SEQ = draftSeq(DRAFT_FORMATION); // 11 rodadas de titulares (vale para qualquer formação)
 const DRAFT_ROUNDS = DRAFT_SEQ.length + DRAFT_BENCH; // + 3 rodadas de reserva, qualquer posição (vagas 11, 12, 13)
-const CHEAPEST_ANY = Object.values(PLAYERS).filter(p => !p.foreign).sort((a, b) => a.value - b.value || b.ovr - a.ovr);
+// no online entram todos os jogadores: Brasileirão, Libertadores, Sul-Americana e Mundial
+const CHEAPEST_ANY = Object.values(PLAYERS).sort((a, b) => a.value - b.value || b.ovr - a.ovr);
+const ON_CHEAPEST = Object.fromEntries(POS_LIST.map(r => [r, CHEAPEST_ANY.filter(p => p.pos === r)]));
+// filtro de times do draft, agrupado por competição
+const onClubOpts = sel => { const ids = d => new Set((typeof d !== 'undefined' ? d : []).map(c => c.id)); const sula = ids(typeof SULA_DATA !== 'undefined' ? SULA_DATA : []), mun = ids(typeof MUNDIAL_DATA !== 'undefined' ? MUNDIAL_DATA : []); const grp = (label, list) => list.length ? `<optgroup label="${label}">${list.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>${esc(c.name)}${c.country ? ' (' + c.country + ')' : ''}</option>`).join('')}</optgroup>` : ''; const all = Object.values(CLUBS); return grp('Brasileirão', CLUB_LIST) + grp('Libertadores / Sul-Americana', all.filter(c => sula.has(c.id))) + grp('Mundial', all.filter(c => mun.has(c.id))); };
 /* formação que cada participante escolheu no lobby */
 function onFormOf(uid) { const p = ON.players.find(x => x.user_id === uid); return p && FORMATIONS[p.formation] ? p.formation : DRAFT_FORMATION; }
 function onDraftTurn(k) {
@@ -291,7 +311,7 @@ function onPicksOf(uid) { const lineup = Array(11).fill(null); ON.picks.filter(p
 function onBenchPicksOf(uid) { return ON.picks.filter(p => p.user_id === uid && p.slot >= 11).sort((a, b) => a.slot - b.slot).map(p => p.player_id); }
 function onDraftMinCost(roles, taken) {
   const used = new Set(taken); let total = 0;
-  for (const r of roles) { const p = (r === 'ANY' ? CHEAPEST_ANY : CHEAPEST[r]).find(x => !used.has(x.id)); if (p) { used.add(p.id); total += p.value; } }
+  for (const r of roles) { const p = (r === 'ANY' ? CHEAPEST_ANY : ON_CHEAPEST[r]).find(x => !used.has(x.id)); if (p) { used.add(p.id); total += p.value; } }
   return total;
 }
 function onTurnDraftHTML() {
@@ -314,7 +334,7 @@ function onTurnDraftHTML() {
   const ceil = ceilLeft ? room.budget - spent - onDraftMinCost(ceilLeft, [...taken]) : null;
   const ceilRole = ceilRound < 0 ? '' : ceilRound < mySeq.length ? POS_NAME[FORMATIONS[myForm][mySeq[ceilRound]].role].toLowerCase() : 'reserva';
   const q = slug(ON.draftQ || '');
-  const avail = Object.values(PLAYERS).filter(p => !p.foreign && (onClubF() || (turn.role ? p.pos === turn.role : (!ON.draftPos || ON.draftPos === 'ALL' || p.pos === ON.draftPos))) && (!onClubF() || p.club === ON.draftClub) && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
+  const avail = Object.values(PLAYERS).filter(p => (onClubF() || (turn.role ? p.pos === turn.role : (!ON.draftPos || ON.draftPos === 'ALL' || p.pos === ON.draftPos))) && (!onClubF() || p.club === ON.draftClub) && !taken.has(p.id) && (!q || slug(p.name).includes(q) || slug(CLUBS[p.club].name).includes(q))).sort((a, b) => b.ovr - a.ovr);
   const why = p => {
     if (!myTurn) return 'Aguarde sua vez';
     if (turn.role && p.pos !== turn.role) return 'Vaga atual: ' + turn.role;
@@ -346,7 +366,7 @@ function onTurnDraftHTML() {
       </section>
       <section class="panel pool">
         <div class="pool-head"><div class="pool-title">${turn.role ? esc(posName) + 's disponíveis' : 'Jogadores disponíveis'} <span class="muted">(${avail.length})</span></div>${turn.role ? '' : `<div class="chips"><button class="chip ${!ON.draftPos || ON.draftPos === 'ALL' ? 'on' : ''}" data-act="on-draft-pos" data-v="ALL">Todas</button>${POS_LIST.map(p => `<button class="chip ${ON.draftPos === p ? 'on' : ''}" data-act="on-draft-pos" data-v="${p}">${p}</button>`).join('')}</div>`}
-          <div class="filters" style="grid-template-columns:1.4fr 1fr"><input type="search" placeholder="Buscar jogador ou clube..." value="${esc(ON.draftQ || '')}" data-input="on-draft-q" aria-label="Buscar"><select data-change="on-draft-club" aria-label="Filtrar por clube"><option value="ALL">Todos os clubes</option>${CLUB_LIST.map(c => `<option value="${c.id}" ${ON.draftClub === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div></div>
+          <div class="filters" style="grid-template-columns:1.4fr 1fr"><input type="search" placeholder="Buscar jogador ou clube..." value="${esc(ON.draftQ || '')}" data-input="on-draft-q" aria-label="Buscar"><select data-change="on-draft-club" aria-label="Filtrar por clube"><option value="ALL">Todos os clubes</option>${onClubOpts(ON.draftClub)}</select></div></div>
         <div class="pool-list">${avail.map(p => { const w = why(p); return `<button class="prow ${w ? 'dis' : ''}" data-act="${w ? '' : 'on-pick'}" data-id="${p.id}" title="${esc(w)}">
           <span class="prow-ovr ${tier(p.ovr)}">${p.ovr}</span><span class="prow-av">${photo(p)}</span>
           <span class="prow-name"><b>${esc(p.shirt)}</b><small>${crest(CLUBS[p.club], 13)} ${esc(CLUBS[p.club].name)}</small></span>
@@ -558,7 +578,7 @@ function onLineupEditorHTML(me) {
           <p class="hint">Ciclo: 🔥 Pressão › 🎯 Posse › 🚀 Direto › ⚡ Contra › 🔥 Pressão</p></div>
       </div>
     </div>
-    <div class="btn-row center">${locked ? `<p class="muted">Aguardando ${esc(onOpp() ? onOpp().nickname : 'o adversário')} confirmar. A partida é simulada no servidor assim que os dois confirmarem.</p>`
+    <div class="btn-row center">${locked ? `<p class="muted">Aguardando ${esc(onOpp() ? onOpp().nickname : 'o adversário')} confirmar. A partida é simulada no servidor assim que os dois confirmarem.</p><button class="btn ghost" data-act="on-unready-match">↩️ Cancelar confirmação e mexer no time</button>`
       : `<button class="btn primary big" data-act="on-ready-match">✅ Confirmar escalação e jogar</button>`}</div>
   </section>`;
 }
@@ -776,6 +796,12 @@ Object.assign(ACTIONS, {
   'ol-bench': d => onEditSwap({ t: 'b', i: +d.i }),
   'ol-style': d => { ON.edit.tactic.style = d.v; ON.edit.dirty = true; onRenderKeepScroll(); },
   'ol-ment': d => { ON.edit.tactic.mentality = d.v; ON.edit.dirty = true; onRenderKeepScroll(); },
+  'on-unready-match': async () => {
+    const me = onMe(); if (me) { me.lineup_ready = false; onRenderKeepScroll(); }
+    const r = await onAct('unready_match', { room_id: ON.roomId });
+    if (!r) { onRefresh(true); return; }
+    toast('Confirmação cancelada. Pode mexer no time.');
+  },
   'on-ready-match': async () => {
     const e = ON.edit;
     const me = onMe(); if (me) { me.lineup_ready = true; onRenderKeepScroll(); }

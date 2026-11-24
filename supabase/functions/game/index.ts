@@ -334,6 +334,15 @@ Object.assign(ACTIONS, {
     return await playRound(room, act);
   },
 
+  // Cancela a confirmação da escalação (só enquanto a rodada ainda não foi simulada)
+  async unready_match(uid, b) {
+    const { room } = await requireMember(b.room_id, uid);
+    if (room.status !== 'lineups') fail('A partida já foi simulada.');
+    await q(admin.from('room_players').update({ lineup_ready: false }).eq('room_id', room.id).eq('user_id', uid));
+    await touchRoom(room.id);
+    return { ok: true };
+  },
+
   // O vencedor escolhe qualquer jogador do elenco do adversário
   async steal(uid, b) {
     const { room } = await requireMember(b.room_id, uid);

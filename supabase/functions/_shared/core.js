@@ -785,6 +785,1787 @@ const SHIRT_NAMES = {
 };
 
 /* =========================================================================
+   CLUBES SUL-AMERICANOS — Libertadores e Sul-Americana (modo individual)
+   -------------------------------------------------------------------------
+   Mesmo formato de data.js: Nome;POSIÇÃO;OVERALL;VALOR (€ mi).
+   Elencos do Transfermarkt (temporada 2026). Overall calculado pelo valor de mercado e idade.
+   Estes clubes só aparecem nas copas: não entram no draft nem no modo online.
+   ========================================================================= */
+const SULA_DATA = [
+  { id: 'RIV', name: 'River Plate', country: 'ARG', style: 'posse', c1: '#ffffff', c2: '#e30613', crest: 'https://tmssl.akamaized.net/images/wappen/head/209.png', elenco: `
+Thiago Almada;MEI;83;20
+Ángel Correa;ATA;81;8
+Nicolás Otamendi;ZAG;79;1
+Francisco Ortega;LE;79;7
+Aníbal Moreno;VOL;79;7
+Mauro Arambarri;VOL;79;6
+Lucas Beltrán;ATA;78;8
+Sebastián Driussi;ATA;78;4.5
+Santiago Beltrán;GOL;77;11
+Lucas Martínez Quarta;ZAG;77;3.8
+Gonzalo Montiel;LD;76;4.5
+Giovanni González;LD;76;2
+Rafael Santos Borré;ATA;76;3.5
+Lautaro Rivero;ZAG;75;6
+Fausto Vera;VOL;75;4.5
+Tomás Galván;MEI;75;4
+Marcos Acuña;LE;74;1
+Tobías Andrada;VOL;74;10
+Juan Carlos Portillo;ZAG;73;3.2
+Ezequiel Centurión;GOL;69;1.2
+Tobías Ramírez;ZAG;69;3.5
+Juan Cruz Meza;MEI;65;1.8
+Agustín Ruberto;ATA;65;1.7
+Lautaro Pereyra;VOL;61;0.7
+Facundo González;ZAG;56;0.3
+Lucas Silva;VOL;56;0.3` },
+
+  { id: 'BOC', name: 'Boca Juniors', country: 'ARG', style: 'pressao', c1: '#00338d', c2: '#fcd116', crest: 'https://tmssl.akamaized.net/images/wappen/head/189.png', elenco: `
+Leandro Paredes;VOL;80;5
+Sebastián Villa;PE;79;6
+Miguel Merentiel;ATA;78;4.5
+Ayrton Costa;ZAG;77;5
+Santiago Ascacíbar;VOL;77;5.5
+Enner Valencia;ATA;77;1
+Agustín Marchesín;GOL;76;0.5
+Lautaro Blanco;LE;76;4
+Leandro Lozano;LD;76;4
+Milton Delgado;VOL;76;10
+Adam Bareiro;ATA;76;3.5
+Álvaro Montero;GOL;75;2.5
+Lautaro Di Lollo;ZAG;75;7
+Tomás Aranda;MEI;75;12
+Tomás Belmonte;VOL;74;3
+Milton Giménez;ATA;74;2
+Malcom Braida;LE;73;2.5
+Williams Alarcón;VOL;73;2.8
+Carlos Palacios;MEI;73;3
+Leonel Flores;PD;73;8
+Marco Pellegrino;ZAG;72;3.5
+Facundo Herrera;ZAG;71;5
+Rodrigo Battaglia;VOL;71;0.5
+Alan Velasco;PE;71;2.8
+Dylan Gorosito;LD;69;3.5
+Leandro Brey;GOL;68;1.5
+Ángel Romero;PD;68;0.3
+Nicolás Figal;ZAG;65;0.25
+Camilo Rey Domenech;VOL;63;1.2
+Matías Satas;ZAG;62;1
+Juan Ramírez;VOL;62;0.15
+Javier García;GOL;60;0.03` },
+
+  { id: 'RAC', name: 'Racing', country: 'ARG', style: 'pressao', c1: '#5fb4e5', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/1444.png', elenco: `
+Adrián Martínez;ATA;78;2
+Facundo Cambeses;GOL;77;5
+Gastón Lodico;VOL;75;3.8
+Valentín Carboni;MEI;75;7
+Matko Miljevic;MEI;75;4
+Matías Zaracho;MEI;75;3.5
+Marco Di Césare;ZAG;74;5
+Nazareno Colombo;ZAG;74;2.8
+Matías Pérez;ZAG;74;2.7
+Juan Barinaga;LD;73;2.8
+Leonel Pérez;VOL;73;5.5
+Tomás Conechny;PE;73;2.5
+Duván Vergara;PE;73;1.8
+Alfonso Espino;LE;72;0.6
+Ezequiel Cannavo;LD;72;3
+Ulises Ortegoza;VOL;71;1.8
+Lautaro Díaz;ATA;71;1.5
+Matías Tagliamonte;GOL;69;1.2
+Matías Kranevitter;VOL;69;0.6
+Ignacio Rodríguez;LE;67;1.2
+Elías Torres;ATA;67;0.85
+Adrián Fernández;MEI;66;0.7
+Alan Forneris;VOL;62;0.6
+Mateo Martínez;ZAG;61;0.8
+Alejandro Tello;MEI;58;0.4
+Leandro Córdoba;PD;58;0.3
+Gonzalo Escudero;ZAG;50;0.05` },
+
+  { id: 'EST', name: 'Estudiantes', country: 'ARG', style: 'contra', c1: '#e30613', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/288.png', elenco: `
+Fernando Muslera;GOL;80;0.7
+Tomás Palacios;ZAG;77;8
+Tiago Palacios;PD;75;4.5
+Eros Mancuso;LD;74;2.8
+Edwuin Cetré;PE;74;3
+Joaquín Correa;ATA;74;1.5
+Santiago Arzamendia;LE;73;2.3
+Eric Meza;LD;73;2.5
+Jalil Elías;VOL;73;1.8
+Ezequiel Piovi;VOL;73;0.8
+Alexis Castro;VOL;73;1.2
+Baltasar Rodríguez;MEI;73;4
+Brian Aguirre;PE;72;3
+Santiago Núñez;ZAG;71;2
+Gastón Benedetti;LE;71;2
+Miguel Monsalve;MEI;71;3.5
+Gabriel Neves;VOL;70;1.3
+Joaquín Tobio Burgos;PE;70;3.2
+Leandro González Pírez;ZAG;69;0.35
+Fabricio Pérez;PD;69;3.5
+Adolfo Gaich;ATA;68;1
+Guido Carrillo;ATA;68;0.3
+Marcos Rojo;ZAG;67;0.13
+Lucas Alario;ATA;67;0.25
+José Sosa;MEI;66;0.05
+Fabricio Iacovich;GOL;62;0.5
+Bautista Kociubinski;VOL;62;0.35
+Rodrigo Borzone;GOL;55;
+Ramiro Funes Mori;ZAG;55;0.03
+Valente Pierani;ZAG;54;0.2
+Joaquín Pereyra;LE;50;0.03` },
+
+  { id: 'VEL', name: 'Vélez Sarsfield', country: 'ARG', style: 'posse', c1: '#ffffff', c2: '#0047ab', crest: 'https://tmssl.akamaized.net/images/wappen/head/1029.png', elenco: `
+Diego Valdés;MEI;77;2.8
+Ronaldo Martínez;ATA;77;4
+Emanuel Mammana;ZAG;75;2.5
+Tomás Marchiori;GOL;74;2
+Elías Gómez;LE;73;1.2
+Joaquín García;LD;73;3
+Claudio Baeza;VOL;73;1.2
+Facundo Sanguinetti;GOL;72;2.5
+Lisandro Magallán;ZAG;72;1
+Lucas Robertone;VOL;72;2
+Thiago Silvero;ZAG;71;5
+Manuel Lanzini;MEI;71;0.9
+Leo Cristaldo;ZAG;70;4
+Matías Pellegrini;PD;70;1.7
+Rodrigo Aliendro;VOL;69;0.33
+Álex Verón;PD;65;1.5
+Jano Gordon;LD;64;1
+Thiago Aguirre;ATA;62;1
+Luca Feler;MEI;61;0.7
+Dilan Godoy;ATA;61;0.7
+Franco Villalba;GOL;53;
+Agustín Cortez;GOL;53;
+Simón Prima;PD;53;
+Álvaro Busso;GOL;50;0.1
+Joaquín Vaquero;LE;50;0.03
+Matías Arias;MEI;50;0.05` },
+
+  { id: 'IND', name: 'Independiente', country: 'ARG', style: 'direto', c1: '#d00000', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/1234.png', elenco: `
+Santiago Arias;LD;75;1.2
+Santiago Montiel;PD;75;4
+Rodrigo Rey;GOL;74;1
+Iván Marcone;VOL;73;0.4
+Matías Abaldo;PE;73;5
+Santiago Mele;GOL;72;2
+Sebastián Valdez;ZAG;72;1.5
+Chimy Ávila;ATA;72;1
+Facundo Zabala;LE;71;1.8
+Iván Morales;ATA;71;1.5
+Leonardo Godoy;LD;70;1
+Maximiliano Meza;PD;70;0.7
+Franco Calderón;ZAG;69;1.2
+Lautaro Millán;MEI;69;2.5
+Nahuel Banegas;LE;68;0.75
+Luciano Cabral;MEI;68;0.75
+Mateo Pérez Curci;MEI;67;2.5
+Juan Miguel Arrayago;ZAG;66;2
+Juan Fedorco;ZAG;66;0.7
+David Martínez;VOL;65;1.2
+Joaquín Blázquez;GOL;58;0.15
+Imanol Machuca;PD;58;
+Josias Palais;MEI;56;0.3
+Jonathan De Irastorza;LE;54;0.13
+Rodrigo Márquez;PE;54;0.1
+Joel Medina;VOL;50;0.05
+Felipe Tempone;ATA;50;0.1` },
+
+  { id: 'TAL', name: 'Talleres', country: 'ARG', style: 'contra', c1: '#002b5c', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/3938.png', elenco: `
+Franco Cristaldo;MEI;76;3.5
+Matías Galarza;VOL;75;5.5
+Ezequiel Unsain;GOL;74;2
+Rick;PE;73;2.5
+Santiago Fernández;ZAG;72;4.5
+Federico Fattori;VOL;72;0.6
+Matías Catalán;ZAG;71;0.5
+Diego Valoyes;PD;71;1.2
+Agustín Álvarez;ATA;71;2
+Román Riquelme;ZAG;69;1.7
+Alexandro Maidana;LE;69;2.5
+Augusto Schott;LD;68;1.2
+Valentín Fascendini;ZAG;67;1.3
+Gabriel Báez;LE;67;0.6
+Juan Sforza;VOL;67;1.3
+Valentín Dávila;ATA;65;1.5
+Valentín Depietri;PE;64;0.5
+Mateo Cáceres;VOL;62;0.5
+Timoteo Chamorro;LD;58;0.4
+Santino Barbi;GOL;56;0.2
+Tomás Olmos;LD;55;0.15
+Thiago Baroni;ZAG;53;
+Gonzalo Nuccio;ZAG;53;
+Bruno Trey;VOL;50;0.03
+Matías Gómez;VOL;50;0.08
+Lautaro Ortiz;MEI;50;0.1
+Ignacio Alastra;PD;50;0.05
+Emiliano Chiavassa;PD;50;0.03` },
+
+  { id: 'PEN', name: 'Peñarol', country: 'URU', style: 'direto', c1: '#111111', c2: '#fcd116', crest: 'https://tmssl.akamaized.net/images/wappen/head/861.png', elenco: `
+Leonardo Fernández;MEI;76;4
+Matías Arezo;ATA;73;4
+Nicolás Fernández;VOL;72;2
+Nahuel Herrera;ZAG;70;3
+Lucas Ferreira;ZAG;70;1.5
+Germán Pezzella;ZAG;70;0.4
+Eric Remedi;VOL;70;1
+Diego Laxalt;LE;68;0.5
+Eduardo Darias;VOL;68;1
+Leonel Jaime;PE;68;3
+Jonathan Rodríguez;ATA;68;0.5
+Washington Aguerre;GOL;67;0.4
+Thiago Espinosa;LE;67;1.5
+Jesús Trindade;VOL;67;0.4
+Luis Angulo;PE;67;1.5
+Mauricio Lemos;ZAG;66;0.5
+Javier Cabrera;PD;66;0.2
+Facundo Batista;ATA;66;0.6
+Abel Hernández;ATA;65;0.1
+Sebastián Britos;GOL;64;0.05
+Franco Romero;ZAG;64;0.3
+Leandro Umpiérrez;MEI;64;1
+Maximiliano Olivera;LE;62;0.1
+Lucas Hernández;LE;62;0.1
+Franco González;MEI;57;0.25
+Stiven Muhlethaler;MEI;56;0.3
+Brian Barboza;LD;55;0.25
+Gonzalo Gelini;PD;55;0.25
+Brandon Álvarez;PE;53;
+Facundo Álvez;ZAG;50;0.1
+Ignacio Alegre;LD;50;0.05
+Tomás Olase;VOL;50;0.05
+Luciano González;ATA;50;0.05` },
+
+  { id: 'NAC', name: 'Nacional', country: 'URU', style: 'pressao', c1: '#ffffff', c2: '#0038a8', crest: 'https://tmssl.akamaized.net/images/wappen/head/866.png', elenco: `
+Gastón Martirena;LD;75;4
+Maxi Gómez;ATA;74;2
+Maximiliano Silvera;ATA;71;1.7
+Francisco Calvo;ZAG;70;0.4
+Sebastián Coates;ZAG;70;0.25
+Luciano Boggio;VOL;69;1.2
+Emiliano Ancheta;LD;68;1
+Tomás Verón Lupi;PD;67;0.9
+Luis Mejía;GOL;65;0.15
+Alexis Martín Arias;GOL;65;0.15
+Nicolás Rodríguez;LD;65;0.15
+Bruno Zuculini;VOL;65;0.25
+Lucas Rodríguez;VOL;65;0.25
+Rubén Botta;MEI;65;0.1
+Alejandro Martínez;PE;65;0.5
+Camilo Cándido;LE;64;0.3
+Santiago Silva;VOL;63;0.8
+Agustín Rogel;ZAG;62;0.3
+Benjamín Núñez;LE;61;0.38
+Tiziano Correa;ATA;60;0.45
+Ignacio Suárez;GOL;59;0.25
+Agustín Dos Santos;VOL;58;0.45
+Tomás Viera;ZAG;57;0.35
+Rodrigo Martínez;PE;56;0.3
+Pavel Núñez;ATA;56;0.3
+Nahuel Gelos;PD;55;0.15
+Luciano Rodríguez;ZAG;53;
+Juan Ignacio García;VOL;53;0.15
+Luciano Gonzalez;VOL;50;0.05` },
+
+  { id: 'OLI', name: 'Olimpia', country: 'PAR', style: 'direto', c1: '#111111', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/629.png', elenco: `
+Gabriel Ávalos;ATA;76;0.75
+Richard Sánchez;VOL;74;2
+Mateo Gamarra;ZAG;71;2
+Rubén Lezcano;MEI;71;3.5
+Gustavo Vargas;ZAG;70;1.5
+Braian Romero;ATA;69;0.35
+Gastón Olveira;GOL;68;0.5
+Richard Ortiz;VOL;68;0.15
+Iván Leguizamón;PE;68;1.5
+Rodney Redes;PD;68;1.2
+Alan Rodríguez;LE;67;1
+Juan Fernando Alfaro;VOL;67;1
+Sebastián Ferreira;ATA;67;0.8
+Juan Vera;ZAG;66;0.6
+Esteban Matus;LE;66;1
+Tim Payne;LD;66;0.35
+César Miño;PD;66;2
+Derlis González;ATA;66;0.35
+Sebastián Lentinelly;GOL;65;0.5
+César Olmedo;LD;65;0.8
+Raúl Cáceres;LD;65;0.15
+Alex Franco;VOL;65;0.6
+Bryan Bentaberry;ZAG;64;0.45
+Fernando Cardozo;PD;64;0.5
+Javier Dominguez;VOL;63;0.45
+Eduardo Delmas;MEI;63;1.2
+Tiago Caballero;ATA;63;0.8
+Pedro Zarza;PE;62;1
+Romeo Benítez;PE;62;0.5
+Manuel Romero;PD;62;0.35
+Sebastián Quintana;VOL;61;0.38
+Hugo Sandoval;ATA;60;0.25
+Lucas Verza;GOL;59;0.2
+Franco Alfonso;PD;59;0.28` },
+
+  { id: 'CCP', name: 'Cerro Porteño', country: 'PAR', style: 'pressao', c1: '#00205b', c2: '#c8102e', crest: 'https://tmssl.akamaized.net/images/wappen/head/1214.png', elenco: `
+Pablo Vegetti;ATA;73;0.3
+Manuel Roffo;GOL;72;2.5
+Lucas Quintana;ZAG;72;4
+Agustín Almendra;VOL;71;2
+Lucas Merolla;ZAG;70;1
+Gustavo Velázquez;ZAG;70;0.4
+Mateo Klimowicz;MEI;70;1.6
+Ignacio Aliseda;PE;70;1.8
+Cecilio Domínguez;PD;70;0.7
+Piris da Motta;VOL;69;0.6
+Blas Riveros;LE;68;1
+Fabricio Domínguez;LD;68;1
+Iván Ramírez;LD;68;0.65
+Jorge Morel;VOL;68;1
+Gastón Giménez;VOL;68;0.3
+Cristhian Paredes;VOL;68;1
+Roberto Fernández;GOL;67;0.1
+Derlis Rodríguez;PE;67;0.75
+Gabriel Aguayo;PD;67;1.8
+Juan Iturbe;ATA;67;0.4
+Jonatan Torres;ATA;67;0.8
+Ariel Gamarra;VOL;65;0.9
+Abel Luciatti;ZAG;64;0.2
+Guillermo Benítez;LE;64;0.23
+Santiago Mosquera;PE;64;0.35
+Alexis Cañete;ZAG;63;0.6
+Marcelo Chaparro;LE;62;0.9
+Sergio Araujo;ATA;62;0.1
+Ángel Martínez;GOL;60;0.35
+César Bobadilla;VOL;60;0.6
+Carlos Franco;MEI;59;0.5
+Amín Cristaldo;VOL;54;0.2
+Carlos Chena;VOL;53;
+Freddy Noguera;ATA;52;0.1` },
+
+  { id: 'LIB', name: 'Libertad', country: 'PAR', style: 'contra', c1: '#111111', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/9875.png', elenco: `
+Robert Rojas;ZAG;71;1.2
+Agustín Manzur;VOL;71;2
+Lorenzo Melgarejo;ATA;71;0.28
+Rodrigo Morínigo;GOL;68;0.9
+Néstor Giménez;LE;68;1
+Matías Espinoza;LE;68;0.9
+Gilberto Flores;ZAG;67;1.2
+Álvaro Campuzano;VOL;67;0.6
+Lucas Sanabria;VOL;67;0.8
+Federico Carrizo;MEI;67;0.23
+Hugo Fernández;PE;67;0.7
+Iván Franco;PD;67;1
+Luciano Nequecaur;ATA;67;0.23
+Nicolás Freire;ZAG;66;0.3
+Alan Benítez;LD;66;0.3
+Hernesto Caballero;VOL;66;0.2
+Elvio Vera;PE;66;0.75
+Iván Ramírez;ATA;66;1.4
+Rodrigo Villalba;PD;65;1.8
+Gustavo Aguilar;ATA;64;0.5
+Alexis Fretes;LE;63;0.8
+Marcelo Fernández;PD;63;0.4
+Amín Molinas;VOL;62;0.6
+Estiven Villalba;LD;61;0.8
+Joaquín Bogarín;MEI;61;0.8
+Thiago Fernández;ZAG;59;0.5
+Rodrigo Acuña;ATA;59;0.5
+Ángel González;GOL;58;0.2
+Pedro Villalba;PE;58;0.4
+Victor Rojas;GOL;52;0.1
+Christian Martínez;VOL;52;0.1` },
+
+  { id: 'COL', name: 'Colo-Colo', country: 'CHI', style: 'posse', c1: '#ffffff', c2: '#111111', crest: 'https://tmssl.akamaized.net/images/wappen/head/2433.png', elenco: `
+Vozinha;GOL;78;0.5
+Maximiliano Romero;ATA;73;2.5
+Javier Correa;ATA;73;0.75
+Víctor Méndez;VOL;71;1.5
+Claudio Aquino;MEI;71;0.5
+Arturo Vidal;VOL;70;0.18
+Fernando de Paul;GOL;67;0.25
+Jonathan Villagra;ZAG;67;1
+Tomás Alarcón;VOL;67;0.7
+Álvaro Madrid;VOL;67;0.6
+Erick Wiemberg;LE;66;0.35
+Iván Román;ZAG;65;1.5
+Joaquín Sosa;ZAG;65;0.9
+Leandro Hernández;MEI;65;1.2
+Javier Méndez;ZAG;64;0.35
+Diego Ulloa;LE;64;0.75
+Matías Fernández;LD;64;0.3
+Lautaro Pastrán;MEI;63;0.6
+Marcos Bolados;PD;63;0.28
+Jeyson Rojas;LD;62;0.5
+Francisco Marchant;PD;61;0.7
+Gabriel Maureira;GOL;59;0.5
+Yastin Cuevas;ATA;58;0.4
+Miguel Toledo;ZAG;55;
+Bastián Silva;VOL;55;0.15
+Eduardo Villanueva;GOL;50;0.05` },
+
+  { id: 'UCH', name: 'Universidad de Chile', country: 'CHI', style: 'pressao', c1: '#003399', c2: '#d52b1e', crest: 'https://tmssl.akamaized.net/images/wappen/head/1037.png', elenco: `
+Fabián Hormazábal;LD;73;1.8
+Javier Altamirano;MEI;72;2
+Igor Lichnovsky;ZAG;71;0.8
+Charles Aránguiz;VOL;71;0.3
+Juan Martín Lucero;ATA;71;0.5
+Matías Zaldivia;ZAG;69;0.35
+Octavio Rivero;ATA;69;0.35
+Gabriel Castellón;GOL;68;0.5
+Marcelo Morales;LE;68;1.5
+Israel Poblete;VOL;68;0.75
+Eduardo Vargas;ATA;68;0.18
+Nicolás Ramírez;ZAG;67;0.8
+Maximiliano Guerrero;PD;67;1
+Tobías Reinhart;VOL;66;0.7
+Cristopher Toselli;GOL;64;0.05
+Nicolás Fernández;LD;64;0.4
+Agustín Arce;MEI;64;1
+Ignacio Vásquez;PE;61;0.7
+Marcelo Díaz;VOL;60;0.03
+Bianneider Tamayo;ZAG;59;0.38
+Lucas Barrera;VOL;58;0.4
+Diego Vargas;LE;54;0.2
+Gonzalo Reyna;PD;50;0.1` },
+
+  { id: 'ANA', name: 'Atlético Nacional', country: 'COL', style: 'posse', c1: '#00843d', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/8172.png', elenco: `
+James Rodríguez;MEI;77;1.5
+Franco Armani;GOL;73;0.2
+Juan Manuel Rengifo;MEI;73;5
+Cristian Arango;ATA;73;1.8
+Jorman Campuzano;VOL;72;1.5
+Alfredo Morelos;ATA;72;1.5
+Matheus Uribe;VOL;70;0.4
+William Tesillo;ZAG;69;0.2
+Andrés Felipe Román;LD;69;0.8
+Elías Cabrera;MEI;69;1.8
+Edwin Cardona;MEI;68;0.45
+Marlos Moreno;PE;68;0.7
+Ian Poveda;PD;68;1.2
+Andrés Reyes;ZAG;67;0.8
+Juan Zapata;VOL;67;0.9
+Andrés Sarmiento;PE;67;0.8
+Milton Casco;LE;66;0.08
+Kevin Parra;PE;65;0.8
+César Haydar;ZAG;64;0.55
+Samuel Velásquez;LE;64;0.65
+Nicolás Rodríguez;PD;64;0.9
+Néider Parra;ZAG;63;0.8
+Luis Marquinez;GOL;60;0.3
+Yeicar Perlaza;LD;60;0.3
+Elkin Rivero;VOL;55;0.25
+Felipe Marín;VOL;54;0.2
+Xavi Ríos;LD;53;
+Emmanuel Benítez;PD;53;` },
+
+  { id: 'JUN', name: 'Junior', country: 'COL', style: 'direto', c1: '#d50032', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/11854.png', elenco: `
+Luis Muriel;ATA;72;0.6
+Cristian Barrios;PD;69;1.2
+Jean Carlos Pestaña;ZAG;68;0.9
+Jermein Peña;ZAG;68;0.9
+Juan David Ríos;VOL;68;0.3
+Jesús Rivas;VOL;68;0.9
+Francisco Fydriszewski;ATA;68;0.45
+Mauro Silveira;GOL;67;1
+Yeison Suárez;LE;67;0.8
+Edwin Herrera;LD;67;0.7
+Jannenson Sarmiento;MEI;67;0.7
+Joel Canchimbo;PD;67;1.8
+Guillermo Celis;VOL;66;0.3
+Deiber Caicedo;PE;66;0.7
+Bryan Castrillón;PE;66;0.6
+Yimmi Chará;PD;66;0.2
+Guillermo Paiva;ATA;66;0.6
+Teófilo Gutiérrez;ATA;66;0.05
+Jefersson Martínez;GOL;65;0.25
+Daniel Rivera;ZAG;65;0.55
+Kevin Pérez;PD;64;0.45
+Fabián Ángel;VOL;62;0.35
+Pablo Ortiz;ZAG;60;0.25
+Harold Rivera;VOL;60;0.1
+Daniel Socarrás;LD;53;
+Andrés Shmalbach;VOL;53;
+Jaime Acosta;GOL;50;0.05` },
+
+  { id: 'LDU', name: 'LDU Quito', country: 'EQU', style: 'contra', c1: '#ffffff', c2: '#d50032', crest: 'https://tmssl.akamaized.net/images/wappen/head/9855.png', elenco: `
+Gonzalo Valle;GOL;74;2
+Lucas Rodríguez;MEI;72;2
+Marcelo Weigandt;LD;70;1.7
+Fernando Cornejo;VOL;70;1
+Ricardo Adé;ZAG;69;0.2
+José Quintero;LD;69;0.2
+Janner Corozo;PD;69;0.8
+Michael Estrada;ATA;69;0.9
+Deyverson;ATA;69;0.35
+Luis Segovia;ZAG;68;1
+José Carabalí;LE;68;0.85
+Leonel Quiñónez;LE;68;0.45
+Iván Zambrano;VOL;68;0.9
+Gabriel Villamíl;VOL;68;1.2
+Cristian Tobar;VOL;68;1.2
+Alexander Alvarado;PE;68;1
+Alexander Domínguez;GOL;67;0.1
+Richard Mina;ZAG;67;0.8
+Yerlin Quiñónez;PE;67;1
+Jesús Pretell;VOL;65;0.5
+Gian Franco Allala;ZAG;64;0.4
+Josué Cuero;LD;62;0.35
+Juanse Rodríguez;VOL;62;1
+Kevin Velasco;PE;62;0.3
+Sebastián González;VOL;59;0.25
+Alexis Villa;GOL;58;0.15
+Ederson Castillo;VOL;56;0.3
+Ruddy Mina;ATA;53;
+Paúl Durán;PD;52;0.1
+Patrick Ortíz;ZAG;50;0.03` },
+
+  { id: 'IDV', name: 'Independiente del Valle', country: 'EQU', style: 'posse', c1: '#111111', c2: '#0057b8', crest: 'https://tmssl.akamaized.net/images/wappen/head/19309.png', elenco: `
+Patrik Mercado;MEI;74;5
+Aldair Quintana;GOL;72;1
+Jordy Alcívar;VOL;72;2
+Hugo Quintana;VOL;72;2.5
+Matías Perelló;PD;72;2.5
+Júnior Sornoza;MEI;71;0.9
+Carlos González;ATA;71;0.9
+Layan Loor;LE;70;1.5
+Daykol Romero;LD;70;1.5
+Emerson Pata;PE;70;3
+Ronald Briones;PE;70;1.5
+Djorkaeff Reasco;ATA;69;1.2
+Guido Villar;GOL;68;1
+Mateo Carabajal;ZAG;68;0.9
+Gustavo Cortez;LE;68;0.9
+Jhegson Méndez;VOL;68;0.9
+Aron Rodríguez;PE;68;1
+Richard Schunke;ZAG;67;0.25
+Jhon Espinoza;LD;66;0.6
+Juan Viacava;ZAG;65;0.5
+Andy Velasco;ZAG;65;0.5
+Juan Cazares;MEI;65;0.15
+Jean Arroyo;MEI;62;0.5
+Youri Ochoa;VOL;61;0.5
+Luis Zárate;ZAG;60;0.25
+Steven Góngora;PE;58;0.2
+Yandri Vásquez;ATA;55;0.25
+Miguel Peralta;GOL;53;
+Aníbal Gómez;ZAG;52;0.13` },
+
+  { id: 'UNI', name: 'Universitario', country: 'PER', style: 'contra', c1: '#f5f0e1', c2: '#8b0000', crest: 'https://tmssl.akamaized.net/images/wappen/head/6593.png', elenco: `
+Gianluca Lapadula;ATA;72;0.38
+Anderson Santamaría;ZAG;70;0.4
+Jairo Concha;VOL;70;1.4
+Andy Polo;MEI;70;0.65
+Álex Valera;ATA;70;1
+Williams Riveros;ZAG;69;0.33
+Piero Quispe;MEI;68;1.2
+Lisandro Alzugaray;PD;68;0.15
+Edison Flores;ATA;68;0.5
+Diego Romero;GOL;67;1
+Matías Di Benedetto;ZAG;67;0.23
+César Inga;LE;67;1.2
+Jorge Gutiérrez;LE;67;0.7
+Horacio Calcaterra;VOL;67;0.13
+José Rivera;ATA;67;0.7
+Miguel Vargas;GOL;66;0.45
+Caín Fara;ZAG;65;0.25
+Aldo Corzo;ZAG;65;0.1
+Adrián Quiroz;VOL;65;0.5
+Jorge Murrugarra;VOL;64;0.45
+Juan Manuel Requena;VOL;64;0.4
+Jordan Guivin;VOL;64;0.4
+Bryan Reyna;PE;64;0.4
+Héctor Fértoli;PE;64;0.33
+Sebastian Flores;VOL;55;
+Fabián Cabanillas;MEI;55;
+Diogo Vásquez;VOL;53;
+Christopher Loayza;PE;53;
+Jhon Guzmán;ATA;53;
+Jhefferson Rodríguez;GOL;50;0.08
+Nicolás Rengifo;ATA;50;0.03` },
+
+  { id: 'BOL', name: 'Bolívar', country: 'BOL', style: 'direto', c1: '#5bc2e7', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/6878.png', elenco: `
+Xavier Arreaga;ZAG;69;0.55
+Bruno Miranda;ATA;68;1
+Leonel Justiniano;VOL;67;0.23
+Carlos Melgar;MEI;67;0.38
+José Sagredo;ZAG;66;0.35
+Dairon Asprilla;PD;66;0.2
+Dorny Romero;ATA;66;0.65
+Martín Cauteruccio;ATA;66;0.08
+Jesús Sagredo;LD;65;0.25
+John García;MEI;65;0.6
+Pato Rodríguez;PE;65;0.1
+Carlos Lampe;GOL;64;0.05
+Santiago Echeverría;ZAG;64;0.08
+Robson Matheus;VOL;64;0.75
+Billy Arce;PE;64;0.4
+Erwin Saavedra;MEI;63;0.28
+Jhon Velásquez;MEI;63;0.6
+Damián Batallini;PD;63;0.25
+Diego Méndez;GOL;62;0.05
+Luis Paz;LD;62;0.65
+Ervin Vaca;VOL;62;0.65
+Leonardo Zabala;ZAG;61;0.4
+Escleizon Freita;LD;60;0.65
+Carlos Sejas;VOL;60;0.4
+Lucas Chávez;MEI;60;0.3
+Fernando Mena;ZAG;55;0.25
+Matías Galindo;VOL;55;0.25
+Juan José López;GOL;53;0.18
+Heiden Butrón;LE;50;0.03
+Anderson Ayhuana;VOL;50;0.08` },
+];
+/* Fotos (Transfermarkt) */
+const SULA_PHOTOS = {
+  'RIV:santiago-beltran': 'https://img.a.transfermarkt.technology/portrait/big/1138089-1762437740.png?lm=4711',
+  'RIV:ezequiel-centurion': 'https://img.a.transfermarkt.technology/portrait/big/626917-1724872105.JPEG?lm=4711',
+  'RIV:lautaro-rivero': 'https://img.a.transfermarkt.technology/portrait/big/1261395-1762437856.png?lm=4711',
+  'RIV:lucas-martinez-quarta': 'https://img.a.transfermarkt.technology/portrait/big/373373-1762437997.png?lm=4711',
+  'RIV:tobias-ramirez': 'https://img.a.transfermarkt.technology/portrait/big/1000684-1720122098.png?lm=4711',
+  'RIV:juan-carlos-portillo': 'https://img.a.transfermarkt.technology/portrait/big/830842-1762438107.png?lm=4711',
+  'RIV:nicolas-otamendi': 'https://img.a.transfermarkt.technology/portrait/big/54781-1669835534.jpg?lm=4711',
+  'RIV:francisco-ortega': 'https://img.a.transfermarkt.technology/portrait/big/553663-1784897892.png?lm=4711',
+  'RIV:marcos-acuna': 'https://img.a.transfermarkt.technology/portrait/big/60410-1762438025.png?lm=4711',
+  'RIV:gonzalo-montiel': 'https://img.a.transfermarkt.technology/portrait/big/402733-1668181612.jpg?lm=4711',
+  'RIV:giovanni-gonzalez': 'https://img.a.transfermarkt.technology/portrait/big/339699-1753530559.png?lm=4711',
+  'RIV:anibal-moreno': 'https://img.a.transfermarkt.technology/portrait/big/642758-1746577695.jpg?lm=4711',
+  'RIV:fausto-vera': 'https://img.a.transfermarkt.technology/portrait/big/491701-1558510727.png?lm=4711',
+  'RIV:lucas-silva': 'https://img.a.transfermarkt.technology/portrait/big/1418875-1793709790.jpg?lm=4711',
+  'RIV:tobias-andrada': 'https://img.a.transfermarkt.technology/portrait/big/1384266-1758286510.jpg?lm=4711',
+  'RIV:mauro-arambarri': 'https://img.a.transfermarkt.technology/portrait/big/290249-1669365106.jpg?lm=4711',
+  'RIV:lautaro-pereyra': 'https://img.a.transfermarkt.technology/portrait/big/1264645-1785158021.jpg?lm=4711',
+  'RIV:thiago-almada': 'https://img.a.transfermarkt.technology/portrait/big/576028-1773174386.jpg?lm=4711',
+  'RIV:tomas-galvan': 'https://img.a.transfermarkt.technology/portrait/big/893850-1727449987.jpg?lm=4711',
+  'RIV:juan-cruz-meza': 'https://img.a.transfermarkt.technology/portrait/big/1231221-1762438375.png?lm=4711',
+  'RIV:angel-correa': 'https://img.a.transfermarkt.technology/portrait/big/266807-1701212448.jpg?lm=4711',
+  'RIV:lucas-beltran': 'https://img.a.transfermarkt.technology/portrait/big/628366-1692881138.jpg?lm=4711',
+  'RIV:sebastian-driussi': 'https://img.a.transfermarkt.technology/portrait/big/294853-1709367014.jpg?lm=4711',
+  'RIV:rafael-santos-borre': 'https://img.a.transfermarkt.technology/portrait/big/323831-1663064975.jpg?lm=4711',
+  'RIV:agustin-ruberto': 'https://img.a.transfermarkt.technology/portrait/big/1000688-1721920782.png?lm=4711',
+  'BOC:alvaro-montero': 'https://img.a.transfermarkt.technology/portrait/big/292985-1785758895.png?lm=4711',
+  'BOC:leandro-brey': 'https://img.a.transfermarkt.technology/portrait/big/982633-1739888426.jpg?lm=4711',
+  'BOC:agustin-marchesin': 'https://img.a.transfermarkt.technology/portrait/big/54534-1739888548.jpg?lm=4711',
+  'BOC:javier-garcia': 'https://img.a.transfermarkt.technology/portrait/big/7966-1739888779.jpg?lm=4711',
+  'BOC:lautaro-di-lollo': 'https://img.a.transfermarkt.technology/portrait/big/1019744-1739889666.jpg?lm=4711',
+  'BOC:ayrton-costa': 'https://img.a.transfermarkt.technology/portrait/big/842910-1739889633.jpg?lm=4711',
+  'BOC:facundo-herrera': 'https://img.a.transfermarkt.technology/portrait/big/1291698-1787730598.jpg?lm=4711',
+  'BOC:marco-pellegrino': 'https://img.a.transfermarkt.technology/portrait/big/776303-1695024223.jpg?lm=4711',
+  'BOC:matias-satas': 'https://img.a.transfermarkt.technology/portrait/big/1243852-1762504967.jpg?lm=4711',
+  'BOC:nicolas-figal': 'https://img.a.transfermarkt.technology/portrait/big/334055-1739889062.jpg?lm=4711',
+  'BOC:lautaro-blanco': 'https://img.a.transfermarkt.technology/portrait/big/831161-1739896785.jpg?lm=4711',
+  'BOC:malcom-braida': 'https://img.a.transfermarkt.technology/portrait/big/552185-1749583747.jpg?lm=4711',
+  'BOC:leandro-lozano': 'https://img.a.transfermarkt.technology/portrait/big/665101-1719942158.png?lm=4711',
+  'BOC:dylan-gorosito': 'https://img.a.transfermarkt.technology/portrait/big/1000669-1739900037.jpg?lm=4711',
+  'BOC:milton-delgado': 'https://img.a.transfermarkt.technology/portrait/big/1236677-1739899248.jpg?lm=4711',
+  'BOC:santiago-ascacibar': 'https://img.a.transfermarkt.technology/portrait/big/423436-1739827128.jpg?lm=4711',
+  'BOC:leandro-paredes': 'https://img.a.transfermarkt.technology/portrait/big/166237-1692881087.jpg?lm=4711',
+  'BOC:tomas-belmonte': 'https://img.a.transfermarkt.technology/portrait/big/483446-1739897240.jpg?lm=4711',
+  'BOC:camilo-rey-domenech': 'https://img.a.transfermarkt.technology/portrait/big/1000671-1739899221.jpg?lm=4711',
+  'BOC:rodrigo-battaglia': 'https://img.a.transfermarkt.technology/portrait/big/89297-1739889334.jpg?lm=4711',
+  'BOC:williams-alarcon': 'https://img.a.transfermarkt.technology/portrait/big/599552-1739898603.jpg?lm=4711',
+  'BOC:juan-ramirez': 'https://img.a.transfermarkt.technology/portrait/big/190756-1633537974.JPG?lm=4711',
+  'BOC:tomas-aranda': 'https://img.a.transfermarkt.technology/portrait/big/1322355-1770725367.jpg?lm=4711',
+  'BOC:carlos-palacios': 'https://img.a.transfermarkt.technology/portrait/big/571219-1739898808.jpg?lm=4711',
+  'BOC:sebastian-villa': 'https://img.a.transfermarkt.technology/portrait/big/493000-1781278600.jpg?lm=4711',
+  'BOC:alan-velasco': 'https://img.a.transfermarkt.technology/portrait/big/661154-1739898867.jpg?lm=4711',
+  'BOC:leonel-flores': 'https://img.a.transfermarkt.technology/portrait/big/1291699-1789658026.jpg?lm=4711',
+  'BOC:angel-romero': 'https://img.a.transfermarkt.technology/portrait/big/262262-1718340912.jpg?lm=4711',
+  'BOC:miguel-merentiel': 'https://img.a.transfermarkt.technology/portrait/big/481367-1739899560.jpg?lm=4711',
+  'BOC:adam-bareiro': 'https://img.a.transfermarkt.technology/portrait/big/514120-1740664400.png?lm=4711',
+  'BOC:milton-gimenez': 'https://img.a.transfermarkt.technology/portrait/big/730779-1739899590.jpg?lm=4711',
+  'BOC:enner-valencia': 'https://img.a.transfermarkt.technology/portrait/big/139503-1781508325.jpg?lm=4711',
+  'RAC:facundo-cambeses': 'https://img.a.transfermarkt.technology/portrait/big/435001-1724350941.png?lm=4711',
+  'RAC:matias-tagliamonte': 'https://img.a.transfermarkt.technology/portrait/big/552638-1790685739.png?lm=4711',
+  'RAC:marco-di-cesare': 'https://img.a.transfermarkt.technology/portrait/big/839029-1724348267.png?lm=4711',
+  'RAC:nazareno-colombo': 'https://img.a.transfermarkt.technology/portrait/big/688207-1724348316.png?lm=4711',
+  'RAC:matias-perez': 'https://img.a.transfermarkt.technology/portrait/big/744416-1772566334.PNG?lm=4711',
+  'RAC:mateo-martinez': 'https://img.a.transfermarkt.technology/portrait/big/1231193-1762504543.jpg?lm=4711',
+  'RAC:gonzalo-escudero': 'https://img.a.transfermarkt.technology/portrait/big/1119049-1724351559.png?lm=4711',
+  'RAC:ignacio-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/881014-1752787989.jpg?lm=4711',
+  'RAC:alfonso-espino': 'https://img.a.transfermarkt.technology/portrait/big/311044-1635328827.jpg?lm=4711',
+  'RAC:ezequiel-cannavo': 'https://img.a.transfermarkt.technology/portrait/big/844791-1770650962.jpg?lm=4711',
+  'RAC:juan-barinaga': 'https://img.a.transfermarkt.technology/portrait/big/701491-1739896884.jpg?lm=4711',
+  'RAC:leonel-perez': 'https://img.a.transfermarkt.technology/portrait/big/839031-1755536662.jpg?lm=4711',
+  'RAC:ulises-ortegoza': 'https://img.a.transfermarkt.technology/portrait/big/654814-1771860458.jpg?lm=4711',
+  'RAC:matias-kranevitter': 'https://img.a.transfermarkt.technology/portrait/big/240900-1693315007.png?lm=4711',
+  'RAC:alan-forneris': 'https://img.a.transfermarkt.technology/portrait/big/1240382-1752788096.jpg?lm=4711',
+  'RAC:gaston-lodico': 'https://img.a.transfermarkt.technology/portrait/big/563878-1771007046.png?lm=4711',
+  'RAC:valentin-carboni': 'https://img.a.transfermarkt.technology/portrait/big/787618-1753072933.jpg?lm=4711',
+  'RAC:matko-miljevic': 'https://img.a.transfermarkt.technology/portrait/big/632797-1755536194.jpg?lm=4711',
+  'RAC:matias-zaracho': 'https://img.a.transfermarkt.technology/portrait/big/480774-1752788171.jpg?lm=4711',
+  'RAC:adrian-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/877208-1752788304.jpg?lm=4711',
+  'RAC:alejandro-tello': 'https://img.a.transfermarkt.technology/portrait/big/1231222-1762504846.jpg?lm=4711',
+  'RAC:tomas-conechny': 'https://img.a.transfermarkt.technology/portrait/big/401571-1752788547.jpg?lm=4711',
+  'RAC:duvan-vergara': 'https://img.a.transfermarkt.technology/portrait/big/413658-1752788468.jpg?lm=4711',
+  'RAC:leandro-cordoba': 'https://img.a.transfermarkt.technology/portrait/big/1515981-1790685866.jpg?lm=4711',
+  'RAC:adrian-martinez': 'https://img.a.transfermarkt.technology/portrait/big/598769-1724351256.png?lm=4711',
+  'RAC:lautaro-diaz': 'https://img.a.transfermarkt.technology/portrait/big/720294-1774482394.jpg?lm=4711',
+  'RAC:elias-torres': 'https://img.a.transfermarkt.technology/portrait/big/1014363-1752788658.jpg?lm=4711',
+  'EST:fernando-muslera': 'https://img.a.transfermarkt.technology/portrait/big/58088-1671035581.png?lm=4711',
+  'EST:fabricio-iacovich': 'https://img.a.transfermarkt.technology/portrait/big/1050051-1739826397.jpg?lm=4711',
+  'EST:rodrigo-borzone': 'https://img.a.transfermarkt.technology/portrait/big/1181926-1739829385.jpg?lm=4711',
+  'EST:tomas-palacios': 'https://img.a.transfermarkt.technology/portrait/big/993645-1739282030.jpg?lm=4711',
+  'EST:santiago-nunez': 'https://img.a.transfermarkt.technology/portrait/big/959208-1739827145.jpg?lm=4711',
+  'EST:leandro-gonzalez-pirez': 'https://img.a.transfermarkt.technology/portrait/big/113130-1644878036.png?lm=4711',
+  'EST:valente-pierani': 'https://img.a.transfermarkt.technology/portrait/big/1000685-1739829521.jpg?lm=4711',
+  'EST:marcos-rojo': 'https://img.a.transfermarkt.technology/portrait/big/93176-1739889892.jpg?lm=4711',
+  'EST:ramiro-funes-mori': 'https://img.a.transfermarkt.technology/portrait/big/11111-1693314815.png?lm=4711',
+  'EST:santiago-arzamendia': 'https://img.a.transfermarkt.technology/portrait/big/520947-1739826714.jpg?lm=4711',
+  'EST:gaston-benedetti': 'https://img.a.transfermarkt.technology/portrait/big/843156-1739826660.jpg?lm=4711',
+  'EST:joaquin-pereyra': 'https://img.a.transfermarkt.technology/portrait/big/1243110-1739829574.jpg?lm=4711',
+  'EST:eros-mancuso': 'https://img.a.transfermarkt.technology/portrait/big/888545-1706529917.JPG?lm=4711',
+  'EST:eric-meza': 'https://img.a.transfermarkt.technology/portrait/big/830857-1739826759.jpg?lm=4711',
+  'EST:jalil-elias': 'https://img.a.transfermarkt.technology/portrait/big/376859-1650231253.JPG?lm=4711',
+  'EST:gabriel-neves': 'https://img.a.transfermarkt.technology/portrait/big/454181-1720465312.png?lm=4711',
+  'EST:ezequiel-piovi': 'https://img.a.transfermarkt.technology/portrait/big/487346-1718721777.jpg?lm=4711',
+  'EST:alexis-castro': 'https://img.a.transfermarkt.technology/portrait/big/364602-1739827158.jpg?lm=4711',
+  'EST:bautista-kociubinski': 'https://img.a.transfermarkt.technology/portrait/big/830318-1677497010.JPG?lm=4711',
+  'EST:baltasar-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/1015246-1754589720.jpg?lm=4711',
+  'EST:miguel-monsalve': 'https://img.a.transfermarkt.technology/portrait/big/828045-1660018898.jpg?lm=4711',
+  'EST:jose-sosa': 'https://img.a.transfermarkt.technology/portrait/big/20137-1739827277.jpg?lm=4711',
+  'EST:joaquin-tobio-burgos': 'https://img.a.transfermarkt.technology/portrait/big/1298369-1739827596.jpg?lm=4711',
+  'EST:edwuin-cetre': 'https://img.a.transfermarkt.technology/portrait/big/470390-1739827349.jpg?lm=4711',
+  'EST:brian-aguirre': 'https://img.a.transfermarkt.technology/portrait/big/668549-1739899443.jpg?lm=4711',
+  'EST:tiago-palacios': 'https://img.a.transfermarkt.technology/portrait/big/755457-1739827666.jpg?lm=4711',
+  'EST:fabricio-perez': 'https://img.a.transfermarkt.technology/portrait/big/1298374-1739829143.jpg?lm=4711',
+  'EST:joaquin-correa': 'https://img.a.transfermarkt.technology/portrait/big/227081-1724826843.jpg?lm=4711',
+  'EST:adolfo-gaich': 'https://img.a.transfermarkt.technology/portrait/big/608469-1726736444.jpg?lm=4711',
+  'EST:guido-carrillo': 'https://img.a.transfermarkt.technology/portrait/big/184672-1739829310.jpg?lm=4711',
+  'EST:lucas-alario': 'https://img.a.transfermarkt.technology/portrait/big/193782-1739829234.jpg?lm=4711',
+  'VEL:facundo-sanguinetti': 'https://img.a.transfermarkt.technology/portrait/big/870032-1755785095.jpg?lm=4711',
+  'VEL:tomas-marchiori': 'https://img.a.transfermarkt.technology/portrait/big/596909-1720644730.jpg?lm=4711',
+  'VEL:alvaro-busso': 'https://img.a.transfermarkt.technology/portrait/big/1291030-1758286284.jpg?lm=4711',
+  'VEL:franco-villalba': 'https://img.a.transfermarkt.technology/portrait/big/1197895-1720644838.jpg?lm=4711',
+  'VEL:thiago-silvero': 'https://img.a.transfermarkt.technology/portrait/big/1285238-1771509951.jpg?lm=4711',
+  'VEL:emanuel-mammana': 'https://img.a.transfermarkt.technology/portrait/big/275512-1720645007.jpg?lm=4711',
+  'VEL:lisandro-magallan': 'https://img.a.transfermarkt.technology/portrait/big/66736-1583506940.jpg?lm=4711',
+  'VEL:leo-cristaldo': 'https://img.a.transfermarkt.technology/portrait/big/1307323-1762855473.jpg?lm=4711',
+  'VEL:elias-gomez': 'https://img.a.transfermarkt.technology/portrait/big/302139-1720645277.jpg?lm=4711',
+  'VEL:joaquin-vaquero': 'https://img.a.transfermarkt.technology/portrait/big/1290990-1747752814.JPG?lm=4711',
+  'VEL:joaquin-garcia': 'https://img.a.transfermarkt.technology/portrait/big/829433-1720645206.jpg?lm=4711',
+  'VEL:jano-gordon': 'https://img.a.transfermarkt.technology/portrait/big/1285237-1771509929.jpg?lm=4711',
+  'VEL:claudio-baeza': 'https://img.a.transfermarkt.technology/portrait/big/248346-1579704061.png?lm=4711',
+  'VEL:lucas-robertone': 'https://img.a.transfermarkt.technology/portrait/big/457221-1732735211.jpg?lm=4711',
+  'VEL:rodrigo-aliendro': 'https://img.a.transfermarkt.technology/portrait/big/424045-1693315106.png?lm=4711',
+  'VEL:diego-valdes': 'https://img.a.transfermarkt.technology/portrait/big/249776-1691602983.jpg?lm=4711',
+  'VEL:manuel-lanzini': 'https://img.a.transfermarkt.technology/portrait/big/135853-1694001401.png?lm=4711',
+  'VEL:luca-feler': 'https://img.a.transfermarkt.technology/portrait/big/1516245-1771510655.jpg?lm=4711',
+  'VEL:matias-arias': 'https://img.a.transfermarkt.technology/portrait/big/1379347-1771510098.jpg?lm=4711',
+  'VEL:matias-pellegrini': 'https://img.a.transfermarkt.technology/portrait/big/606267-1720647401.jpg?lm=4711',
+  'VEL:alex-veron': 'https://img.a.transfermarkt.technology/portrait/big/1231224-1771510235.jpg?lm=4711',
+  'VEL:ronaldo-martinez': 'https://img.a.transfermarkt.technology/portrait/big/567736-1724876503.jpg?lm=4711',
+  'VEL:dilan-godoy': 'https://img.a.transfermarkt.technology/portrait/big/1379348-1771510210.jpg?lm=4711',
+  'IND:santiago-mele': 'https://img.a.transfermarkt.technology/portrait/big/320739-1766446350.jpg?lm=4711',
+  'IND:rodrigo-rey': 'https://img.a.transfermarkt.technology/portrait/big/166591-1720466412.png?lm=4711',
+  'IND:joaquin-blazquez': 'https://img.a.transfermarkt.technology/portrait/big/668996-1558510564.png?lm=4711',
+  'IND:juan-miguel-arrayago': 'https://img.a.transfermarkt.technology/portrait/big/1533085-1789387851.jpg?lm=4711',
+  'IND:sebastian-valdez': 'https://img.a.transfermarkt.technology/portrait/big/538374-1708009770.JPG?lm=4711',
+  'IND:franco-calderon': 'https://img.a.transfermarkt.technology/portrait/big/667616-1637935626.JPG?lm=4711',
+  'IND:juan-fedorco': 'https://img.a.transfermarkt.technology/portrait/big/997070-1707925618.JPG?lm=4711',
+  'IND:facundo-zabala': 'https://img.a.transfermarkt.technology/portrait/big/660140-1744671858.JPG?lm=4711',
+  'IND:nahuel-banegas': 'https://img.a.transfermarkt.technology/portrait/big/697041-1727448913.jpg?lm=4711',
+  'IND:jonathan-de-irastorza': 'https://img.a.transfermarkt.technology/portrait/big/1240380-1720466715.png?lm=4711',
+  'IND:santiago-arias': 'https://img.a.transfermarkt.technology/portrait/big/120443-1678121461.jpg?lm=4711',
+  'IND:leonardo-godoy': 'https://img.a.transfermarkt.technology/portrait/big/369556-1636584822.JPG?lm=4711',
+  'IND:david-martinez': 'https://img.a.transfermarkt.technology/portrait/big/1123368-1720465829.png?lm=4711',
+  'IND:ivan-marcone': 'https://img.a.transfermarkt.technology/portrait/big/90451-1720466002.png?lm=4711',
+  'IND:joel-medina': 'https://img.a.transfermarkt.technology/portrait/big/1298534-1768230150.jpg?lm=4711',
+  'IND:lautaro-millan': 'https://img.a.transfermarkt.technology/portrait/big/1240381-1720466864.png?lm=4711',
+  'IND:mateo-perez-curci': 'https://img.a.transfermarkt.technology/portrait/big/1298516-1771514503.png?lm=4711',
+  'IND:luciano-cabral': 'https://img.a.transfermarkt.technology/portrait/big/322610-1731336665.jpg?lm=4711',
+  'IND:matias-abaldo': 'https://img.a.transfermarkt.technology/portrait/big/928647-1743016476.jpg?lm=4711',
+  'IND:rodrigo-marquez': 'https://img.a.transfermarkt.technology/portrait/big/909735-1771937730.jpg?lm=4711',
+  'IND:santiago-montiel': 'https://img.a.transfermarkt.technology/portrait/big/974336-1720122452.png?lm=4711',
+  'IND:maximiliano-meza': 'https://img.a.transfermarkt.technology/portrait/big/282476-1762438125.png?lm=4711',
+  'IND:imanol-machuca': 'https://img.a.transfermarkt.technology/portrait/big/829968-1637936125.JPG?lm=4711',
+  'IND:ivan-morales': 'https://img.a.transfermarkt.technology/portrait/big/461608-1742329306.jpg?lm=4711',
+  'IND:chimy-avila': 'https://img.a.transfermarkt.technology/portrait/big/167721-1773344627.jpg?lm=4711',
+  'TAL:ezequiel-unsain': 'https://img.a.transfermarkt.technology/portrait/big/337600-1636413366.JPG?lm=4711',
+  'TAL:santino-barbi': 'https://img.a.transfermarkt.technology/portrait/big/1197308-1758546950.jpg?lm=4711',
+  'TAL:santiago-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/1106217-1758546891.jpg?lm=4711',
+  'TAL:roman-riquelme': 'https://img.a.transfermarkt.technology/portrait/big/909736-1684336489.jpeg?lm=4711',
+  'TAL:valentin-fascendini': 'https://img.a.transfermarkt.technology/portrait/big/1149559-1721140195.png?lm=4711',
+  'TAL:matias-catalan': 'https://img.a.transfermarkt.technology/portrait/big/237051-1719388533.jpg?lm=4711',
+  'TAL:alexandro-maidana': 'https://img.a.transfermarkt.technology/portrait/big/1371519-1755109849.png?lm=4711',
+  'TAL:gabriel-baez': 'https://img.a.transfermarkt.technology/portrait/big/376858-1771860305.jpg?lm=4711',
+  'TAL:augusto-schott': 'https://img.a.transfermarkt.technology/portrait/big/670566-1771860337.jpg?lm=4711',
+  'TAL:timoteo-chamorro': 'https://img.a.transfermarkt.technology/portrait/big/1296330-1771862836.jpg?lm=4711',
+  'TAL:tomas-olmos': 'https://img.a.transfermarkt.technology/portrait/big/1126741-1690762110.JPG?lm=4711',
+  'TAL:matias-galarza': 'https://img.a.transfermarkt.technology/portrait/big/909737-1771860398.jpg?lm=4711',
+  'TAL:juan-sforza': 'https://img.a.transfermarkt.technology/portrait/big/659264-1574073945.jpg?lm=4711',
+  'TAL:federico-fattori': 'https://img.a.transfermarkt.technology/portrait/big/357956-1646656039.JPG?lm=4711',
+  'TAL:bruno-trey': 'https://img.a.transfermarkt.technology/portrait/big/1296310-1790807647.png?lm=4711',
+  'TAL:mateo-caceres': 'https://img.a.transfermarkt.technology/portrait/big/907835-1771862402.jpg?lm=4711',
+  'TAL:matias-gomez': 'https://img.a.transfermarkt.technology/portrait/big/1150517-1771862421.jpg?lm=4711',
+  'TAL:franco-cristaldo': 'https://img.a.transfermarkt.technology/portrait/big/332259-1684807927.jpg?lm=4711',
+  'TAL:lautaro-ortiz': 'https://img.a.transfermarkt.technology/portrait/big/1241455-1771862847.jpg?lm=4711',
+  'TAL:rick': 'https://img.a.transfermarkt.technology/portrait/big/645955-1771862496.jpg?lm=4711',
+  'TAL:valentin-depietri': 'https://img.a.transfermarkt.technology/portrait/big/697056-1771862528.jpg?lm=4711',
+  'TAL:diego-valoyes': 'https://img.a.transfermarkt.technology/portrait/big/413983-1789047366.png?lm=4711',
+  'TAL:ignacio-alastra': 'https://img.a.transfermarkt.technology/portrait/big/1378149-1771862651.jpg?lm=4711',
+  'TAL:emiliano-chiavassa': 'https://img.a.transfermarkt.technology/portrait/big/1296331-1771862893.jpg?lm=4711',
+  'TAL:agustin-alvarez': 'https://img.a.transfermarkt.technology/portrait/big/812625-1704205457.jpg?lm=4711',
+  'TAL:valentin-davila': 'https://img.a.transfermarkt.technology/portrait/big/1280274-1771862678.jpg?lm=4711',
+  'PEN:washington-aguerre': 'https://img.a.transfermarkt.technology/portrait/big/273203-1746485446.jpg?lm=4711',
+  'PEN:sebastian-britos': 'https://img.a.transfermarkt.technology/portrait/big/159772-1738284846.png?lm=4711',
+  'PEN:nahuel-herrera': 'https://img.a.transfermarkt.technology/portrait/big/1116154-1721247968.jpg?lm=4711',
+  'PEN:lucas-ferreira': 'https://img.a.transfermarkt.technology/portrait/big/750733-1720712923.jpg?lm=4711',
+  'PEN:mauricio-lemos': 'https://img.a.transfermarkt.technology/portrait/big/303140-1744073265.jpg?lm=4711',
+  'PEN:german-pezzella': 'https://img.a.transfermarkt.technology/portrait/big/113133-1762437810.png?lm=4711',
+  'PEN:franco-romero': 'https://img.a.transfermarkt.technology/portrait/big/325454-1721946738.jpeg?lm=4711',
+  'PEN:thiago-espinosa': 'https://img.a.transfermarkt.technology/portrait/big/1049404-1749505170.jpg?lm=4711',
+  'PEN:diego-laxalt': 'https://img.a.transfermarkt.technology/portrait/big/230552-1721727675.png?lm=4711',
+  'PEN:maximiliano-olivera': 'https://img.a.transfermarkt.technology/portrait/big/179757-1721246820.jpg?lm=4711',
+  'PEN:lucas-hernandez': 'https://img.a.transfermarkt.technology/portrait/big/250144-1721247617.jpg?lm=4711',
+  'PEN:brian-barboza': 'https://img.a.transfermarkt.technology/portrait/big/1339498-1787059334.png?lm=4711',
+  'PEN:ignacio-alegre': 'https://img.a.transfermarkt.technology/portrait/big/997823-1773429023.jpeg?lm=4711',
+  'PEN:eric-remedi': 'https://img.a.transfermarkt.technology/portrait/big/362364-1742486888.jpg?lm=4711',
+  'PEN:jesus-trindade': 'https://img.a.transfermarkt.technology/portrait/big/251773-1717332907.jpg?lm=4711',
+  'PEN:nicolas-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/400677-1739373699.JPG?lm=4711',
+  'PEN:eduardo-darias': 'https://img.a.transfermarkt.technology/portrait/big/541253-1721246651.jpg?lm=4711',
+  'PEN:stiven-muhlethaler': 'https://img.a.transfermarkt.technology/portrait/big/997820-1773429035.jpeg?lm=4711',
+  'PEN:leonardo-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/375610-1742487597.jpg?lm=4711',
+  'PEN:leandro-umpierrez': 'https://img.a.transfermarkt.technology/portrait/big/1149380-1742487396.jpg?lm=4711',
+  'PEN:franco-gonzalez': 'https://img.a.transfermarkt.technology/portrait/big/928621-1738846301.jpg?lm=4711',
+  'PEN:leonel-jaime': 'https://img.a.transfermarkt.technology/portrait/big/1291054-1785249343.jpeg?lm=4711',
+  'PEN:luis-angulo': 'https://img.a.transfermarkt.technology/portrait/big/885301-1771863049.jpg?lm=4711',
+  'PEN:gonzalo-gelini': 'https://img.a.transfermarkt.technology/portrait/big/1342677-1770725323.jpg?lm=4711',
+  'PEN:javier-cabrera': 'https://img.a.transfermarkt.technology/portrait/big/147131-1742487136.jpg?lm=4711',
+  'PEN:matias-arezo': 'https://img.a.transfermarkt.technology/portrait/big/611426-1758911319.jpg?lm=4711',
+  'PEN:facundo-batista': 'https://img.a.transfermarkt.technology/portrait/big/577260-1737357228.png?lm=4711',
+  'PEN:jonathan-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/280795-1740822087.jpg?lm=4711',
+  'PEN:abel-hernandez': 'https://img.a.transfermarkt.technology/portrait/big/76608-1623764106.jpg?lm=4711',
+  'PEN:luciano-gonzalez': 'https://img.a.transfermarkt.technology/portrait/big/1062319-1721246935.jpg?lm=4711',
+  'NAC:ignacio-suarez': 'https://img.a.transfermarkt.technology/portrait/big/657760-1719941506.png?lm=4711',
+  'NAC:luis-mejia': 'https://img.a.transfermarkt.technology/portrait/big/76715-1719941459.png?lm=4711',
+  'NAC:alexis-martin-arias': 'https://img.a.transfermarkt.technology/portrait/big/360521-1772563993.PNG?lm=4711',
+  'NAC:francisco-calvo': 'https://img.a.transfermarkt.technology/portrait/big/188470-1792611870.jpg?lm=4711',
+  'NAC:agustin-rogel': 'https://img.a.transfermarkt.technology/portrait/big/456535-1792610094.jpg?lm=4711',
+  'NAC:sebastian-coates': 'https://img.a.transfermarkt.technology/portrait/big/102427-1792613419.jpg?lm=4711',
+  'NAC:benjamin-nunez': 'https://img.a.transfermarkt.technology/portrait/big/1149317-1792611312.jpg?lm=4711',
+  'NAC:camilo-candido': 'https://img.a.transfermarkt.technology/portrait/big/382473-1792611547.jpg?lm=4711',
+  'NAC:gaston-martirena': 'https://img.a.transfermarkt.technology/portrait/big/744324-1792612647.jpg?lm=4711',
+  'NAC:emiliano-ancheta': 'https://img.a.transfermarkt.technology/portrait/big/577406-1792611612.jpg?lm=4711',
+  'NAC:nicolas-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/196187-1792612975.jpg?lm=4711',
+  'NAC:bruno-zuculini': 'https://img.a.transfermarkt.technology/portrait/big/115507-1792611481.jpg?lm=4711',
+  'NAC:juan-ignacio-garcia': 'https://img.a.transfermarkt.technology/portrait/big/1021366-1792612208.jpg?lm=4711',
+  'NAC:luciano-boggio': 'https://img.a.transfermarkt.technology/portrait/big/577259-1792612357.jpg?lm=4711',
+  'NAC:santiago-silva': 'https://img.a.transfermarkt.technology/portrait/big/898318-1792613485.jpg?lm=4711',
+  'NAC:agustin-dos-santos': 'https://img.a.transfermarkt.technology/portrait/big/1339507-1792610015.jpg?lm=4711',
+  'NAC:lucas-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/338641-1792612297.jpg?lm=4711',
+  'NAC:luciano-gonzalez': 'https://img.a.transfermarkt.technology/portrait/big/1339505-1792612506.jpg?lm=4711',
+  'NAC:ruben-botta': 'https://img.a.transfermarkt.technology/portrait/big/88542-1792611420.jpg?lm=4711',
+  'NAC:alejandro-martinez': 'https://img.a.transfermarkt.technology/portrait/big/729356-1769438819.png?lm=4711',
+  'NAC:rodrigo-martinez': 'https://img.a.transfermarkt.technology/portrait/big/1379671-1792613344.jpg?lm=4711',
+  'NAC:tomas-veron-lupi': 'https://img.a.transfermarkt.technology/portrait/big/624096-1792613674.jpg?lm=4711',
+  'NAC:nahuel-gelos': 'https://img.a.transfermarkt.technology/portrait/big/1452523-1781552475.jpg?lm=4711',
+  'NAC:maxi-gomez': 'https://img.a.transfermarkt.technology/portrait/big/396894-1792612782.jpg?lm=4711',
+  'NAC:maximiliano-silvera': 'https://img.a.transfermarkt.technology/portrait/big/365827-1792612836.jpg?lm=4711',
+  'NAC:tiziano-correa': 'https://img.a.transfermarkt.technology/portrait/big/1037724-1792614247.jpg?lm=4711',
+  'NAC:pavel-nunez': 'https://img.a.transfermarkt.technology/portrait/big/1372201-1792613166.jpg?lm=4711',
+  'OLI:gaston-olveira': 'https://img.a.transfermarkt.technology/portrait/big/301722-1715628312.JPG?lm=4711',
+  'OLI:sebastian-lentinelly': 'https://img.a.transfermarkt.technology/portrait/big/428367-1794508368.jpg?lm=4711',
+  'OLI:lucas-verza': 'https://img.a.transfermarkt.technology/portrait/big/1187636-1744670554.JPG?lm=4711',
+  'OLI:mateo-gamarra': 'https://img.a.transfermarkt.technology/portrait/big/661245-1719453556.jpg?lm=4711',
+  'OLI:gustavo-vargas': 'https://img.a.transfermarkt.technology/portrait/big/895685-1751557319.jpeg?lm=4711',
+  'OLI:juan-vera': 'https://img.a.transfermarkt.technology/portrait/big/634813-1721835072.jpg?lm=4711',
+  'OLI:bryan-bentaberry': 'https://img.a.transfermarkt.technology/portrait/big/468906-1520967444.JPG?lm=4711',
+  'OLI:esteban-matus': 'https://img.a.transfermarkt.technology/portrait/big/982626-1773086932.jpg?lm=4711',
+  'OLI:alan-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/491592-1675696929.JPG?lm=4711',
+  'OLI:cesar-olmedo': 'https://img.a.transfermarkt.technology/portrait/big/1094493-1715619678.jpg?lm=4711',
+  'OLI:tim-payne': 'https://img.a.transfermarkt.technology/portrait/big/149901-1780066554.jpg?lm=4711',
+  'OLI:raul-caceres': 'https://img.a.transfermarkt.technology/portrait/big/147410-1606988800.jpg?lm=4711',
+  'OLI:richard-ortiz': 'https://img.a.transfermarkt.technology/portrait/big/125757-1715629747.JPG?lm=4711',
+  'OLI:richard-sanchez': 'https://img.a.transfermarkt.technology/portrait/big/542344-1752789143.jpg?lm=4711',
+  'OLI:juan-fernando-alfaro': 'https://img.a.transfermarkt.technology/portrait/big/728870-1710426449.jpg?lm=4711',
+  'OLI:alex-franco': 'https://img.a.transfermarkt.technology/portrait/big/988910-1715627539.jpg?lm=4711',
+  'OLI:javier-dominguez': 'https://img.a.transfermarkt.technology/portrait/big/819183-1744670770.JPG?lm=4711',
+  'OLI:sebastian-quintana': 'https://img.a.transfermarkt.technology/portrait/big/1018447-1715629930.JPG?lm=4711',
+  'OLI:ruben-lezcano': 'https://img.a.transfermarkt.technology/portrait/big/1039533-1732239770.png?lm=4711',
+  'OLI:eduardo-delmas': 'https://img.a.transfermarkt.technology/portrait/big/1239960-1791299730.jpg?lm=4711',
+  'OLI:ivan-leguizamon': 'https://img.a.transfermarkt.technology/portrait/big/959248-1744671719.JPG?lm=4711',
+  'OLI:pedro-zarza': 'https://img.a.transfermarkt.technology/portrait/big/1284465-1770916445.jpg?lm=4711',
+  'OLI:romeo-benitez': 'https://img.a.transfermarkt.technology/portrait/big/978951-1727450593.jpg?lm=4711',
+  'OLI:cesar-mino': 'https://img.a.transfermarkt.technology/portrait/big/1035019-1773347586.jpg?lm=4711',
+  'OLI:rodney-redes': 'https://img.a.transfermarkt.technology/portrait/big/664546-1715629798.jpg?lm=4711',
+  'OLI:fernando-cardozo': 'https://img.a.transfermarkt.technology/portrait/big/491598-1715628018.jpg?lm=4711',
+  'OLI:manuel-romero': 'https://img.a.transfermarkt.technology/portrait/big/835677-1721835372.jpg?lm=4711',
+  'OLI:franco-alfonso': 'https://img.a.transfermarkt.technology/portrait/big/988412-1693831849.JPG?lm=4711',
+  'OLI:derlis-gonzalez': 'https://img.a.transfermarkt.technology/portrait/big/182577-1715627795.JPG?lm=4711',
+  'OLI:sebastian-ferreira': 'https://img.a.transfermarkt.technology/portrait/big/401727-1742571261.png?lm=4711',
+  'OLI:tiago-caballero': 'https://img.a.transfermarkt.technology/portrait/big/1140964-1712762194.jpg?lm=4711',
+  'OLI:gabriel-avalos': 'https://img.a.transfermarkt.technology/portrait/big/358418-1720465400.png?lm=4711',
+  'OLI:braian-romero': 'https://img.a.transfermarkt.technology/portrait/big/357937-1720648116.jpg?lm=4711',
+  'CCP:manuel-roffo': 'https://img.a.transfermarkt.technology/portrait/big/491687-1771008496.png?lm=4711',
+  'CCP:angel-martinez': 'https://img.a.transfermarkt.technology/portrait/big/1146805-1772030919.png?lm=4711',
+  'CCP:roberto-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/107318-1772568912.PNG?lm=4711',
+  'CCP:lucas-quintana': 'https://img.a.transfermarkt.technology/portrait/big/1103677-1772565965.PNG?lm=4711',
+  'CCP:lucas-merolla': 'https://img.a.transfermarkt.technology/portrait/big/424984-1633620457.JPG?lm=4711',
+  'CCP:alexis-canete': 'https://img.a.transfermarkt.technology/portrait/big/1159145-1755206934.png?lm=4711',
+  'CCP:gustavo-velazquez': 'https://img.a.transfermarkt.technology/portrait/big/389399-1772565540.PNG?lm=4711',
+  'CCP:abel-luciatti': 'https://img.a.transfermarkt.technology/portrait/big/220751-1772563799.PNG?lm=4711',
+  'CCP:blas-riveros': 'https://img.a.transfermarkt.technology/portrait/big/401732-1772564336.PNG?lm=4711',
+  'CCP:marcelo-chaparro': 'https://img.a.transfermarkt.technology/portrait/big/1515764-1772566146.PNG?lm=4711',
+  'CCP:guillermo-benitez': 'https://img.a.transfermarkt.technology/portrait/big/421997-1772565453.PNG?lm=4711',
+  'CCP:fabricio-dominguez': 'https://img.a.transfermarkt.technology/portrait/big/621793-1772565083.PNG?lm=4711',
+  'CCP:ivan-ramirez': 'https://img.a.transfermarkt.technology/portrait/big/273034-1772042936.jpg?lm=4711',
+  'CCP:jorge-morel': 'https://img.a.transfermarkt.technology/portrait/big/401729-1772565801.PNG?lm=4711',
+  'CCP:piris-da-motta': 'https://img.a.transfermarkt.technology/portrait/big/273033-1772566636.PNG?lm=4711',
+  'CCP:gaston-gimenez': 'https://img.a.transfermarkt.technology/portrait/big/216758-1772565347.PNG?lm=4711',
+  'CCP:agustin-almendra': 'https://img.a.transfermarkt.technology/portrait/big/491698-1724351212.png?lm=4711',
+  'CCP:cristhian-paredes': 'https://img.a.transfermarkt.technology/portrait/big/401728-1772564725.PNG?lm=4711',
+  'CCP:ariel-gamarra': 'https://img.a.transfermarkt.technology/portrait/big/1065383-1720122933.png?lm=4711',
+  'CCP:amin-cristaldo': 'https://img.a.transfermarkt.technology/portrait/big/1432640-1772564129.PNG?lm=4711',
+  'CCP:mateo-klimowicz': 'https://img.a.transfermarkt.technology/portrait/big/540302-1772566238.PNG?lm=4711',
+  'CCP:carlos-franco': 'https://img.a.transfermarkt.technology/portrait/big/1339237-1772564422.PNG?lm=4711',
+  'CCP:ignacio-aliseda': 'https://img.a.transfermarkt.technology/portrait/big/604616-1772565625.PNG?lm=4711',
+  'CCP:derlis-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/436378-1773348073.jpg?lm=4711',
+  'CCP:santiago-mosquera': 'https://img.a.transfermarkt.technology/portrait/big/490621-1772567212.PNG?lm=4711',
+  'CCP:gabriel-aguayo': 'https://img.a.transfermarkt.technology/portrait/big/1086991-1772565260.PNG?lm=4711',
+  'CCP:cecilio-dominguez': 'https://img.a.transfermarkt.technology/portrait/big/273012-1772564542.PNG?lm=4711',
+  'CCP:juan-iturbe': 'https://img.a.transfermarkt.technology/portrait/big/81455-1772565875.PNG?lm=4711',
+  'CCP:jonatan-torres': 'https://img.a.transfermarkt.technology/portrait/big/386610-1772565705.PNG?lm=4711',
+  'CCP:pablo-vegetti': 'https://img.a.transfermarkt.technology/portrait/big/334229-1772566527.PNG?lm=4711',
+  'CCP:sergio-araujo': 'https://img.a.transfermarkt.technology/portrait/big/110366-1628956856.png?lm=4711',
+  'CCP:freddy-noguera': 'https://img.a.transfermarkt.technology/portrait/big/1084936-1742141518.png?lm=4711',
+  'LIB:rodrigo-morinigo': 'https://img.a.transfermarkt.technology/portrait/big/585479-1772053032.jpg?lm=4711',
+  'LIB:angel-gonzalez': 'https://img.a.transfermarkt.technology/portrait/big/704477-1772053771.jpg?lm=4711',
+  'LIB:victor-rojas': 'https://img.a.transfermarkt.technology/portrait/big/1253326-1758655279.jpg?lm=4711',
+  'LIB:robert-rojas': 'https://img.a.transfermarkt.technology/portrait/big/527494-1772049626.jpg?lm=4711',
+  'LIB:gilberto-flores': 'https://img.a.transfermarkt.technology/portrait/big/1001531-1771597450.jpg?lm=4711',
+  'LIB:thiago-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/1423494-1772054005.jpg?lm=4711',
+  'LIB:nicolas-freire': 'https://img.a.transfermarkt.technology/portrait/big/266809-1710079855.jpg?lm=4711',
+  'LIB:nestor-gimenez': 'https://img.a.transfermarkt.technology/portrait/big/504083-1772049393.jpg?lm=4711',
+  'LIB:matias-espinoza': 'https://img.a.transfermarkt.technology/portrait/big/569086-1772053341.jpg?lm=4711',
+  'LIB:alexis-fretes': 'https://img.a.transfermarkt.technology/portrait/big/1094514-1772053186.jpg?lm=4711',
+  'LIB:estiven-villalba': 'https://img.a.transfermarkt.technology/portrait/big/1339238-1772054870.jpg?lm=4711',
+  'LIB:alan-benitez': 'https://img.a.transfermarkt.technology/portrait/big/344676-1678624261.jpg?lm=4711',
+  'LIB:alvaro-campuzano': 'https://img.a.transfermarkt.technology/portrait/big/750770-1772052779.jpg?lm=4711',
+  'LIB:hernesto-caballero': 'https://img.a.transfermarkt.technology/portrait/big/542345-1772053794.jpg?lm=4711',
+  'LIB:agustin-manzur': 'https://img.a.transfermarkt.technology/portrait/big/563717-1773346794.jpg?lm=4711',
+  'LIB:lucas-sanabria': 'https://img.a.transfermarkt.technology/portrait/big/643254-1772053495.jpg?lm=4711',
+  'LIB:amin-molinas': 'https://img.a.transfermarkt.technology/portrait/big/1202811-1772053825.jpg?lm=4711',
+  'LIB:christian-martinez': 'https://img.a.transfermarkt.technology/portrait/big/963014-1772053216.jpg?lm=4711',
+  'LIB:joaquin-bogarin': 'https://img.a.transfermarkt.technology/portrait/big/1423483-1772053154.jpg?lm=4711',
+  'LIB:federico-carrizo': 'https://img.a.transfermarkt.technology/portrait/big/148710-1772052864.jpg?lm=4711',
+  'LIB:elvio-vera': 'https://img.a.transfermarkt.technology/portrait/big/970498-1775486840.jpeg?lm=4711',
+  'LIB:hugo-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/660853-1772053454.jpg?lm=4711',
+  'LIB:pedro-villalba': 'https://img.a.transfermarkt.technology/portrait/big/1255911-1772053572.jpg?lm=4711',
+  'LIB:rodrigo-villalba': 'https://img.a.transfermarkt.technology/portrait/big/1034801-1772053603.jpg?lm=4711',
+  'LIB:ivan-franco': 'https://img.a.transfermarkt.technology/portrait/big/573409-1772053382.jpg?lm=4711',
+  'LIB:marcelo-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/909925-1772053926.jpg?lm=4711',
+  'LIB:ivan-ramirez': 'https://img.a.transfermarkt.technology/portrait/big/1398558-1773349342.jpg?lm=4711',
+  'LIB:gustavo-aguilar': 'https://img.a.transfermarkt.technology/portrait/big/836272-1772052934.jpg?lm=4711',
+  'LIB:rodrigo-acuna': 'https://img.a.transfermarkt.technology/portrait/big/1145113-1772053973.jpg?lm=4711',
+  'LIB:lorenzo-melgarejo': 'https://img.a.transfermarkt.technology/portrait/big/127822-1772052878.jpg?lm=4711',
+  'LIB:luciano-nequecaur': 'https://img.a.transfermarkt.technology/portrait/big/284728-1771423021.jpg?lm=4711',
+  'COL:gabriel-maureira': 'https://img.a.transfermarkt.technology/portrait/big/1240268-1758806550.png?lm=4711',
+  'COL:vozinha': 'https://img.a.transfermarkt.technology/portrait/big/242277-1781537413.jpg?lm=4711',
+  'COL:fernando-de-paul': 'https://img.a.transfermarkt.technology/portrait/big/157766-1651649678.jpg?lm=4711',
+  'COL:eduardo-villanueva': 'https://img.a.transfermarkt.technology/portrait/big/964447-1774871619.JPG?lm=4711',
+  'COL:ivan-roman': 'https://img.a.transfermarkt.technology/portrait/big/1101447-1715820525.jpg?lm=4711',
+  'COL:jonathan-villagra': 'https://img.a.transfermarkt.technology/portrait/big/747716-1705514807.jpg?lm=4711',
+  'COL:joaquin-sosa': 'https://img.a.transfermarkt.technology/portrait/big/657742-1710100383.jpg?lm=4711',
+  'COL:javier-mendez': 'https://img.a.transfermarkt.technology/portrait/big/285772-1721247392.jpg?lm=4711',
+  'COL:diego-ulloa': 'https://img.a.transfermarkt.technology/portrait/big/981821-1712842917.jpg?lm=4711',
+  'COL:erick-wiemberg': 'https://img.a.transfermarkt.technology/portrait/big/531286-1656492716.jpg?lm=4711',
+  'COL:jeyson-rojas': 'https://img.a.transfermarkt.technology/portrait/big/749052-1678994852.jpg?lm=4711',
+  'COL:matias-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/402519-1739215266.png?lm=4711',
+  'COL:victor-mendez': 'https://img.a.transfermarkt.technology/portrait/big/538281-1726166092.png?lm=4711',
+  'COL:tomas-alarcon': 'https://img.a.transfermarkt.technology/portrait/big/454238-1623406444.jpg?lm=4711',
+  'COL:alvaro-madrid': 'https://img.a.transfermarkt.technology/portrait/big/271880-1646918352.JPG?lm=4711',
+  'COL:arturo-vidal': 'https://img.a.transfermarkt.technology/portrait/big/37666-1686843752.jpg?lm=4711',
+  'COL:leandro-hernandez': 'https://img.a.transfermarkt.technology/portrait/big/1172013-1710428254.jpg?lm=4711',
+  'COL:lautaro-pastran': 'https://img.a.transfermarkt.technology/portrait/big/1005969-1755013662.png?lm=4711',
+  'COL:claudio-aquino': 'https://img.a.transfermarkt.technology/portrait/big/141813-1720647478.jpg?lm=4711',
+  'COL:francisco-marchant': 'https://img.a.transfermarkt.technology/portrait/big/1119923-1758806733.JPG?lm=4711',
+  'COL:marcos-bolados': 'https://img.a.transfermarkt.technology/portrait/big/265765-1653054845.jpg?lm=4711',
+  'COL:maximiliano-romero': 'https://img.a.transfermarkt.technology/portrait/big/365758-1720123798.png?lm=4711',
+  'COL:javier-correa': 'https://img.a.transfermarkt.technology/portrait/big/130413-1637605535.JPG?lm=4711',
+  'COL:yastin-cuevas': 'https://img.a.transfermarkt.technology/portrait/big/1177408-1762854588.jpg?lm=4711',
+  'UCH:gabriel-castellon': 'https://img.a.transfermarkt.technology/portrait/big/189785-1792088153.jpg?lm=4711',
+  'UCH:cristopher-toselli': 'https://img.a.transfermarkt.technology/portrait/big/72903-1792087406.jpg?lm=4711',
+  'UCH:igor-lichnovsky': 'https://img.a.transfermarkt.technology/portrait/big/209513-1792088602.jpg?lm=4711',
+  'UCH:nicolas-ramirez': 'https://img.a.transfermarkt.technology/portrait/big/418464-1792087550.jpg?lm=4711',
+  'UCH:bianneider-tamayo': 'https://img.a.transfermarkt.technology/portrait/big/980152-1792088463.jpg?lm=4711',
+  'UCH:matias-zaldivia': 'https://img.a.transfermarkt.technology/portrait/big/168259-1792088093.jpg?lm=4711',
+  'UCH:marcelo-morales': 'https://img.a.transfermarkt.technology/portrait/big/841340-1792087829.jpg?lm=4711',
+  'UCH:diego-vargas': 'https://img.a.transfermarkt.technology/portrait/big/1119920-1792087514.jpg?lm=4711',
+  'UCH:fabian-hormazabal': 'https://img.a.transfermarkt.technology/portrait/big/371988-1792087901.jpg?lm=4711',
+  'UCH:nicolas-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/549597-1792087589.jpg?lm=4711',
+  'UCH:lucas-barrera': 'https://img.a.transfermarkt.technology/portrait/big/1531997-1792088405.jpg?lm=4711',
+  'UCH:marcelo-diaz': 'https://img.a.transfermarkt.technology/portrait/big/83895-1792088073.jpg?lm=4711',
+  'UCH:israel-poblete': 'https://img.a.transfermarkt.technology/portrait/big/336346-1792087686.jpg?lm=4711',
+  'UCH:tobias-reinhart': 'https://img.a.transfermarkt.technology/portrait/big/613085-1792087463.jpg?lm=4711',
+  'UCH:charles-aranguiz': 'https://img.a.transfermarkt.technology/portrait/big/89701-1792088039.jpg?lm=4711',
+  'UCH:javier-altamirano': 'https://img.a.transfermarkt.technology/portrait/big/567630-1792088007.jpg?lm=4711',
+  'UCH:agustin-arce': 'https://img.a.transfermarkt.technology/portrait/big/1023668-1792088184.jpg?lm=4711',
+  'UCH:ignacio-vasquez': 'https://img.a.transfermarkt.technology/portrait/big/1119924-1792088110.jpg?lm=4711',
+  'UCH:maximiliano-guerrero': 'https://img.a.transfermarkt.technology/portrait/big/540968-1792087621.jpg?lm=4711',
+  'UCH:gonzalo-reyna': 'https://img.a.transfermarkt.technology/portrait/big/1292317-1792088558.jpg?lm=4711',
+  'UCH:juan-martin-lucero': 'https://img.a.transfermarkt.technology/portrait/big/162807-1792087918.jpg?lm=4711',
+  'UCH:octavio-rivero': 'https://img.a.transfermarkt.technology/portrait/big/249211-1792087721.jpg?lm=4711',
+  'UCH:eduardo-vargas': 'https://img.a.transfermarkt.technology/portrait/big/89718-1792087756.jpg?lm=4711',
+  'ANA:luis-marquinez': 'https://img.a.transfermarkt.technology/portrait/big/910331-1738526034.jpg?lm=4711',
+  'ANA:franco-armani': 'https://img.a.transfermarkt.technology/portrait/big/119634-1727267615.jpg?lm=4711',
+  'ANA:neider-parra': 'https://img.a.transfermarkt.technology/portrait/big/1411391-1784679220.jpg?lm=4711',
+  'ANA:andres-reyes': 'https://img.a.transfermarkt.technology/portrait/big/582995-1771754806.jpg?lm=4711',
+  'ANA:cesar-haydar': 'https://img.a.transfermarkt.technology/portrait/big/651477-1697133343.JPG?lm=4711',
+  'ANA:william-tesillo': 'https://img.a.transfermarkt.technology/portrait/big/137840-1745260429.jpg?lm=4711',
+  'ANA:samuel-velasquez': 'https://img.a.transfermarkt.technology/portrait/big/638216-1753976629.JPG?lm=4711',
+  'ANA:milton-casco': 'https://img.a.transfermarkt.technology/portrait/big/115183-1625770873.png?lm=4711',
+  'ANA:andres-felipe-roman': 'https://img.a.transfermarkt.technology/portrait/big/552474-1793296625.jpg?lm=4711',
+  'ANA:yeicar-perlaza': 'https://img.a.transfermarkt.technology/portrait/big/992869-1735957053.JPG?lm=4711',
+  'ANA:jorman-campuzano': 'https://img.a.transfermarkt.technology/portrait/big/459467-1737406382.JPG?lm=4711',
+  'ANA:matheus-uribe': 'https://img.a.transfermarkt.technology/portrait/big/214538-1742088921.jpg?lm=4711',
+  'ANA:elkin-rivero': 'https://img.a.transfermarkt.technology/portrait/big/1320139-1744657559.JPG?lm=4711',
+  'ANA:juan-zapata': 'https://img.a.transfermarkt.technology/portrait/big/659693-1698770294.jpg?lm=4711',
+  'ANA:felipe-marin': 'https://img.a.transfermarkt.technology/portrait/big/1425437-1784679183.jpg?lm=4711',
+  'ANA:juan-manuel-rengifo': 'https://img.a.transfermarkt.technology/portrait/big/1439518-1773281900.jpg?lm=4711',
+  'ANA:elias-cabrera': 'https://img.a.transfermarkt.technology/portrait/big/668513-1720647740.jpg?lm=4711',
+  'ANA:james-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/88103-1720681352.jpg?lm=4711',
+  'ANA:edwin-cardona': 'https://img.a.transfermarkt.technology/portrait/big/119342-1695666967.JPG?lm=4711',
+  'ANA:andres-sarmiento': 'https://img.a.transfermarkt.technology/portrait/big/474590-1715391985.JPG?lm=4711',
+  'ANA:kevin-parra': 'https://img.a.transfermarkt.technology/portrait/big/989926-1735956832.jpg?lm=4711',
+  'ANA:marlos-moreno': 'https://img.a.transfermarkt.technology/portrait/big/345654-1788920522.jpg?lm=4711',
+  'ANA:ian-poveda': 'https://img.a.transfermarkt.technology/portrait/big/392763-1724771925.jpg?lm=4711',
+  'ANA:nicolas-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/938123-1740780781.jpg?lm=4711',
+  'ANA:emmanuel-benitez': 'https://img.a.transfermarkt.technology/portrait/big/1608165-1792276473.jpg?lm=4711',
+  'ANA:cristian-arango': 'https://img.a.transfermarkt.technology/portrait/big/262999-1773281955.JPG?lm=4711',
+  'ANA:alfredo-morelos': 'https://img.a.transfermarkt.technology/portrait/big/338962-1737411718.JPG?lm=4711',
+  'JUN:mauro-silveira': 'https://img.a.transfermarkt.technology/portrait/big/465682-1752505115.JPG?lm=4711',
+  'JUN:jefersson-martinez': 'https://img.a.transfermarkt.technology/portrait/big/254122-1728830842.jpg?lm=4711',
+  'JUN:jaime-acosta': 'https://img.a.transfermarkt.technology/portrait/big/716275-1689099702.JPG?lm=4711',
+  'JUN:jean-carlos-pestana': 'https://img.a.transfermarkt.technology/portrait/big/572076-1703792152.jpg?lm=4711',
+  'JUN:jermein-pena': 'https://img.a.transfermarkt.technology/portrait/big/783526-1702399656.jpg?lm=4711',
+  'JUN:daniel-rivera': 'https://img.a.transfermarkt.technology/portrait/big/650832-1691772583.jpg?lm=4711',
+  'JUN:pablo-ortiz': 'https://img.a.transfermarkt.technology/portrait/big/814306-1748119510.jpg?lm=4711',
+  'JUN:yeison-suarez': 'https://img.a.transfermarkt.technology/portrait/big/388287-1670173252.jpg?lm=4711',
+  'JUN:edwin-herrera': 'https://img.a.transfermarkt.technology/portrait/big/602036-1709057431.JPG?lm=4711',
+  'JUN:daniel-socarras': 'https://img.a.transfermarkt.technology/portrait/big/1408636-1775603606.jpg?lm=4711',
+  'JUN:juan-david-rios': 'https://img.a.transfermarkt.technology/portrait/big/417780-1703202933.JPG?lm=4711',
+  'JUN:guillermo-celis': 'https://img.a.transfermarkt.technology/portrait/big/255944-1751823327.JPG?lm=4711',
+  'JUN:andres-shmalbach': 'https://img.a.transfermarkt.technology/portrait/big/1398548-1775603901.jpg?lm=4711',
+  'JUN:jesus-rivas': 'https://img.a.transfermarkt.technology/portrait/big/610651-1737648088.JPG?lm=4711',
+  'JUN:fabian-angel': 'https://img.a.transfermarkt.technology/portrait/big/491546-1750963781.JPG?lm=4711',
+  'JUN:harold-rivera': 'https://img.a.transfermarkt.technology/portrait/big/211391-1714436071.JPG?lm=4711',
+  'JUN:jannenson-sarmiento': 'https://img.a.transfermarkt.technology/portrait/big/1026053-1758642214.jpg?lm=4711',
+  'JUN:deiber-caicedo': 'https://img.a.transfermarkt.technology/portrait/big/543467-1678214745.jpg?lm=4711',
+  'JUN:bryan-castrillon': 'https://img.a.transfermarkt.technology/portrait/big/585420-1714873811.jpg?lm=4711',
+  'JUN:joel-canchimbo': 'https://img.a.transfermarkt.technology/portrait/big/1166097-1698869614.jpg?lm=4711',
+  'JUN:cristian-barrios': 'https://img.a.transfermarkt.technology/portrait/big/587296-1705074348.JPG?lm=4711',
+  'JUN:kevin-perez': 'https://img.a.transfermarkt.technology/portrait/big/746582-1672331818.JPG?lm=4711',
+  'JUN:yimmi-chara': 'https://img.a.transfermarkt.technology/portrait/big/165361-1678462068.jpg?lm=4711',
+  'JUN:guillermo-paiva': 'https://img.a.transfermarkt.technology/portrait/big/480422-1748210580.jpg?lm=4711',
+  'JUN:luis-muriel': 'https://img.a.transfermarkt.technology/portrait/big/119228-1740780590.jpg?lm=4711',
+  'JUN:francisco-fydriszewski': 'https://img.a.transfermarkt.technology/portrait/big/337921-1749548969.jpg?lm=4711',
+  'JUN:teofilo-gutierrez': 'https://img.a.transfermarkt.technology/portrait/big/77066-1739283136.JPG?lm=4711',
+  'LDU:gonzalo-valle': 'https://img.a.transfermarkt.technology/portrait/big/351941-1755013846.png?lm=4711',
+  'LDU:alexis-villa': 'https://img.a.transfermarkt.technology/portrait/big/491612-1755013067.png?lm=4711',
+  'LDU:alexander-dominguez': 'https://img.a.transfermarkt.technology/portrait/big/84310-1755013100.png?lm=4711',
+  'LDU:luis-segovia': 'https://img.a.transfermarkt.technology/portrait/big/385639-1704364344.jpg?lm=4711',
+  'LDU:richard-mina': 'https://img.a.transfermarkt.technology/portrait/big/592734-1755014150.png?lm=4711',
+  'LDU:gian-franco-allala': 'https://img.a.transfermarkt.technology/portrait/big/407582-1755013233.png?lm=4711',
+  'LDU:ricardo-ade': 'https://img.a.transfermarkt.technology/portrait/big/278145-1755014221.png?lm=4711',
+  'LDU:jose-carabali': 'https://img.a.transfermarkt.technology/portrait/big/729032-1770729545.jpg?lm=4711',
+  'LDU:leonel-quinonez': 'https://img.a.transfermarkt.technology/portrait/big/486120-1755014103.png?lm=4711',
+  'LDU:marcelo-weigandt': 'https://img.a.transfermarkt.technology/portrait/big/491690-1740775551.jpg?lm=4711',
+  'LDU:josue-cuero': 'https://img.a.transfermarkt.technology/portrait/big/738573-1678998994.jpeg?lm=4711',
+  'LDU:jose-quintero': 'https://img.a.transfermarkt.technology/portrait/big/354724-1718722179.jpg?lm=4711',
+  'LDU:juanse-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/1074496-1760631153.jpg?lm=4711',
+  'LDU:ivan-zambrano': 'https://img.a.transfermarkt.technology/portrait/big/556727-1741021881.png?lm=4711',
+  'LDU:jesus-pretell': 'https://img.a.transfermarkt.technology/portrait/big/582303-1619968467.png?lm=4711',
+  'LDU:gabriel-villamil': 'https://img.a.transfermarkt.technology/portrait/big/844176-1718721869.jpg?lm=4711',
+  'LDU:cristian-tobar': 'https://img.a.transfermarkt.technology/portrait/big/491627-1740587808.png?lm=4711',
+  'LDU:fernando-cornejo': 'https://img.a.transfermarkt.technology/portrait/big/367700-1755013523.png?lm=4711',
+  'LDU:sebastian-gonzalez': 'https://img.a.transfermarkt.technology/portrait/big/903610-1718722890.jpg?lm=4711',
+  'LDU:lucas-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/380996-1551294997.jpg?lm=4711',
+  'LDU:alexander-alvarado': 'https://img.a.transfermarkt.technology/portrait/big/379838-1718721413.jpg?lm=4711',
+  'LDU:yerlin-quinonez': 'https://img.a.transfermarkt.technology/portrait/big/670764-1741023353.png?lm=4711',
+  'LDU:kevin-velasco': 'https://img.a.transfermarkt.technology/portrait/big/992784-1742508061.png?lm=4711',
+  'LDU:janner-corozo': 'https://img.a.transfermarkt.technology/portrait/big/421698-1717332534.jpg?lm=4711',
+  'LDU:michael-estrada': 'https://img.a.transfermarkt.technology/portrait/big/265481-1718722697.jpg?lm=4711',
+  'LDU:deyverson': 'https://img.a.transfermarkt.technology/portrait/big/243541-1708654324.jpg?lm=4711',
+  'IDV:aldair-quintana': 'https://img.a.transfermarkt.technology/portrait/big/407168-1712080008.JPG?lm=4711',
+  'IDV:guido-villar': 'https://img.a.transfermarkt.technology/portrait/big/567796-1739213010.jpg?lm=4711',
+  'IDV:mateo-carabajal': 'https://img.a.transfermarkt.technology/portrait/big/578757-1739213760.png?lm=4711',
+  'IDV:juan-viacava': 'https://img.a.transfermarkt.technology/portrait/big/424289-1743016834.jpg?lm=4711',
+  'IDV:andy-velasco': 'https://img.a.transfermarkt.technology/portrait/big/1066795-1739212629.jpg?lm=4711',
+  'IDV:luis-zarate': 'https://img.a.transfermarkt.technology/portrait/big/491585-1739213028.jpg?lm=4711',
+  'IDV:richard-schunke': 'https://img.a.transfermarkt.technology/portrait/big/440015-1739212388.jpg?lm=4711',
+  'IDV:anibal-gomez': 'https://img.a.transfermarkt.technology/portrait/big/1185496-1733940326.jpg?lm=4711',
+  'IDV:layan-loor': 'https://img.a.transfermarkt.technology/portrait/big/914327-1739216206.png?lm=4711',
+  'IDV:gustavo-cortez': 'https://img.a.transfermarkt.technology/portrait/big/370174-1739214886.png?lm=4711',
+  'IDV:daykol-romero': 'https://img.a.transfermarkt.technology/portrait/big/842520-1741627856.png?lm=4711',
+  'IDV:jhon-espinoza': 'https://img.a.transfermarkt.technology/portrait/big/514380-1759930073.jpg?lm=4711',
+  'IDV:jordy-alcivar': 'https://img.a.transfermarkt.technology/portrait/big/598145-1739214899.png?lm=4711',
+  'IDV:jhegson-mendez': 'https://img.a.transfermarkt.technology/portrait/big/330682-1739213550.jpg?lm=4711',
+  'IDV:youri-ochoa': 'https://img.a.transfermarkt.technology/portrait/big/981675-1744040726.JPG?lm=4711',
+  'IDV:hugo-quintana': 'https://img.a.transfermarkt.technology/portrait/big/643255-1715628495.JPG?lm=4711',
+  'IDV:patrik-mercado': 'https://img.a.transfermarkt.technology/portrait/big/981674-1739215138.png?lm=4711',
+  'IDV:junior-sornoza': 'https://img.a.transfermarkt.technology/portrait/big/189488-1739212508.jpg?lm=4711',
+  'IDV:jean-arroyo': 'https://img.a.transfermarkt.technology/portrait/big/910005-1739212637.jpg?lm=4711',
+  'IDV:juan-cazares': 'https://img.a.transfermarkt.technology/portrait/big/146367-1644485116.png?lm=4711',
+  'IDV:emerson-pata': 'https://img.a.transfermarkt.technology/portrait/big/981673-1739214086.png?lm=4711',
+  'IDV:ronald-briones': 'https://img.a.transfermarkt.technology/portrait/big/881816-1739819424.jpg?lm=4711',
+  'IDV:aron-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/722748-1739212304.jpg?lm=4711',
+  'IDV:steven-gongora': 'https://img.a.transfermarkt.technology/portrait/big/1088057-1732132687.png?lm=4711',
+  'IDV:matias-perello': 'https://img.a.transfermarkt.technology/portrait/big/1070369-1794270619.jpeg?lm=4711',
+  'IDV:djorkaeff-reasco': 'https://img.a.transfermarkt.technology/portrait/big/473346-1717331520.jpg?lm=4711',
+  'IDV:carlos-gonzalez': 'https://img.a.transfermarkt.technology/portrait/big/366620-1780341599.jpg?lm=4711',
+  'IDV:yandri-vasquez': 'https://img.a.transfermarkt.technology/portrait/big/1185506-1739212787.jpg?lm=4711',
+  'UNI:diego-romero': 'https://img.a.transfermarkt.technology/portrait/big/643063-1770731016.jpg?lm=4711',
+  'UNI:miguel-vargas': 'https://img.a.transfermarkt.technology/portrait/big/352338-1770731230.jpg?lm=4711',
+  'UNI:jhefferson-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/1076585-1770730958.jpg?lm=4711',
+  'UNI:anderson-santamaria': 'https://img.a.transfermarkt.technology/portrait/big/142745-1770731082.jpg?lm=4711',
+  'UNI:williams-riveros': 'https://img.a.transfermarkt.technology/portrait/big/457058-1770730870.jpg?lm=4711',
+  'UNI:cain-fara': 'https://img.a.transfermarkt.technology/portrait/big/619072-1770729910.jpg?lm=4711',
+  'UNI:matias-di-benedetto': 'https://img.a.transfermarkt.technology/portrait/big/441344-1770729855.jpg?lm=4711',
+  'UNI:aldo-corzo': 'https://img.a.transfermarkt.technology/portrait/big/94437-1770729793.jpg?lm=4711',
+  'UNI:cesar-inga': 'https://img.a.transfermarkt.technology/portrait/big/965846-1770730431.jpg?lm=4711',
+  'UNI:jorge-gutierrez': 'https://img.a.transfermarkt.technology/portrait/big/443379-1739806241.jpg?lm=4711',
+  'UNI:jorge-murrugarra': 'https://img.a.transfermarkt.technology/portrait/big/486265-1770730559.jpg?lm=4711',
+  'UNI:juan-manuel-requena': 'https://img.a.transfermarkt.technology/portrait/big/637902-1773088523.JPG?lm=4711',
+  'UNI:sebastian-flores': 'https://img.a.transfermarkt.technology/portrait/big/1369248-1770730144.jpg?lm=4711',
+  'UNI:jairo-concha': 'https://img.a.transfermarkt.technology/portrait/big/490717-1770729731.jpg?lm=4711',
+  'UNI:adrian-quiroz': 'https://img.a.transfermarkt.technology/portrait/big/744083-1779373103.png?lm=4711',
+  'UNI:jordan-guivin': 'https://img.a.transfermarkt.technology/portrait/big/486641-1778267750.png?lm=4711',
+  'UNI:horacio-calcaterra': 'https://img.a.transfermarkt.technology/portrait/big/77125-1770729488.jpg?lm=4711',
+  'UNI:andy-polo': 'https://img.a.transfermarkt.technology/portrait/big/189236-1770730700.jpg?lm=4711',
+  'UNI:piero-quispe': 'https://img.a.transfermarkt.technology/portrait/big/871655-1749663508.jpg?lm=4711',
+  'UNI:fabian-cabanillas': 'https://img.a.transfermarkt.technology/portrait/big/1271264-1770729426.jpg?lm=4711',
+  'UNI:bryan-reyna': 'https://img.a.transfermarkt.technology/portrait/big/440312-1758831102.png?lm=4711',
+  'UNI:hector-fertoli': 'https://img.a.transfermarkt.technology/portrait/big/424024-1770729969.jpg?lm=4711',
+  'UNI:christopher-loayza': 'https://img.a.transfermarkt.technology/portrait/big/1379867-1754428537.jpeg?lm=4711',
+  'UNI:lisandro-alzugaray': 'https://img.a.transfermarkt.technology/portrait/big/396920-1770729288.jpg?lm=4711',
+  'UNI:alex-valera': 'https://img.a.transfermarkt.technology/portrait/big/738716-1770731155.jpg?lm=4711',
+  'UNI:jose-rivera': 'https://img.a.transfermarkt.technology/portrait/big/458461-1770730808.jpg?lm=4711',
+  'UNI:edison-flores': 'https://img.a.transfermarkt.technology/portrait/big/194998-1738285490.png?lm=4711',
+  'UNI:gianluca-lapadula': 'https://img.a.transfermarkt.technology/portrait/big/130394-1718677760.jpg?lm=4711',
+  'UNI:nicolas-rengifo': 'https://img.a.transfermarkt.technology/portrait/big/1369249-1738285826.png?lm=4711',
+  'UNI:jhon-guzman': 'https://img.a.transfermarkt.technology/portrait/big/1435901-1770730266.jpg?lm=4711',
+  'BOL:juan-jose-lopez': 'https://img.a.transfermarkt.technology/portrait/big/1083304-1727846491.jpeg?lm=4711',
+  'BOL:carlos-lampe': 'https://img.a.transfermarkt.technology/portrait/big/102569-1772545385.jpg?lm=4711',
+  'BOL:diego-mendez': 'https://img.a.transfermarkt.technology/portrait/big/573695-1757625898.jpg?lm=4711',
+  'BOL:xavier-arreaga': 'https://img.a.transfermarkt.technology/portrait/big/323854-1772544926.jpg?lm=4711',
+  'BOL:leonardo-zabala': 'https://img.a.transfermarkt.technology/portrait/big/661852-1756755815.jpg?lm=4711',
+  'BOL:jose-sagredo': 'https://img.a.transfermarkt.technology/portrait/big/453082-1757625509.jpg?lm=4711',
+  'BOL:fernando-mena': 'https://img.a.transfermarkt.technology/portrait/big/1339307-1772544757.jpg?lm=4711',
+  'BOL:santiago-echeverria': 'https://img.a.transfermarkt.technology/portrait/big/249794-1757625836.jpg?lm=4711',
+  'BOL:heiden-butron': 'https://img.a.transfermarkt.technology/portrait/big/1415656-1757625223.jpg?lm=4711',
+  'BOL:luis-paz': 'https://img.a.transfermarkt.technology/portrait/big/1042393-1757625214.jpg?lm=4711',
+  'BOL:escleizon-freita': 'https://img.a.transfermarkt.technology/portrait/big/1236465-1757624980.jpg?lm=4711',
+  'BOL:jesus-sagredo': 'https://img.a.transfermarkt.technology/portrait/big/742609-1757625845.jpg?lm=4711',
+  'BOL:ervin-vaca': 'https://img.a.transfermarkt.technology/portrait/big/1098096-1757624847.jpg?lm=4711',
+  'BOL:carlos-sejas': 'https://img.a.transfermarkt.technology/portrait/big/954795-1772544829.jpg?lm=4711',
+  'BOL:matias-galindo': 'https://img.a.transfermarkt.technology/portrait/big/1072320-1772544869.jpg?lm=4711',
+  'BOL:anderson-ayhuana': 'https://img.a.transfermarkt.technology/portrait/big/1124516-1757624445.jpeg?lm=4711',
+  'BOL:robson-matheus': 'https://img.a.transfermarkt.technology/portrait/big/661856-1757624517.jpeg?lm=4711',
+  'BOL:leonel-justiniano': 'https://img.a.transfermarkt.technology/portrait/big/213475-1757624836.jpg?lm=4711',
+  'BOL:erwin-saavedra': 'https://img.a.transfermarkt.technology/portrait/big/321118-1757624939.jpg?lm=4711',
+  'BOL:jhon-velasquez': 'https://img.a.transfermarkt.technology/portrait/big/960514-1757623026.jpeg?lm=4711',
+  'BOL:john-garcia': 'https://img.a.transfermarkt.technology/portrait/big/491670-1772545045.jpg?lm=4711',
+  'BOL:carlos-melgar': 'https://img.a.transfermarkt.technology/portrait/big/454652-1757624091.jpg?lm=4711',
+  'BOL:lucas-chavez': 'https://img.a.transfermarkt.technology/portrait/big/889403-1772545315.jpg?lm=4711',
+  'BOL:billy-arce': 'https://img.a.transfermarkt.technology/portrait/big/450237-1750354392.jpg?lm=4711',
+  'BOL:pato-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/66587-1757624003.jpeg?lm=4711',
+  'BOL:damian-batallini': 'https://img.a.transfermarkt.technology/portrait/big/421998-1757623571.jpeg?lm=4711',
+  'BOL:dairon-asprilla': 'https://img.a.transfermarkt.technology/portrait/big/260381-1711301550.jpg?lm=4711',
+  'BOL:bruno-miranda': 'https://img.a.transfermarkt.technology/portrait/big/431065-1521049537.jpg?lm=4711',
+  'BOL:dorny-romero': 'https://img.a.transfermarkt.technology/portrait/big/651026-1757622871.jpg?lm=4711',
+  'BOL:martin-cauteruccio': 'https://img.a.transfermarkt.technology/portrait/big/76599-1757623234.jpeg?lm=4711',
+};
+
+/* =========================================================================
+   CLUBES DO MUNDIAL — México, Ásia, África e Europa (modo individual)
+   -------------------------------------------------------------------------
+   Mesmo formato de data.js: Nome;POSIÇÃO;OVERALL;VALOR (€ mi).
+   Elencos do Transfermarkt (temporada 2026/27). Overall calculado pelo valor de mercado e idade.
+   Estes clubes só aparecem nas copas: não entram no draft nem no modo online.
+   ========================================================================= */
+const MUNDIAL_DATA = [
+  { id: 'CRZ', name: 'Cruz Azul', country: 'MEX', style: 'posse', c1: '#0033a0', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/3711.png', elenco: `
+Érik Lira;VOL;81;14
+José Paradela;MEI;80;9
+Willer Ditta;ZAG;79;7
+Kevin Mier;GOL;78;7
+Jeremy Márquez;VOL;78;7
+Carlos Rodríguez;VOL;78;6
+Agustín Palavecino;VOL;78;4.5
+Gonzalo Piovi;ZAG;76;2
+Nicolás Ibáñez;ATA;76;2
+Jesús Orozco Chiquete;ZAG;75;6
+Omar Campos;LE;74;5
+Carlos Rotondi;PE;74;3
+Gabriel Fernández;ATA;74;1.5
+Alan Mozo;LD;73;2.5
+Andrés Gudiño;GOL;72;2
+Luka Romero;MEI;72;4.5
+Alán Montes;ZAG;71;2
+Christian Ebere;ATA;71;1.5
+Ralph Orquin;LE;70;2
+Andrés Montaño;MEI;70;2
+Amaury García;VOL;68;1.5
+Juan Calero;ATA;68;1
+Ricardo Rodríguez;GOL;67;1
+Jorge Rodarte;ZAG;67;1.5
+Amaury Morales;PD;67;2.5
+Emmanuel Ochoa;GOL;64;1
+Mateo Levy;ATA;62;1
+Raymundo Rubio;ZAG;58;0.18
+Fernando Sámano;MEI;56;0.15
+Bryan Gamboa;ATA;56;
+Cristian Jiménez;VOL;54;0.1
+Rogelio González;PD;52;0.1` },
+
+  { id: 'HIL', name: 'Al-Hilal', country: 'SAU', style: 'posse', c1: '#0047ba', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/1114.png', elenco: `
+Gabriel Martinelli;PE;84;45
+Crysencio Summerville;PE;84;45
+Ollie Watkins;ATA;84;25
+Rúben Neves;VOL;83;25
+Theo Hernández;LE;82;20
+Sergej Milinković-Savić;VOL;82;12
+Kalidou Koulibaly;ZAG;81;4.5
+Yassine Bounou;GOL;80;3
+Kader Meïté;ATA;77;18
+Yusuf Akçiçek;ZAG;76;14
+Saïmon Bouabré;MEI;76;15
+Salem Al-Dawsari;PE;75;1.2
+Hassan Tambakti;ZAG;71;1.8
+Mohamed Kanno;VOL;71;0.8
+Moteb Al-Harbi;LE;69;1.4
+Murad Al-Hawsawi;VOL;69;1.4
+Mohammed Al-Owais;GOL;68;0.28
+Ali Lajami;ZAG;68;0.75
+Nasser Al-Dawsari;VOL;68;0.9
+Sabri Dahal;PD;67;2.5
+Sultan Mandash;PD;66;0.35
+Hamad Al-Yami;LD;65;0.5
+Mohammed Al-Yami;GOL;63;0.35
+Mohammed Mahzari;LD;63;0.6
+Nawaf Al-Habashi;PE;62;0.28
+Abdullah Al-Anazi;PE;56;0.15
+Rayan Al-Dossary;GOL;55;
+Suhayb Al-Zaid;VOL;55;0.15
+Mohamed Al-Sarnukh;LD;52;0.13` },
+
+  { id: 'AHL', name: 'Al Ahly', country: 'EGY', style: 'pressao', c1: '#c8102e', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/7.png', elenco: `
+Emam Ashour;VOL;77;5
+Marwan Ateya;VOL;76;4.5
+Achraf Bencharki;PE;76;2.2
+Zizo;PD;76;3.5
+Mohamed El Shenawy;GOL;73;0.4
+Mounsef Bakrar;ATA;73;3
+Mohamed Hany;LD;72;1.5
+Oufa Shobeir;GOL;71;2
+Soufiane Benjdida;ATA;71;2.2
+Youssef Belammari;LE;69;1.2
+Achraf Dari;ZAG;68;1
+Ahmed Kouka;VOL;68;1.2
+Reda Slim;PD;68;0.9
+Hady Reyad;ZAG;67;0.7
+Akram Tawfik;VOL;67;0.8
+Afsha;MEI;67;0.6
+Hussein El Shahat;PE;67;0.25
+Yassin Marei;ZAG;65;0.6
+Amr El Gazar;ZAG;65;0.55
+Yasser Ibrahim;ZAG;65;0.25
+Tawfik Mohamed;LE;64;0.5
+Ahmed Reda;VOL;64;0.5
+Taher Mohamed;PD;64;0.45
+Ali Mahmoud;VOL;63;0.55
+Omar El Saaiy;VOL;62;0.5
+Aqtay Abdallah;ATA;62;0.45
+Karim Fouad;LE;60;0.2
+Mahmoud Salah;PE;60;0.6
+Cristo;PD;60;0.3
+Kabaka;VOL;59;0.35
+Karim El Debes;LE;58;0.2
+Ahmed Eid;LD;58;0.15
+Ibrahim El Asyuti;LD;55;
+Mohamed Abdallah;PD;55;0.15
+Mohamed Raafat;ATA;55;
+Hamza Alaa;GOL;54;0.08
+Omar Moawad;PD;53;` },
+
+  { id: 'RMA', name: 'Real Madrid', country: 'ESP', style: 'contra', c1: '#ffffff', c2: '#febe10', crest: 'https://tmssl.akamaized.net/images/wappen/head/418.png', elenco: `
+Kylian Mbappé;ATA;90;200
+Vinicius Junior;PE;88;130
+Federico Valverde;VOL;87;90
+Jude Bellingham;MEI;87;160
+Marc Cucurella;LE;86;60
+Trent Alexander-Arnold;LD;86;60
+Aurélien Tchouaméni;VOL;86;70
+Thibaut Courtois;GOL;85;15
+Ibrahima Konaté;ZAG;85;45
+Arda Güler;MEI;85;100
+Bernardo Silva;MEI;85;22
+Álvaro Carreras;LE;84;50
+Denzel Dumfries;LD;84;25
+Eduardo Camavinga;VOL;84;50
+Yan Diomande;PD;84;120
+Rodrygo;PD;84;45
+Brahim Díaz;PD;84;35
+Dean Huijsen;ZAG;83;60
+Éder Militão;ZAG;82;18
+Carlos Espí;ATA;82;40
+Andriy Lunin;GOL;81;12
+Raúl Asencio;ZAG;81;18
+Antonio Rüdiger;ZAG;81;6
+Endrick;ATA;81;40
+Thiago Pitarch;VOL;78;20
+Ferland Mendy;LE;77;4
+Jorge Cestero;VOL;73;7.5` },
+
+  { id: 'PSG', name: 'Paris Saint-Germain', country: 'FRA', style: 'pressao', c1: '#004170', c2: '#da291c', crest: 'https://tmssl.akamaized.net/images/wappen/head/583.png', elenco: `
+Vitinha;VOL;88;140
+Khvicha Kvaratskhelia;PE;88;140
+Achraf Hakimi;LD;87;80
+Ousmane Dembélé;ATA;87;100
+Willian Pacho;ZAG;86;80
+Marquinhos;ZAG;86;28
+João Neves;VOL;86;140
+Désiré Doué;PD;86;120
+Nuno Mendes;LE;85;80
+Fabián Ruiz;VOL;85;30
+Ferran Torres;ATA;85;55
+Matvey Safonov;GOL;84;30
+Maghnes Akliouche;PD;84;50
+Ilya Zabarnyi;ZAG;83;40
+Lucas Hernández;LE;83;18
+Warren Zaïre-Emery;VOL;83;80
+Lucas Chevalier;GOL;82;22
+Mika Godts;PE;82;40
+Lucas Digne;LE;81;6
+Senny Mayulu;VOL;81;40
+Lucas Beraldo;ZAG;80;22
+Dro Fernández;MEI;76;15
+Quentin Ndjantou;PE;72;6
+Alessandro Longoni;GOL;56;0.3
+David Boly;LD;56;0.3` },
+
+  { id: 'BAY', name: 'Bayern de Munique', country: 'ALE', style: 'pressao', c1: '#dc052d', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/27.png', elenco: `
+Michael Olise;PD;88;180
+Harry Kane;ATA;88;60
+Dayot Upamecano;ZAG;86;75
+Luis Díaz;PE;86;70
+Manuel Neuer;GOL;85;4
+Aleksandar Pavlovic;VOL;85;90
+Joshua Kimmich;VOL;85;35
+Jamal Musiala;MEI;85;80
+Ismael Saibari;MEI;85;55
+Jonathan Tah;ZAG;84;28
+Nathaniel Brown;LE;84;50
+Alphonso Davies;LE;84;45
+Josip Stanisic;LD;84;40
+Konrad Laimer;LD;84;32
+Min-jae Kim;ZAG;83;20
+Tom Bischof;VOL;83;45
+Serge Gnabry;ATA;83;18
+Hiroki Ito;ZAG;82;18
+Lennart Karl;MEI;82;60
+Jonas Urbig;GOL;81;18
+Sacha Boey;LD;78;7
+Sven Ulreich;GOL;76;0.5
+Bara Sapoko Ndiaye;VOL;73;8
+David Santos Daiber;VOL;68;3` },
+
+  { id: 'MCI', name: 'Manchester City', country: 'ING', style: 'posse', c1: '#6cabdd', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/281.png', elenco: `
+Erling Haaland;ATA;89;220
+Enzo Fernández;VOL;87;120
+Marc Guéhi;ZAG;86;75
+Elliot Anderson;VOL;86;120
+Rayan Cherki;MEI;86;110
+Antoine Semenyo;PD;86;80
+Gianluigi Donnarumma;GOL;85;45
+Rúben Dias;ZAG;85;50
+Josko Gvardiol;LE;85;75
+Matheus Nunes;LD;85;45
+Phil Foden;MEI;85;65
+Jérémy Doku;PE;85;75
+Iliman Ndiaye;PE;85;65
+Nico O'Reilly;LE;84;70
+Rayan Aït-Nouri;LE;84;35
+Abdukodir Khusanov;ZAG;83;50
+Ayyoub Bouaddi;VOL;83;90
+Gerónimo Rulli;GOL;82;5
+Mateo Kovacic;VOL;82;10
+Rico Lewis;LD;81;25
+Allan;PD;81;30
+Vitor Reis;ZAG;80;30
+Ryan McAidoo;PD;73;8
+Marcus Bettinelli;GOL;68;0.3` },
+
+  { id: 'LIV', name: 'Liverpool', country: 'ING', style: 'pressao', c1: '#c8102e', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/31.png', elenco: `
+Dominik Szoboszlai;MEI;87;100
+Alexander Isak;ATA;87;90
+Alexis Mac Allister;VOL;86;70
+Bradley Barcola;PE;86;100
+Cody Gakpo;PE;86;75
+Alisson;GOL;85;15
+Virgil van Dijk;ZAG;85;15
+Ryan Gravenberch;VOL;85;75
+Florian Wirtz;MEI;85;85
+Hugo Ekitiké;ATA;85;80
+Jérémy Jacquet;ZAG;84;65
+Giorgi Mamardashvili;GOL;83;28
+Ronald Araújo;ZAG;83;25
+Milos Kerkez;LE;83;35
+Jeremie Frimpong;LD;83;30
+Víctor Muñoz;PE;83;40
+Rio Ngumoha;PE;82;50
+Joe Gomez;ZAG;81;11
+Conor Bradley;LD;81;20
+Federico Chiesa;PD;80;10
+Giovanni Leoni;ZAG;79;25
+Konstantinos Tsimikas;LE;78;4.5
+Wataru Endo;VOL;78;3
+Trey Nyoni;VOL;77;18
+Vítězslav Jaroš;GOL;76;5
+Lewis Koumas;ATA;75;8
+Freddie Woodman;GOL;74;3
+James McConnell;VOL;67;1.5
+Luke Chambers;LE;64;1
+Harvey Davies;GOL;62;0.5
+Jayden Danns;ATA;61;0.8` },
+
+  { id: 'BAR', name: 'Barcelona', country: 'ESP', style: 'posse', c1: '#a50044', c2: '#004d98', crest: 'https://tmssl.akamaized.net/images/wappen/head/131.png', elenco: `
+Rodri;VOL;87;60
+Pedri;VOL;87;150
+Jules Koundé;LD;86;55
+Fermín López;MEI;86;110
+Dani Olmo;MEI;86;60
+Anthony Gordon;PE;86;80
+Lamine Yamal;PD;86;220
+Raphinha;ATA;86;70
+Joan García;GOL;84;45
+Pau Cubarsí;ZAG;84;100
+Eric García;ZAG;84;45
+Gerard Martín;ZAG;83;40
+Alejandro Balde;LE;83;40
+Frenkie de Jong;VOL;83;25
+Karim Adeyemi;PD;83;40
+Gabriel Jesus;ATA;82;17
+João Cancelo;LD;81;7
+Marc Bernal;VOL;81;40
+Gavi;VOL;81;25
+Andreas Christensen;ZAG;80;8
+Xavi Espart;LD;79;25
+Dominik Livakovic;GOL;77;4
+Wojciech Szczęsny;GOL;76;0.8
+Roony Bardghji;PD;75;8
+Jesse Bisiwu;PE;73;8
+Hamza Abdelkarim;ATA;73;8
+Brian Fariñas;VOL;71;5` },
+
+  { id: 'CHE', name: 'Chelsea', country: 'ING', style: 'contra', c1: '#034694', c2: '#ffffff', crest: 'https://tmssl.akamaized.net/images/wappen/head/631.png', elenco: `
+Moisés Caicedo;VOL;87;100
+João Pedro;ATA;87;100
+Cole Palmer;MEI;86;110
+Morgan Rogers;PE;86;120
+Maxence Lacroix;ZAG;85;60
+Reece James;LD;85;60
+Pedro Neto;PD;85;60
+Emiliano Martínez;GOL;84;10
+Levi Colwill;ZAG;84;50
+Wesley Fofana;ZAG;83;32
+Marco Palestra;LD;83;45
+Malo Gusto;LD;83;35
+Estêvão;PD;83;80
+Pep Chavarría;LE;82;18
+Valentín Barco;VOL;82;40
+Mike Penders;GOL;81;25
+Jorrel Hato;LE;81;45
+Roméo Lavia;VOL;81;25
+Jamie Gittens;PE;81;25
+Geovany Quenda;PD;81;42
+Emmanuel Emegha;ATA;81;20
+Josh Acheampong;ZAG;80;30
+Danny Welbeck;ATA;80;3
+Jordan Henderson;VOL;78;1.2
+Aarón Anselmino;ZAG;76;10
+Gabriel Slonina;GOL;70;3
+Mahdi Nicoll-Jazuli;VOL;66;2
+Teddy Sharman-Lowe;GOL;62;0.5` },
+];
+/* Fotos (Transfermarkt) */
+const MUNDIAL_PHOTOS = {
+  'CRZ:kevin-mier': 'https://img.a.transfermarkt.technology/portrait/big/491542-1693600544.JPG?lm=4711',
+  'CRZ:andres-gudino': 'https://img.a.transfermarkt.technology/portrait/big/421920-1580829752.jpg?lm=4711',
+  'CRZ:ricardo-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/820227-1670612731.jpg?lm=4711',
+  'CRZ:emmanuel-ochoa': 'https://img.a.transfermarkt.technology/portrait/big/723386-1711615410.jpg?lm=4711',
+  'CRZ:willer-ditta': 'https://img.a.transfermarkt.technology/portrait/big/609255-1612186900.jpg?lm=4711',
+  'CRZ:jesus-orozco-chiquete': 'https://img.a.transfermarkt.technology/portrait/big/915155-1734275451.jpg?lm=4711',
+  'CRZ:alan-montes': 'https://img.a.transfermarkt.technology/portrait/big/796063-1757774332.jpg?lm=4711',
+  'CRZ:gonzalo-piovi': 'https://img.a.transfermarkt.technology/portrait/big/284120-1694003846.JPG?lm=4711',
+  'CRZ:raymundo-rubio': 'https://img.a.transfermarkt.technology/portrait/big/905089-1785858454.jpg?lm=4711',
+  'CRZ:omar-campos': 'https://img.a.transfermarkt.technology/portrait/big/854454-1709932126.jpg?lm=4711',
+  'CRZ:ralph-orquin': 'https://img.a.transfermarkt.technology/portrait/big/1041475-1727136841.jpg?lm=4711',
+  'CRZ:alan-mozo': 'https://img.a.transfermarkt.technology/portrait/big/397003-1589878901.jpg?lm=4711',
+  'CRZ:erik-lira': 'https://img.a.transfermarkt.technology/portrait/big/602324-1751873784.jpg?lm=4711',
+  'CRZ:amaury-garcia': 'https://img.a.transfermarkt.technology/portrait/big/690469-1672516415.jpg?lm=4711',
+  'CRZ:cristian-jimenez': 'https://img.a.transfermarkt.technology/portrait/big/881350-1787086080.jpg?lm=4711',
+  'CRZ:jeremy-marquez': 'https://img.a.transfermarkt.technology/portrait/big/737125-1634665873.jpg?lm=4711',
+  'CRZ:carlos-rodriguez': 'https://img.a.transfermarkt.technology/portrait/big/534620-1668453921.jpg?lm=4711',
+  'CRZ:agustin-palavecino': 'https://img.a.transfermarkt.technology/portrait/big/610590-1625772025.png?lm=4711',
+  'CRZ:jose-paradela': 'https://img.a.transfermarkt.technology/portrait/big/639152-1625771604.png?lm=4711',
+  'CRZ:luka-romero': 'https://img.a.transfermarkt.technology/portrait/big/769063-1695024330.jpg?lm=4711',
+  'CRZ:andres-montano': 'https://img.a.transfermarkt.technology/portrait/big/993722-1670615757.jpg?lm=4711',
+  'CRZ:carlos-rotondi': 'https://img.a.transfermarkt.technology/portrait/big/553422-1621170208.jpg?lm=4711',
+  'CRZ:amaury-morales': 'https://img.a.transfermarkt.technology/portrait/big/1118326-1733785214.jpg?lm=4711',
+  'CRZ:nicolas-ibanez': 'https://img.a.transfermarkt.technology/portrait/big/267753-1611773421.jpg?lm=4711',
+  'CRZ:christian-ebere': 'https://img.a.transfermarkt.technology/portrait/big/401932-1719947765.png?lm=4711',
+  'CRZ:gabriel-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/259930-1583507513.jpg?lm=4711',
+  'CRZ:juan-calero': 'https://img.a.transfermarkt.technology/portrait/big/354330-1488121891.jpg?lm=4711',
+  'CRZ:mateo-levy': 'https://img.a.transfermarkt.technology/portrait/big/1154123-1758536255.jpg?lm=4711',
+  'HIL:yassine-bounou': 'https://img.a.transfermarkt.technology/portrait/big/207834-1668503728.jpg?lm=4711',
+  'HIL:mohammed-al-yami': 'https://img.a.transfermarkt.technology/portrait/big/509914-1626956972.jpg?lm=4711',
+  'HIL:mohammed-al-owais': 'https://img.a.transfermarkt.technology/portrait/big/262845-1697051570.png?lm=4711',
+  'HIL:yusuf-akcicek': 'https://img.a.transfermarkt.technology/portrait/big/1100642-1728391534.JPG?lm=4711',
+  'HIL:kalidou-koulibaly': 'https://img.a.transfermarkt.technology/portrait/big/93128-1697050549.png?lm=4711',
+  'HIL:hassan-tambakti': 'https://img.a.transfermarkt.technology/portrait/big/509897-1697052892.png?lm=4711',
+  'HIL:ali-lajami': 'https://img.a.transfermarkt.technology/portrait/big/264909-1685034200.PNG?lm=4711',
+  'HIL:theo-hernandez': 'https://img.a.transfermarkt.technology/portrait/big/339808-1725532072.jpg?lm=4711',
+  'HIL:moteb-al-harbi': 'https://img.a.transfermarkt.technology/portrait/big/869509-1685911461.jpg?lm=4711',
+  'HIL:mohammed-mahzari': 'https://img.a.transfermarkt.technology/portrait/big/1169184-1791817087.jpg?lm=4711',
+  'HIL:hamad-al-yami': 'https://img.a.transfermarkt.technology/portrait/big/267967-1681409341.jpg?lm=4711',
+  'HIL:ruben-neves': 'https://img.a.transfermarkt.technology/portrait/big/225161-1749068833.jpg?lm=4711',
+  'HIL:sergej-milinkovic-savic': 'https://img.a.transfermarkt.technology/portrait/big/266302-1697051652.png?lm=4711',
+  'HIL:murad-al-hawsawi': 'https://img.a.transfermarkt.technology/portrait/big/1161121-1697980303.png?lm=4711',
+  'HIL:nasser-al-dawsari': 'https://img.a.transfermarkt.technology/portrait/big/509911-1681408247.jpg?lm=4711',
+  'HIL:mohamed-kanno': 'https://img.a.transfermarkt.technology/portrait/big/308120-1681408602.jpg?lm=4711',
+  'HIL:saimon-bouabre': 'https://img.a.transfermarkt.technology/portrait/big/955356-1693947953.png?lm=4711',
+  'HIL:gabriel-martinelli': 'https://img.a.transfermarkt.technology/portrait/big/655488-1682689091.jpg?lm=4711',
+  'HIL:crysencio-summerville': 'https://img.a.transfermarkt.technology/portrait/big/474701-1781510697.jpg?lm=4711',
+  'HIL:salem-al-dawsari': 'https://img.a.transfermarkt.technology/portrait/big/195332-1681408653.jpg?lm=4711',
+  'HIL:nawaf-al-habashi': 'https://img.a.transfermarkt.technology/portrait/big/606816-1728572407.png?lm=4711',
+  'HIL:abdullah-al-anazi': 'https://img.a.transfermarkt.technology/portrait/big/970663-1716739783.png?lm=4711',
+  'HIL:sabri-dahal': 'https://img.a.transfermarkt.technology/portrait/big/1238031-1765233932.png?lm=4711',
+  'HIL:sultan-mandash': 'https://img.a.transfermarkt.technology/portrait/big/210349-1697280616.png?lm=4711',
+  'HIL:ollie-watkins': 'https://img.a.transfermarkt.technology/portrait/big/324358-1708341279.jpg?lm=4711',
+  'HIL:kader-meite': 'https://img.a.transfermarkt.technology/portrait/big/1141560-1741011360.JPG?lm=4711',
+  'AHL:oufa-shobeir': 'https://img.a.transfermarkt.technology/portrait/big/661455-1780929517.jpg?lm=4711',
+  'AHL:mohamed-el-shenawy': 'https://img.a.transfermarkt.technology/portrait/big/134573-1561366941.jpg?lm=4711',
+  'AHL:hamza-alaa': 'https://img.a.transfermarkt.technology/portrait/big/820393-1680444641.jpg?lm=4711',
+  'AHL:achraf-dari': 'https://img.a.transfermarkt.technology/portrait/big/566823-1736168954.jpg?lm=4711',
+  'AHL:hady-reyad': 'https://img.a.transfermarkt.technology/portrait/big/582527-1538850923.jpg?lm=4711',
+  'AHL:yassin-marei': 'https://img.a.transfermarkt.technology/portrait/big/802892-1756443803.jpeg?lm=4711',
+  'AHL:amr-el-gazar': 'https://img.a.transfermarkt.technology/portrait/big/1268954-1739711675.jpeg?lm=4711',
+  'AHL:yasser-ibrahim': 'https://img.a.transfermarkt.technology/portrait/big/237425-1736170099.jpg?lm=4711',
+  'AHL:youssef-belammari': 'https://img.a.transfermarkt.technology/portrait/big/518804-1755166034.jpeg?lm=4711',
+  'AHL:karim-el-debes': 'https://img.a.transfermarkt.technology/portrait/big/801416-1736170046.jpg?lm=4711',
+  'AHL:karim-fouad': 'https://img.a.transfermarkt.technology/portrait/big/654461-1626634617.jpeg?lm=4711',
+  'AHL:mohamed-hany': 'https://img.a.transfermarkt.technology/portrait/big/343974-1704282414.jpg?lm=4711',
+  'AHL:ahmed-eid': 'https://img.a.transfermarkt.technology/portrait/big/731667-1658515738.jpg?lm=4711',
+  'AHL:marwan-ateya': 'https://img.a.transfermarkt.technology/portrait/big/734542-1675882177.jpeg?lm=4711',
+  'AHL:ahmed-kouka': 'https://img.a.transfermarkt.technology/portrait/big/789005-1701464901.jpeg?lm=4711',
+  'AHL:akram-tawfik': 'https://img.a.transfermarkt.technology/portrait/big/416148-1736168508.jpg?lm=4711',
+  'AHL:emam-ashour': 'https://img.a.transfermarkt.technology/portrait/big/604008-1638630901.jpg?lm=4711',
+  'AHL:ali-mahmoud': 'https://img.a.transfermarkt.technology/portrait/big/1339221-1777873236.JPG?lm=4711',
+  'AHL:ahmed-reda': 'https://img.a.transfermarkt.technology/portrait/big/1029240-1741809932.jpeg?lm=4711',
+  'AHL:omar-el-saaiy': 'https://img.a.transfermarkt.technology/portrait/big/1036414-1736167318.jpg?lm=4711',
+  'AHL:kabaka': 'https://img.a.transfermarkt.technology/portrait/big/1158728-1757611072.png?lm=4711',
+  'AHL:afsha': 'https://img.a.transfermarkt.technology/portrait/big/308472-1619018466.jpg?lm=4711',
+  'AHL:achraf-bencharki': 'https://img.a.transfermarkt.technology/portrait/big/361925-1743947720.JPG?lm=4711',
+  'AHL:mahmoud-salah': 'https://img.a.transfermarkt.technology/portrait/big/1438953-1778787381.JPG?lm=4711',
+  'AHL:hussein-el-shahat': 'https://img.a.transfermarkt.technology/portrait/big/344737-1608389968.jpg?lm=4711',
+  'AHL:zizo': 'https://img.a.transfermarkt.technology/portrait/big/320722-1780899553.jpg?lm=4711',
+  'AHL:reda-slim': 'https://img.a.transfermarkt.technology/portrait/big/689431-1628363872.jpg?lm=4711',
+  'AHL:taher-mohamed': 'https://img.a.transfermarkt.technology/portrait/big/310645-1619019411.jpg?lm=4711',
+  'AHL:cristo': 'https://img.a.transfermarkt.technology/portrait/big/950684-1675882270.jpeg?lm=4711',
+  'AHL:mohamed-abdallah': 'https://img.a.transfermarkt.technology/portrait/big/1158730-1745846269.jpeg?lm=4711',
+  'AHL:mounsef-bakrar': 'https://img.a.transfermarkt.technology/portrait/big/854382-1740920416.jpg?lm=4711',
+  'AHL:soufiane-benjdida': 'https://img.a.transfermarkt.technology/portrait/big/913361-1671652730.jpeg?lm=4711',
+  'AHL:aqtay-abdallah': 'https://img.a.transfermarkt.technology/portrait/big/1420914-1777873390.JPG?lm=4711',
+  'AHL:mohamed-raafat': 'https://img.a.transfermarkt.technology/portrait/big/1296346-1746556359.jpeg?lm=4711',
+  'RMA:thibaut-courtois': 'https://img.a.transfermarkt.technology/portrait/big/108390-1717280733.jpg?lm=4711',
+  'RMA:andriy-lunin': 'https://img.a.transfermarkt.technology/portrait/big/404839-1701294131.jpg?lm=4711',
+  'RMA:dean-huijsen': 'https://img.a.transfermarkt.technology/portrait/big/890290-1750251451.jpg?lm=4711',
+  'RMA:ibrahima-konate': 'https://img.a.transfermarkt.technology/portrait/big/357119-1669190550.jpg?lm=4711',
+  'RMA:raul-asencio': 'https://img.a.transfermarkt.technology/portrait/big/935245-1731168094.jpg?lm=4711',
+  'RMA:eder-militao': 'https://img.a.transfermarkt.technology/portrait/big/401530-1719653438.jpg?lm=4711',
+  'RMA:antonio-rudiger': 'https://img.a.transfermarkt.technology/portrait/big/86202-1684484602.jpg?lm=4711',
+  'RMA:marc-cucurella': 'https://img.a.transfermarkt.technology/portrait/big/284857-1794558977.jpg?lm=4711',
+  'RMA:alvaro-carreras': 'https://img.a.transfermarkt.technology/portrait/big/811778-1737497415.jpg?lm=4711',
+  'RMA:ferland-mendy': 'https://img.a.transfermarkt.technology/portrait/big/291417-1701294025.jpg?lm=4711',
+  'RMA:trent-alexander-arnold': 'https://img.a.transfermarkt.technology/portrait/big/314353-1701680958.jpg?lm=4711',
+  'RMA:denzel-dumfries': 'https://img.a.transfermarkt.technology/portrait/big/321528-1746042223.jpg?lm=4711',
+  'RMA:aurelien-tchouameni': 'https://img.a.transfermarkt.technology/portrait/big/413112-1668500754.jpg?lm=4711',
+  'RMA:federico-valverde': 'https://img.a.transfermarkt.technology/portrait/big/369081-1731018042.jpg?lm=4711',
+  'RMA:eduardo-camavinga': 'https://img.a.transfermarkt.technology/portrait/big/640428-1668500874.jpg?lm=4711',
+  'RMA:thiago-pitarch': 'https://img.a.transfermarkt.technology/portrait/big/1375227-1755633821.jpg?lm=4711',
+  'RMA:jorge-cestero': 'https://img.a.transfermarkt.technology/portrait/big/1186235-1759738619.jpg?lm=4711',
+  'RMA:jude-bellingham': 'https://img.a.transfermarkt.technology/portrait/big/581678-1748102891.jpg?lm=4711',
+  'RMA:arda-guler': 'https://img.a.transfermarkt.technology/portrait/big/861410-1791212860.jpg?lm=4711',
+  'RMA:bernardo-silva': 'https://img.a.transfermarkt.technology/portrait/big/241641-1684311533.jpg?lm=4711',
+  'RMA:vinicius-junior': 'https://img.a.transfermarkt.technology/portrait/big/371998-1792009724.png?lm=4711',
+  'RMA:yan-diomande': 'https://img.a.transfermarkt.technology/portrait/big/1390649-1759779499.jpg?lm=4711',
+  'RMA:rodrygo': 'https://img.a.transfermarkt.technology/portrait/big/412363-1763041611.jpg?lm=4711',
+  'RMA:brahim-diaz': 'https://img.a.transfermarkt.technology/portrait/big/314678-1744193327.jpg?lm=4711',
+  'RMA:kylian-mbappe': 'https://img.a.transfermarkt.technology/portrait/big/342229-1789750273.jpg?lm=4711',
+  'RMA:endrick': 'https://img.a.transfermarkt.technology/portrait/big/971570-1782847902.jpg?lm=4711',
+  'RMA:carlos-espi': 'https://img.a.transfermarkt.technology/portrait/big/1063338-1759409131.jpg?lm=4711',
+  'PSG:matvey-safonov': 'https://img.a.transfermarkt.technology/portrait/big/318470-1732658603.jpg?lm=4711',
+  'PSG:lucas-chevalier': 'https://img.a.transfermarkt.technology/portrait/big/463600-1708342501.jpg?lm=4711',
+  'PSG:alessandro-longoni': 'https://img.a.transfermarkt.technology/portrait/big/1074986-1762506045.jpg?lm=4711',
+  'PSG:willian-pacho': 'https://img.a.transfermarkt.technology/portrait/big/661171-1696508666.jpg?lm=4711',
+  'PSG:ilya-zabarnyi': 'https://img.a.transfermarkt.technology/portrait/big/659089-1760065378.jpg?lm=4711',
+  'PSG:marquinhos': 'https://img.a.transfermarkt.technology/portrait/big/181767-1672303747.jpg?lm=4711',
+  'PSG:lucas-beraldo': 'https://img.a.transfermarkt.technology/portrait/big/872171-1715107660.jpg?lm=4711',
+  'PSG:nuno-mendes': 'https://img.a.transfermarkt.technology/portrait/big/616341-1749417164.jpg?lm=4711',
+  'PSG:lucas-hernandez': 'https://img.a.transfermarkt.technology/portrait/big/281963-1667830435.jpg?lm=4711',
+  'PSG:lucas-digne': 'https://img.a.transfermarkt.technology/portrait/big/126664-1736160616.jpg?lm=4711',
+  'PSG:achraf-hakimi': 'https://img.a.transfermarkt.technology/portrait/big/398073-1672304327.jpg?lm=4711',
+  'PSG:david-boly': 'https://img.a.transfermarkt.technology/portrait/big/1193405-1765213774.jpg?lm=4711',
+  'PSG:vitinha': 'https://img.a.transfermarkt.technology/portrait/big/487469-1749415169.jpg?lm=4711',
+  'PSG:joao-neves': 'https://img.a.transfermarkt.technology/portrait/big/670681-1701295511.jpg?lm=4711',
+  'PSG:warren-zaire-emery': 'https://img.a.transfermarkt.technology/portrait/big/810092-1777411744.jpg?lm=4711',
+  'PSG:senny-mayulu': 'https://img.a.transfermarkt.technology/portrait/big/903693-1794821976.jpg?lm=4711',
+  'PSG:fabian-ruiz': 'https://img.a.transfermarkt.technology/portrait/big/350219-1718958379.jpg?lm=4711',
+  'PSG:dro-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/1071596-1793742650.jpg?lm=4711',
+  'PSG:khvicha-kvaratskhelia': 'https://img.a.transfermarkt.technology/portrait/big/502670-1777411223.jpg?lm=4711',
+  'PSG:mika-godts': 'https://img.a.transfermarkt.technology/portrait/big/748804-1793744689.jpg?lm=4711',
+  'PSG:quentin-ndjantou': 'https://img.a.transfermarkt.technology/portrait/big/1053208-1759747972.jpg?lm=4711',
+  'PSG:desire-doue': 'https://img.a.transfermarkt.technology/portrait/big/914562-1793742713.jpg?lm=4711',
+  'PSG:maghnes-akliouche': 'https://img.a.transfermarkt.technology/portrait/big/745200-1717406573.jpg?lm=4711',
+  'PSG:ousmane-dembele': 'https://img.a.transfermarkt.technology/portrait/big/288230-1684148641.jpg?lm=4711',
+  'PSG:ferran-torres': 'https://img.a.transfermarkt.technology/portrait/big/398184-1779789996.jpg?lm=4711',
+  'BAY:jonas-urbig': 'https://img.a.transfermarkt.technology/portrait/big/607720-1737037032.jpg?lm=4711',
+  'BAY:manuel-neuer': 'https://img.a.transfermarkt.technology/portrait/big/17259-1762943283.jpg?lm=4711',
+  'BAY:sven-ulreich': 'https://img.a.transfermarkt.technology/portrait/big/40680-1700659982.jpg?lm=4711',
+  'BAY:dayot-upamecano': 'https://img.a.transfermarkt.technology/portrait/big/344695-1701245272.jpg?lm=4711',
+  'BAY:jonathan-tah': 'https://img.a.transfermarkt.technology/portrait/big/196357-1789742523.jpg?lm=4711',
+  'BAY:min-jae-kim': 'https://img.a.transfermarkt.technology/portrait/big/503482-1700208062.jpg?lm=4711',
+  'BAY:hiroki-ito': 'https://img.a.transfermarkt.technology/portrait/big/353892-1778846469.jpg?lm=4711',
+  'BAY:nathaniel-brown': 'https://img.a.transfermarkt.technology/portrait/big/691892-1788794790.jpg?lm=4711',
+  'BAY:alphonso-davies': 'https://img.a.transfermarkt.technology/portrait/big/424204-1711745534.jpg?lm=4711',
+  'BAY:josip-stanisic': 'https://img.a.transfermarkt.technology/portrait/big/483046-1716966862.jpg?lm=4711',
+  'BAY:konrad-laimer': 'https://img.a.transfermarkt.technology/portrait/big/223967-1700659266.jpg?lm=4711',
+  'BAY:sacha-boey': 'https://img.a.transfermarkt.technology/portrait/big/475413-1706907003.jpg?lm=4711',
+  'BAY:aleksandar-pavlovic': 'https://img.a.transfermarkt.technology/portrait/big/792380-1727098078.jpg?lm=4711',
+  'BAY:joshua-kimmich': 'https://img.a.transfermarkt.technology/portrait/big/161056-1794904848.jpg?lm=4711',
+  'BAY:david-santos-daiber': 'https://img.a.transfermarkt.technology/portrait/big/1118495-1790773477.jpg?lm=4711',
+  'BAY:tom-bischof': 'https://img.a.transfermarkt.technology/portrait/big/822959-1758269709.jpg?lm=4711',
+  'BAY:bara-sapoko-ndiaye': 'https://img.a.transfermarkt.technology/portrait/big/1497653-1778847569.jpg?lm=4711',
+  'BAY:jamal-musiala': 'https://img.a.transfermarkt.technology/portrait/big/580195-1781163507.jpg?lm=4711',
+  'BAY:lennart-karl': 'https://img.a.transfermarkt.technology/portrait/big/1075147-1759417800.jpg?lm=4711',
+  'BAY:ismael-saibari': 'https://img.a.transfermarkt.technology/portrait/big/702869-1783322302.jpg?lm=4711',
+  'BAY:luis-diaz': 'https://img.a.transfermarkt.technology/portrait/big/480692-1757938077.jpg?lm=4711',
+  'BAY:michael-olise': 'https://img.a.transfermarkt.technology/portrait/big/566723-1762944477.jpg?lm=4711',
+  'BAY:serge-gnabry': 'https://img.a.transfermarkt.technology/portrait/big/159471-1759909173.jpg?lm=4711',
+  'BAY:harry-kane': 'https://img.a.transfermarkt.technology/portrait/big/132098-1700211169.jpg?lm=4711',
+  'MCI:gianluigi-donnarumma': 'https://img.a.transfermarkt.technology/portrait/big/315858-1761076746.jpg?lm=4711',
+  'MCI:geronimo-rulli': 'https://img.a.transfermarkt.technology/portrait/big/229604-1698670758.jpg?lm=4711',
+  'MCI:marcus-bettinelli': 'https://img.a.transfermarkt.technology/portrait/big/116648-1700671752.jpg?lm=4711',
+  'MCI:marc-guehi': 'https://img.a.transfermarkt.technology/portrait/big/392757-1683030598.jpg?lm=4711',
+  'MCI:ruben-dias': 'https://img.a.transfermarkt.technology/portrait/big/258004-1684921271.jpg?lm=4711',
+  'MCI:abdukodir-khusanov': 'https://img.a.transfermarkt.technology/portrait/big/763079-1791350691.jpg?lm=4711',
+  'MCI:vitor-reis': 'https://img.a.transfermarkt.technology/portrait/big/1005575-1788354130.jpg?lm=4711',
+  'MCI:josko-gvardiol': 'https://img.a.transfermarkt.technology/portrait/big/475959-1713391602.jpg?lm=4711',
+  'MCI:nico-o-reilly': 'https://img.a.transfermarkt.technology/portrait/big/743413-1751367149.jpg?lm=4711',
+  'MCI:rayan-ait-nouri': 'https://img.a.transfermarkt.technology/portrait/big/578391-1761076429.jpg?lm=4711',
+  'MCI:matheus-nunes': 'https://img.a.transfermarkt.technology/portrait/big/601883-1761076097.jpg?lm=4711',
+  'MCI:rico-lewis': 'https://img.a.transfermarkt.technology/portrait/big/701057-1788354425.jpg?lm=4711',
+  'MCI:elliot-anderson': 'https://img.a.transfermarkt.technology/portrait/big/567576-1696453772.jpg?lm=4711',
+  'MCI:ayyoub-bouaddi': 'https://img.a.transfermarkt.technology/portrait/big/1097139-1741119960.jpg?lm=4711',
+  'MCI:enzo-fernandez': 'https://img.a.transfermarkt.technology/portrait/big/648195-1669894717.jpg?lm=4711',
+  'MCI:mateo-kovacic': 'https://img.a.transfermarkt.technology/portrait/big/51471-1682668192.jpg?lm=4711',
+  'MCI:rayan-cherki': 'https://img.a.transfermarkt.technology/portrait/big/607223-1773302431.jpg?lm=4711',
+  'MCI:phil-foden': 'https://img.a.transfermarkt.technology/portrait/big/406635-1668524492.jpg?lm=4711',
+  'MCI:jeremy-doku': 'https://img.a.transfermarkt.technology/portrait/big/486049-1743670159.jpg?lm=4711',
+  'MCI:iliman-ndiaye': 'https://img.a.transfermarkt.technology/portrait/big/623570-1765811829.jpg?lm=4711',
+  'MCI:antoine-semenyo': 'https://img.a.transfermarkt.technology/portrait/big/583255-1737452028.jpg?lm=4711',
+  'MCI:allan': 'https://img.a.transfermarkt.technology/portrait/big/1082631-1788354346.jpg?lm=4711',
+  'MCI:ryan-mcaidoo': 'https://img.a.transfermarkt.technology/portrait/big/1187640-1788354267.jpg?lm=4711',
+  'MCI:erling-haaland': 'https://img.a.transfermarkt.technology/portrait/big/418560-1788115885.jpg?lm=4711',
+  'LIV:giorgi-mamardashvili': 'https://img.a.transfermarkt.technology/portrait/big/502676-1716542116.jpg?lm=4711',
+  'LIV:alisson': 'https://img.a.transfermarkt.technology/portrait/big/105470-1780389358.jpg?lm=4711',
+  'LIV:vitezslav-jaros': 'https://img.a.transfermarkt.technology/portrait/big/486604-1696603392.jpg?lm=4711',
+  'LIV:freddie-woodman': 'https://img.a.transfermarkt.technology/portrait/big/226049-1737883837.jpg?lm=4711',
+  'LIV:harvey-davies': 'https://img.a.transfermarkt.technology/portrait/big/706815-1755504936.jpg?lm=4711',
+  'LIV:jeremy-jacquet': 'https://img.a.transfermarkt.technology/portrait/big/1004301-1714503850.jpg?lm=4711',
+  'LIV:giovanni-leoni': 'https://img.a.transfermarkt.technology/portrait/big/1086619-1751532399.jpg?lm=4711',
+  'LIV:ronald-araujo': 'https://img.a.transfermarkt.technology/portrait/big/480267-1788427734.jpg?lm=4711',
+  'LIV:virgil-van-dijk': 'https://img.a.transfermarkt.technology/portrait/big/139208-1702049837.jpg?lm=4711',
+  'LIV:joe-gomez': 'https://img.a.transfermarkt.technology/portrait/big/256178-1746645094.jpg?lm=4711',
+  'LIV:milos-kerkez': 'https://img.a.transfermarkt.technology/portrait/big/730861-1773172293.jpg?lm=4711',
+  'LIV:konstantinos-tsimikas': 'https://img.a.transfermarkt.technology/portrait/big/338070-1682088468.jpg?lm=4711',
+  'LIV:luke-chambers': 'https://img.a.transfermarkt.technology/portrait/big/670861-1698353801.jpg?lm=4711',
+  'LIV:jeremie-frimpong': 'https://img.a.transfermarkt.technology/portrait/big/484547-1788428543.jpg?lm=4711',
+  'LIV:conor-bradley': 'https://img.a.transfermarkt.technology/portrait/big/624258-1762340233.jpg?lm=4711',
+  'LIV:ryan-gravenberch': 'https://img.a.transfermarkt.technology/portrait/big/478573-1718097194.jpg?lm=4711',
+  'LIV:wataru-endo': 'https://img.a.transfermarkt.technology/portrait/big/146310-1657181542.jpg?lm=4711',
+  'LIV:alexis-mac-allister': 'https://img.a.transfermarkt.technology/portrait/big/534033-1669835342.jpg?lm=4711',
+  'LIV:trey-nyoni': 'https://img.a.transfermarkt.technology/portrait/big/1045123-1708933240.jpg?lm=4711',
+  'LIV:james-mcconnell': 'https://img.a.transfermarkt.technology/portrait/big/845289-1698353591.jpg?lm=4711',
+  'LIV:dominik-szoboszlai': 'https://img.a.transfermarkt.technology/portrait/big/451276-1758715234.jpg?lm=4711',
+  'LIV:florian-wirtz': 'https://img.a.transfermarkt.technology/portrait/big/598577-1781163178.jpg?lm=4711',
+  'LIV:bradley-barcola': 'https://img.a.transfermarkt.technology/portrait/big/708265-1780989250.jpg?lm=4711',
+  'LIV:cody-gakpo': 'https://img.a.transfermarkt.technology/portrait/big/434675-1682690965.jpg?lm=4711',
+  'LIV:rio-ngumoha': 'https://img.a.transfermarkt.technology/portrait/big/1108466-1792007527.jpg?lm=4711',
+  'LIV:victor-munoz': 'https://img.a.transfermarkt.technology/portrait/big/935231-1788428393.jpg?lm=4711',
+  'LIV:federico-chiesa': 'https://img.a.transfermarkt.technology/portrait/big/341092-1663576975.jpg?lm=4711',
+  'LIV:alexander-isak': 'https://img.a.transfermarkt.technology/portrait/big/349066-1680791339.jpg?lm=4711',
+  'LIV:hugo-ekitike': 'https://img.a.transfermarkt.technology/portrait/big/709726-1758714741.jpg?lm=4711',
+  'LIV:lewis-koumas': 'https://img.a.transfermarkt.technology/portrait/big/922462-1708346761.jpg?lm=4711',
+  'LIV:jayden-danns': 'https://img.a.transfermarkt.technology/portrait/big/939290-1709192145.jpg?lm=4711',
+  'BAR:joan-garcia': 'https://img.a.transfermarkt.technology/portrait/big/561613-1747386081.jpg?lm=4711',
+  'BAR:dominik-livakovic': 'https://img.a.transfermarkt.technology/portrait/big/205927-1757500641.jpg?lm=4711',
+  'BAR:wojciech-szczesny': 'https://img.a.transfermarkt.technology/portrait/big/44058-1744278078.jpg?lm=4711',
+  'BAR:pau-cubarsi': 'https://img.a.transfermarkt.technology/portrait/big/962110-1712779232.jpg?lm=4711',
+  'BAR:eric-garcia': 'https://img.a.transfermarkt.technology/portrait/big/466794-1788248040.jpg?lm=4711',
+  'BAR:gerard-martin': 'https://img.a.transfermarkt.technology/portrait/big/705395-1730119053.jpg?lm=4711',
+  'BAR:andreas-christensen': 'https://img.a.transfermarkt.technology/portrait/big/196948-1668183241.jpg?lm=4711',
+  'BAR:alejandro-balde': 'https://img.a.transfermarkt.technology/portrait/big/636688-1662836200.jpg?lm=4711',
+  'BAR:jules-kounde': 'https://img.a.transfermarkt.technology/portrait/big/411975-1702502639.jpg?lm=4711',
+  'BAR:xavi-espart': 'https://img.a.transfermarkt.technology/portrait/big/1018912-1768246502.jpg?lm=4711',
+  'BAR:joao-cancelo': 'https://img.a.transfermarkt.technology/portrait/big/182712-1793741432.jpg?lm=4711',
+  'BAR:rodri': 'https://img.a.transfermarkt.technology/portrait/big/357565-1788247677.jpg?lm=4711',
+  'BAR:marc-bernal': 'https://img.a.transfermarkt.technology/portrait/big/1018920-1724052540.jpg?lm=4711',
+  'BAR:pedri': 'https://img.a.transfermarkt.technology/portrait/big/683840-1744278342.jpg?lm=4711',
+  'BAR:gavi': 'https://img.a.transfermarkt.technology/portrait/big/646740-1682685701.jpg?lm=4711',
+  'BAR:frenkie-de-jong': 'https://img.a.transfermarkt.technology/portrait/big/326330-1746041680.jpg?lm=4711',
+  'BAR:brian-farinas': 'https://img.a.transfermarkt.technology/portrait/big/938154-1787555540.jpg?lm=4711',
+  'BAR:fermin-lopez': 'https://img.a.transfermarkt.technology/portrait/big/636703-1794558826.jpg?lm=4711',
+  'BAR:dani-olmo': 'https://img.a.transfermarkt.technology/portrait/big/293385-1780663091.jpg?lm=4711',
+  'BAR:anthony-gordon': 'https://img.a.transfermarkt.technology/portrait/big/503733-1761080304.jpg?lm=4711',
+  'BAR:jesse-bisiwu': 'https://img.a.transfermarkt.technology/portrait/big/1105549-1788247960.jpg?lm=4711',
+  'BAR:lamine-yamal': 'https://img.a.transfermarkt.technology/portrait/big/937958-1773173768.jpg?lm=4711',
+  'BAR:karim-adeyemi': 'https://img.a.transfermarkt.technology/portrait/big/496094-1788248133.jpg?lm=4711',
+  'BAR:roony-bardghji': 'https://img.a.transfermarkt.technology/portrait/big/792331-1667420074.jpg?lm=4711',
+  'BAR:raphinha': 'https://img.a.transfermarkt.technology/portrait/big/411295-1793741093.jpg?lm=4711',
+  'BAR:gabriel-jesus': 'https://img.a.transfermarkt.technology/portrait/big/363205-1669711141.jpg?lm=4711',
+  'BAR:hamza-abdelkarim': 'https://img.a.transfermarkt.technology/portrait/big/1259085-1780899447.jpg?lm=4711',
+  'CHE:mike-penders': 'https://img.a.transfermarkt.technology/portrait/big/834397-1782074650.jpg?lm=4711',
+  'CHE:emiliano-martinez': 'https://img.a.transfermarkt.technology/portrait/big/111873-1668180824.jpg?lm=4711',
+  'CHE:gabriel-slonina': 'https://img.a.transfermarkt.technology/portrait/big/656316-1645958054.jpg?lm=4711',
+  'CHE:teddy-sharman-lowe': 'https://img.a.transfermarkt.technology/portrait/big/731466-1656922515.jpg?lm=4711',
+  'CHE:maxence-lacroix': 'https://img.a.transfermarkt.technology/portrait/big/434224-1657202248.jpg?lm=4711',
+  'CHE:levi-colwill': 'https://img.a.transfermarkt.technology/portrait/big/614258-1694614507.jpg?lm=4711',
+  'CHE:wesley-fofana': 'https://img.a.transfermarkt.technology/portrait/big/475411-1683899212.jpg?lm=4711',
+  'CHE:josh-acheampong': 'https://img.a.transfermarkt.technology/portrait/big/1004708-1715156243.jpg?lm=4711',
+  'CHE:aaron-anselmino': 'https://img.a.transfermarkt.technology/portrait/big/1145504-1766483410.jpg?lm=4711',
+  'CHE:jorrel-hato': 'https://img.a.transfermarkt.technology/portrait/big/904802-1701361717.jpg?lm=4711',
+  'CHE:pep-chavarria': 'https://img.a.transfermarkt.technology/portrait/big/596122-1744713547.jpg?lm=4711',
+  'CHE:reece-james': 'https://img.a.transfermarkt.technology/portrait/big/472423-1683900849.jpg?lm=4711',
+  'CHE:marco-palestra': 'https://img.a.transfermarkt.technology/portrait/big/895937-1704902310.jpg?lm=4711',
+  'CHE:malo-gusto': 'https://img.a.transfermarkt.technology/portrait/big/620322-1752061866.jpg?lm=4711',
+  'CHE:moises-caicedo': 'https://img.a.transfermarkt.technology/portrait/big/687626-1660729724.jpg?lm=4711',
+  'CHE:romeo-lavia': 'https://img.a.transfermarkt.technology/portrait/big/628451-1683898478.jpg?lm=4711',
+  'CHE:valentin-barco': 'https://img.a.transfermarkt.technology/portrait/big/849410-1791209357.jpg?lm=4711',
+  'CHE:mahdi-nicoll-jazuli': 'https://img.a.transfermarkt.technology/portrait/big/1353008-1771107207.jpg?lm=4711',
+  'CHE:jordan-henderson': 'https://img.a.transfermarkt.technology/portrait/big/61651-1662621084.jpg?lm=4711',
+  'CHE:cole-palmer': 'https://img.a.transfermarkt.technology/portrait/big/568177-1712320986.jpg?lm=4711',
+  'CHE:morgan-rogers': 'https://img.a.transfermarkt.technology/portrait/big/503743-1793960714.jpg?lm=4711',
+  'CHE:jamie-gittens': 'https://img.a.transfermarkt.technology/portrait/big/670882-1736780080.jpg?lm=4711',
+  'CHE:estevao': 'https://img.a.transfermarkt.technology/portrait/big/1056993-1766148652.jpg?lm=4711',
+  'CHE:pedro-neto': 'https://img.a.transfermarkt.technology/portrait/big/487465-1763106447.jpg?lm=4711',
+  'CHE:geovany-quenda': 'https://img.a.transfermarkt.technology/portrait/big/1138758-1761232238.jpg?lm=4711',
+  'CHE:joao-pedro': 'https://img.a.transfermarkt.technology/portrait/big/626724-1724792744.jpg?lm=4711',
+  'CHE:emmanuel-emegha': 'https://img.a.transfermarkt.technology/portrait/big/559328-1732575392.png?lm=4711',
+  'CHE:danny-welbeck': 'https://img.a.transfermarkt.technology/portrait/big/67063-1746437656.jpg?lm=4711',
+};
+
+/* =========================================================================
    MOTOR DO JOGO — dados, formações, força dos times e simulação
    ========================================================================= */
 
