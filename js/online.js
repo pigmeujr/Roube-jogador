@@ -71,16 +71,20 @@ async function onAct(action, payload, okMsg) {
 }
 
 /* ---------- sala: carregar e sincronizar (Realtime) ---------- */
+const ON_MATCH_COLS = 'id, room_id, edition, round, home, away, home_goals, away_goals, winner, steal_status, stage, label, group_key, created_at';
 async function onLoadRoom(roomId) {
   const c = ON.client;
   // várias recargas podem rodar juntas (eventos do Realtime); uma resposta atrasada não pode
   // sobrescrever dados mais novos (isso apagava a partida recém-simulada e pulava a animação)
   const seq = ON.loadSeq = (ON.loadSeq || 0) + 1;
+  // partidas: só as colunas leves (sem os lances) e só da edição atual em diante; os lances (result, ~3 KB
+  // cada) vêm depois e ficam guardados: só baixa de novo partida nova, ao vivo ou que mudou de situação
+  const knownEd = ON.room && ON.room.id === roomId ? (ON.room.edition || 1) : 1;
   const [room, players, squads, matches, transfers, tactic, picks] = await Promise.all([
     c.from('rooms').select('*').eq('id', roomId).maybeSingle(),
     c.from('room_players').select('*').eq('room_id', roomId).order('seat'),
     c.from('squads').select('*').eq('room_id', roomId),
-    c.from('matches').select('*').eq('room_id', roomId).order('created_at'),
+    c.from('matches').select(ON_MATCH_COLS).eq('room_id', roomId).gte('edition', knownEd).order('created_at'),
     c.from('transfers').select('*').eq('room_id', roomId).order('created_at'),
     c.from('tactics').select('tactic, takers').eq('room_id', roomId).eq('user_id', ON.user.id).maybeSingle(),
     c.from('draft_picks').select('*').eq('room_id', roomId).order('pick_no'),
@@ -90,6 +94,18 @@ async function onLoadRoom(roomId) {
   if (err) { ON.lastErr = err.error; return null; }
   if (!room.data) return false;
   if (seq < (ON.appliedSeq || 0) || ON.roomId !== roomId) return true; // resposta velha: ignora
+  // lances das partidas: usa os guardados e baixa só o que falta
+  const cache = ON.resCache = ON.resCache && ON.resCache.room === roomId ? ON.resCache : { room: roomId, by: {} };
+  const ed0 = room.data.edition || 1;
+  const need = (matches.data || []).filter(m => (m.edition || 1) === ed0 && (!cache.by[m.id] || cache.by[m.id].st !== m.steal_status || m.steal_status === 'live' || cache.by[m.id].g !== m.home_goals + ':' + m.away_goals)).map(m => m.id);
+  if (need.length) {
+    const r = await c.from('matches').select('id, result').in('id', need);
+    if (r.error) { ON.lastErr = r.error; return null; }
+    const st = Object.fromEntries((matches.data || []).map(m => [m.id, m]));
+    for (const x of r.data || []) { const m = st[x.id]; cache.by[x.id] = { result: x.result, st: m.steal_status, g: m.home_goals + ':' + m.away_goals }; }
+    if (seq < (ON.appliedSeq || 0) || ON.roomId !== roomId) return true;
+  }
+  (matches.data || []).forEach(m => { const x = cache.by[m.id]; m.result = x ? x.result : { events: [], stats: {}, added: 3 }; });
   ON.appliedSeq = seq;
   ON.room = room.data; ON.players = players.data || []; ON.picks = picks.data || [];
   ON.squads = Object.fromEntries((squads.data || []).map(s => [s.user_id, s]));
