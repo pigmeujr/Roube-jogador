@@ -203,6 +203,7 @@ function onRefresh(now) {
     }
     if (ON.roomId !== roomId) return;
     if (ok === null) { ON.retryT = setTimeout(() => onRefresh(true), 5000); return; } // sem conexão: continua na sala e tenta de novo
+    if (ok === true && ON.room && ON.room.status === 'closed') ok = false; // encerrada pelo anfitrião ou por ficar parada
     if (!ok) { toast('A sala foi encerrada.'); onForgetRoom(); if (UI.screen === 'oroom') go('online'); return; }
     if (UI.screen === 'oroom') onRenderKeepScroll();
   }, now ? 0 : 150);
@@ -278,7 +279,7 @@ SCREENS.online = () => {
         <div class="on-row"><input id="on-code" maxlength="6" placeholder="EX: K7P2QX" value="${esc(ON.pendingCode || '')}" style="text-transform:uppercase;letter-spacing:3px;font-weight:800" aria-label="Código da sala"><button class="btn primary" data-act="on-join">Entrar</button></div>
       </section>
     </div>
-    ${rooms.length ? `<section class="panel"><h3 class="panel-title">Suas salas</h3><div class="sched">${rooms.map(x => `<button class="ml-row" data-act="on-open" data-id="${x.id}"><span class="sr-n">${esc(x.code)}</span><span class="sr-name"><b>${x.vs.length ? 'vs ' + esc(x.vs.join(', ')) : 'Aguardando amigo'}</b><small>${onStatusLabel(x.status)} · Rodada ${x.round || '-'}</small></span><span class="res-badge next">ABRIR</span></button>`).join('')}</div></section>` : ''}
+    ${rooms.length ? `<section class="panel"><h3 class="panel-title">Suas salas</h3><div class="sched">${rooms.map(x => `<button class="ml-row" data-act="on-open" data-id="${x.id}"><span class="sr-n">${esc(x.code)}</span><span class="sr-name"><b>${x.vs.length ? 'vs ' + esc(x.vs.join(', ')) : 'Aguardando amigo'}</b><small>${onStatusLabel(x.status)} · Rodada ${x.round || '-'}${onCloseAt(x) ? ' · ⏳ fecha em ' + onCloseSpan(x) : ''}</small></span><span class="res-badge next">ABRIR</span></button>`).join('')}</div></section>` : ''}
     <section class="panel"><h3 class="panel-title">🏅 Ranking de amigos</h3>
       ${r.length ? `<div class="table-wrap"><table class="league"><thead><tr><th>#</th><th class="tl">Jogador</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th><th>🦹</th></tr></thead><tbody>
         ${r.map((x, i) => `<tr class="${x.user_id === ON.user.id ? 'me' : ''}"><td><span class="pos">${i + 1}</span></td><td class="tl"><b>${esc(x.nickname)}</b></td><td><b>${x.points}</b></td><td>${x.played}</td><td>${x.wins}</td><td>${x.draws}</td><td>${x.losses}</td><td>${x.goals_for - x.goals_against}</td><td>${x.stolen}</td></tr>`).join('')}
@@ -287,15 +288,40 @@ SCREENS.online = () => {
 };
 function onNewFormat() { return ON.newFormat || 'league'; }
 function onNewPlayers() { return ON.newPlayers || 2; }
+/* Sala parada fecha sozinha (mesmos prazos do servidor): 30 min na espera, 3 dias com o jogo em andamento.
+   Qualquer mudança na sala recomeça a contagem. */
+const ON_IDLE_LOBBY_MS = 30 * 60000, ON_IDLE_GAME_MS = 3 * 24 * 3600000;
+function onCloseAt(room) { return ['lobby', 'draft', 'lineups', 'result'].includes(room.status) ? new Date(room.updated_at).getTime() + (room.status === 'lobby' ? ON_IDLE_LOBBY_MS : ON_IDLE_GAME_MS) : 0; }
+function onLeftText(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600);
+  if (h >= 24) return Math.floor(h / 24) + ' d ' + (h % 24) + ' h';
+  if (h) return h + ' h ' + Math.floor(s % 3600 / 60) + ' min';
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function onCloseSpan(room) { const at = onCloseAt(room); return at ? `<b class="close-left" data-close-at="${at}">${onLeftText(at - onServerNow())}</b>` : ''; }
+function onIdleTick() {
+  const now = onServerNow();
+  document.querySelectorAll('[data-close-at]').forEach(el => {
+    const left = +el.dataset.closeAt - now, t = onLeftText(left);
+    if (el.textContent !== t) el.textContent = t;
+    el.classList.toggle('warn', left <= 5 * 60000);
+  });
+  // zerou: pede para fechar (o servidor confere o prazo; se falhar, tenta de novo em 5 s)
+  const room = ON.room, at = room && ON.roomId === room.id ? onCloseAt(room) : 0;
+  if (!at || now < at || now < (ON.idleAskAt || 0)) return;
+  ON.idleAskAt = now + 5000;
+  onCall('close_idle', { room_id: room.id }).then(() => onRefresh(true)).catch(() => { });
+}
 function onStatusLabel(s) { return { lobby: 'Na sala de espera', draft: 'Montando elencos', lineups: 'Escalações', result: 'Pós-jogo', finished: 'Competição encerrada', closed: 'Encerrada' }[s] || s; }
 async function onLoadHome() {
   if (!ON.ready || !ON.nickname) return;
+  onStartTicker();
   const [rk, mine] = await Promise.all([
     ON.client.rpc('friends_ranking'),
     ON.client.from('room_players').select('room_id, rooms(id, code, status, round, updated_at)').eq('user_id', ON.user.id),
   ]);
   ON.ranking = rk.data || [];
-  const rooms = (mine.data || []).map(x => x.rooms).filter(r => r && r.status !== 'closed').sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  const rooms = (mine.data || []).map(x => x.rooms).filter(r => r && r.status !== 'closed' && !(onCloseAt(r) && onCloseAt(r) <= onServerNow())).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   const ids = rooms.map(r => r.id);
   let opps = [];
   if (ids.length) { const { data } = await ON.client.from('room_players').select('room_id, nickname, user_id').in('room_id', ids); opps = data || []; }
@@ -347,6 +373,7 @@ function onLobbyHTML() {
       <div class="invite"><div class="invite-code">${esc(room.code)}</div>
         <div class="btn-row"><button class="btn primary" data-act="on-copy">📋 Copiar código</button><button class="btn ghost" data-act="on-copy-link">🔗 Copiar link</button></div>
         <p class="muted small">Seu amigo abre o jogo, entra em <b>Modo Online → Entrar numa sala</b> e digita o código (ou abre o link).</p></div>
+      <div class="idle-close"><span>⏳ A sala fecha sozinha em ${onCloseSpan(room)}<small class="muted">Se alguém entrar ou mudar algo, o tempo recomeça.</small></span><button class="btn ghost sm" data-act="on-keep-open">Manter aberta</button></div>
       ${isHost ? '<button class="btn ghost sm cfg-btn" data-act="on-cfg-open" data-mode="lobby">⚙️ Configurações do campeonato</button>' : ''}
       <div class="fmt-sum">${(FORMAT_INFO[room.format] || FORMAT_INFO.league).icon} <b>${(FORMAT_INFO[room.format] || FORMAT_INFO.league).name}</b>${room.format !== 'knockout' && room.legs === 2 ? ' · ida e volta' : ''} · até ${room.max_players} participantes · ${room.budget === 800 ? "🌟 Super times (€800 mi)" : "€" + room.budget + " mi"} · ${room.pick_seconds} s por escolha<br><small class="muted">${(FORMAT_INFO[room.format] || FORMAT_INFO.league).desc}${room.format === 'groups' ? ' (mínimo de 4 participantes)' : ''}</small></div></section>
     <section class="panel on-card"><h3 class="panel-title">Jogadores na sala <span class="count">${ON.players.length}/${room.max_players}</span></h3>
@@ -1138,6 +1165,7 @@ Object.assign(ACTIONS, {
     if (!r) return;
     closeModal(); ON.anim = null; ON.seen = new Set(); onRefresh(true); window.scrollTo(0, 0);
   },
+  'on-keep-open': async () => { const r = await onAct('keep_open', { room_id: ON.roomId }, 'Contador reiniciado.'); if (r) onRefresh(true); },
   'on-close': () => confirmModal('Encerrar a sala?', 'A sala fecha para todos. O histórico das partidas continua no ranking.', 'on-close-go', 'Encerrar'),
   'on-close-go': async () => { closeModal(); const r = await onAct('close_room', { room_id: ON.roomId }); if (r) { onForgetRoom(); go('online'); } },
   'on-draft': () => onStartDraft(),
@@ -1279,6 +1307,7 @@ document.addEventListener('change', ev => {
 function onStartTicker() {
   if (ON.ticker) return;
   ON.ticker = setInterval(() => {
+    onIdleTick();
     const room = ON.room;
     if (!room || room.status !== 'draft' || !room.pick_deadline) return;
     const left = Math.ceil((new Date(room.pick_deadline).getTime() - Date.now()) / 1000);

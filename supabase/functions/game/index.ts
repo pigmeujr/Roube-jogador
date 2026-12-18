@@ -26,6 +26,12 @@ const goesToPens = (m: any) => m.stage === 'ko' && m.home_goals === m.away_goals
 const settleAt = (m: any) => liveEnd(m.result) + (goesToPens(m) ? PEN_PICK_MS : 0);
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+// sala parada fecha sozinha (mesmos prazos da migration close_idle_rooms e do site)
+const IDLE_LOBBY_MS = 30 * 60000;
+const IDLE_GAME_MS = 3 * 24 * 3600000;
+const isIdle = (room: any) => ['lobby', 'draft', 'lineups', 'result'].includes(room.status)
+  && Date.now() - new Date(room.updated_at).getTime() >= (room.status === 'lobby' ? IDLE_LOBBY_MS : IDLE_GAME_MS);
+
 class GameError extends Error {}
 const fail = (msg: string): never => { throw new GameError(msg); };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -76,6 +82,13 @@ async function requireMember(roomId: string, uid: string) {
 }
 async function touchRoom(roomId: string, patch: Record<string, unknown> = {}) {
   await q(admin.from('rooms').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', roomId));
+}
+// fecha a sala parada; se alguém mexeu nela nesse meio tempo (updated_at mudou), não fecha
+async function closeIfIdle(room: any): Promise<boolean> {
+  if (!isIdle(room)) return false;
+  const done = await q(admin.from('rooms').update({ status: 'closed', updated_at: new Date().toISOString() })
+    .eq('id', room.id).eq('updated_at', room.updated_at).select('id')) as any[];
+  return !!(done && done.length);
 }
 async function nickOf(uid: string) {
   const p = await q(admin.from('profiles').select('nickname').eq('id', uid).maybeSingle()) as any;
@@ -142,6 +155,7 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     const code = String(b.code || '').trim().toUpperCase();
     const room = await q(admin.from('rooms').select('*').eq('code', code).maybeSingle()) as any;
     if (!room || room.status === 'closed') fail('Sala não encontrada. Confira o código.');
+    if (isIdle(room)) { await closeIfIdle(room); fail('Essa sala fechou por ficar parada. Peça um código novo.'); }
     const players = await getPlayers(room.id);
     const me = players.find((p) => p.user_id === uid);
     if (me) { // reconexão: volta para a sala
@@ -258,6 +272,19 @@ const ACTIONS: Record<string, (uid: string, b: any) => Promise<unknown>> = {
       if (active(players).filter((p) => p.user_id !== uid).length === 0) await touchRoom(room.id, { status: 'closed' });
       else await touchRoom(room.id);
     }
+  },
+
+  // O contador zerou na tela de alguém: o servidor confere o prazo antes de fechar
+  async close_idle(uid, b) {
+    const { room } = await requireMember(b.room_id, uid);
+    return { ok: true, closed: room.status === 'closed' || await closeIfIdle(room) };
+  },
+
+  // "Manter aberta": recomeça o contador da sala de espera
+  async keep_open(uid, b) {
+    const { room } = await requireMember(b.room_id, uid);
+    if (room.status !== 'lobby') fail('A sala não está mais na espera.');
+    await touchRoom(room.id);
   },
 
   async close_room(uid, b) {
